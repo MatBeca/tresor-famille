@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '135'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '136'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -157,8 +157,25 @@ function ensureCur() {
 }
 function resetCoins() { const k = kidOf(cur); tray = k ? coinsOf(k.weekly) : []; invC = []; depC = []; }
 const sumC = a => Math.round(a.reduce((x, y) => x + y, 0) * 100) / 100;
-function coinsOf(w) { const n = Math.floor(w + 1e-9); return [...Array(n).fill(1), ...(w - n >= 0.5 - 1e-9 ? [0.5] : [])]; }
-function coinsTxt(w) { const c = coinsOf(w), n = c.filter(v => v === 1).length, h = c.length > n; return [n ? `${n} pièce${n > 1 ? 's' : ''} de 1 €` : '', h ? '1 pièce de 50 centimes' : ''].filter(Boolean).join(' et '); }
+// Jusqu'à 10 € : des pièces de 1 €. Au-delà : des billets pour l'essentiel, et 5 à 9 € en pièces de 2 € et 1 €
+// pour pouvoir encore partager finement entre porte-monnaie et tirelire (50 € = 20 + 20 + 5 + 2 + 2 + 1).
+const BIG = 10;
+const bigPay = (k = kidOf(cur)) => !!k && k.weekly > BIG;
+function coinsOf(w) {
+  const n = Math.floor(w + 1e-9), half = w - n >= 0.5 - 1e-9 ? [0.5] : [];
+  if (n <= BIG) return [...Array(n).fill(1), ...half];
+  let small = 5 + n % 5, big = n - small; const out = [];
+  for (const b of [20, 10, 5]) while (big >= b) { out.push(b); big -= b; }
+  for (const c of [2, 1]) while (small >= c) { out.push(c); small -= c; }
+  return [...out, ...half];
+}
+const moneyName = v => v >= 5 ? `billet de ${v}\u00a0€` : v < 1 ? 'pièce de 50\u00a0centimes' : `pièce de ${v}\u00a0€`;
+function coinsTxt(w) {
+  const c = coinsOf(w), g = [];
+  for (const v of c) { const x = g.find(y => y.v === v); x ? x.n++ : g.push({ v, n: 1 }); }
+  const parts = g.map(({ v, n }) => { const [kind, ...rest] = moneyName(v).split(' '); return `${n} ${kind}${n > 1 ? 's' : ''} ${rest.join(' ')}`; });
+  return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' et ' + parts.at(-1) : parts[0] || '';
+}
 const halfNum = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? Math.round(n * 2) / 2 : NaN; };
 function coinSVG(v) {
   const half = v < 1, two = v >= 2, gold = { b: '#f0ae1c', l: '#ffd760', d: '#c78300', s: '#6e4400' }, o = half || two ? gold : { b: '#d7dde7', l: '#f6f8fb', d: '#a7afbe', s: '#3f4558' };
@@ -173,7 +190,7 @@ function billSVG(v) {
   const o = { 5: { b: '#a9c4cf', d: '#7a98a6', l: '#dcebf0', s: '#2f4652' }, 10: { b: '#ef8f86', d: '#c4645c', l: '#fbd0cb', s: '#5a1f1a' }, 20: { b: '#86aef0', d: '#5a82c4', l: '#d0e0fa', s: '#1d3766' } }[v] || { b: '#c8b6e8', d: '#9a84c4', l: '#ebe2fa', s: '#3a2a5a' };
   return `<svg viewBox="0 0 100 58" aria-hidden="true"><rect x="5" y="7" width="92" height="48" rx="7" fill="${o.d}"/><rect x="2" y="3" width="92" height="48" rx="7" fill="${o.b}"/><path d="M2 22V10Q2 3 9 3H34L18 22Z" fill="${o.l}"/><rect x="8" y="9" width="80" height="36" rx="4" fill="none" stroke="${o.d}" stroke-width="1.8"/><circle cx="27" cy="27" r="10.5" fill="${o.l}" stroke="${o.s}" stroke-width="2.2"/><path d="M27 20.5l1.9 4 4.4.5-3.3 3 .9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="${o.d}"/><text x="65" y="36" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="24" fill="${o.s}">${v}<tspan font-size="15" dx="1.5">€</tspan></text><rect x="2" y="3" width="92" height="48" rx="7" fill="none" stroke="${o.s}" stroke-width="3"/><path d="M9.5 12.5 14 8.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 }
-const coinEl = (v, act) => { const lbl = v < 1 ? '50 centimes' : '1 euro'; return act ? `<button class="coin${v < 1 ? ' half' : ''}" data-act="${act}" aria-label="Reprendre cette pièce de ${lbl}" ${ready ? '' : 'disabled'}>${coinSVG(v)}</button>` : `<span class="coin${v < 1 ? ' half' : ''}" role="img" aria-label="Pièce de ${lbl}">${coinSVG(v)}</span>`; };
+const coinEl = (v, act) => { const lbl = moneyName(v), cls = `coin${v < 1 ? ' half' : v >= 5 ? ' bill' : v >= 2 ? ' two' : ''}`, svg = v >= 5 ? billSVG(v) : coinSVG(v); return act ? `<button class="${cls}" data-act="${act}" aria-label="${act === 'coinhint' ? cap1(lbl) : `Reprendre : ${lbl}`}" ${ready ? '' : 'disabled'}>${svg}</button>` : `<span class="${cls}" role="img" aria-label="${cap1(lbl)}">${svg}</span>`; };
 let toastN = 0;
 function say(msg, sub, mood) { toast = { msg, sub, mood, n: ++toastN }; clearTimeout(toastT); toastT = setTimeout(() => { toast = null; render(); }, 4500); }
 
@@ -254,7 +271,7 @@ const msShort = (m, id) => ({ step: `${m * 4}`, frac: { 0.25: '¼', 0.5: '½', 0
 const msLong = (m, id) => ({ step: `Étape ${m * 4}`, frac: cap1(FRAC[m]), pct: `Palier ${m * 100} %` })[msBand(id)];
 const msHow = id => ({ step: 'Ton projet est coupé en 4 étapes. À chaque étape franchie, ta pépite grossit !', frac: 'Ton projet est coupé en 4 parts : un quart, la moitié, trois quarts, puis tout. À chaque part, ta pépite grossit !', pct: '25 %, c’est un quart du prix ; 50 %, la moitié ; 75 %, les trois quarts. À chaque palier, ta pépite grossit.' })[msBand(id)];
 // Le bonus en mots d'enfant : « pour 4 pièces placées, papa ajoute 1 pièce » tant que l'enfant ne manie pas les pourcentages.
-const bonusKid = (m, unit = 'pièces placées', one = '1 pièce') => { const p = bonusPlan(m); if (msBand(cur) !== 'pct' && p && p.n > 1) { const gift = p.g === 1 ? one : one.replace(/^1 (\S+)/, (_, w) => `${p.g} ${w === '€' ? w : w + 's'}`); return `pour ${p.n} ${unit}, ${P().aj} ${gift}`; } return `${P().aj} ${String(m).replace('.', ',')} % de bonus`; };
+const bonusKid = (m, unit = bigPay() ? 'euros placés' : 'pièces placées', one = bigPay() ? '1 €' : '1 pièce') => { const p = bonusPlan(m); if (msBand(cur) !== 'pct' && p && p.n > 1) { const gift = p.g === 1 ? one : one.replace(/^1 (\S+)/, (_, w) => `${p.g} ${w === '€' ? w : w + 's'}`); return `pour ${p.n} ${unit}, ${P().aj} ${gift}`; } return `${P().aj} ${String(m).replace('.', ',')} % de bonus`; };
 function milestone(before, after) {
   const g = goalOf(cur);
   if (!g) { const c = [...CAPS].reverse().find(x => before < x && after >= x); return c ? `C’est pépite ! Ton bocal est plein à ${eur0(c)} : il grandit !` : ''; }
@@ -360,7 +377,7 @@ function obView() {
 ${o.legacy ? '<div class="msg">Les données déjà saisies pour vos enfants seront reprises.</div>' : ''}`;
   } else if (o.step === 2) {
     body = `${st}<h2 class="title">Vos enfants</h2><p class="lead">Chacun aura sa tirelire, sa couleur et son argent de poche.</p>
-<div class="card help" style="margin-top:12px"><h3>Comment fonctionne la paie ?</h3><p style="margin:0;font-size:16px">Chaque semaine, l’enfant reçoit son argent de poche sous forme de pièces de 1 € dans l’appli, et range chaque pièce :</p>
+<div class="card help" style="margin-top:12px"><h3>Comment fonctionne la paie ?</h3><p style="margin:0;font-size:16px">Chaque semaine, l’enfant reçoit son argent de poche sous forme de pièces de 1 € dans l’appli (avec des billets de 5, 10 et 20 € au-delà de 10 € par semaine), et range chaque pièce :</p>
 <ul class="plain"><li><b>Dans son porte-monnaie</b> : il les dépense librement. Vous lui donnez cet argent en vrai quand vous voulez, chaque semaine ou une fois par mois : l’appli vous dit combien.</li><li><b>Dans sa tirelire</b>, pour le placer : l’argent reste chez vous, mis de côté. Il reçoit votre bonus et varie avec la bourse de la semaine.</li></ul>
 <p class="soft small" style="margin:8px 0 0">Plus il place tôt, plus sa pépite grossit : c’est toute la leçon.</p></div>
 ${o.kids.map((k, i) => `<div class="kidform"><header><h3>Enfant ${i + 1}</h3>${o.kids.length > 1 ? `<button class="link" data-act="obdel" data-k="${k.id}">Retirer</button>` : ''}</header>
@@ -541,20 +558,20 @@ function payView(k, t) {
 ${pz.reason ? `<p class="msg">« ${esc(pz.reason)} »</p>` : ''}<p class="soft" style="margin:10px 0 0">Ta tirelire reste à toi : elle continue de travailler avec la bourse, et tu peux toujours ranger l’argent que tu reçois.</p></section>`;
   const ow = owed(cur), blocked = ow.length === 0, inv = sumC(invC), dep = sumC(depC), bonusNow = r2(inv * F.match / 100), dis = ready ? '' : 'disabled';
   const help = payHelp === null ? !t.paie : payHelp, m = String(F.match).replace('.', ',');
-  return `<h2 class="title">Jour de paie</h2><p class="lead">${blocked ? `Ta paie : ${coinsTxt(k.weekly)} chaque semaine.` : `${coinsTxt(k.weekly)} à ranger, une par une.`}</p>
+  return `<h2 class="title">Jour de paie</h2><p class="lead">${blocked ? `Ta paie : ${coinsTxt(k.weekly)} chaque semaine.` : `${coinsTxt(k.weekly)} à ranger, ${bigPay(k) ? 'un par un' : 'une par une'}.`}</p>
 <section class="card help"><button class="helphead" data-act="payhelp" aria-expanded="${help}"><span>Comment ça marche ?</span>${help ? '<span class="soft small">Masquer</span>' : I.chev}</button>
 ${help ? `<ol class="howto"><li><b>Chaque semaine, tu reçois ta paie</b>${coinsTxt(k.weekly)}, ton argent de poche.</li>
-<li><b>Pour chaque pièce, tu choisis</b><span class="choice"><span><i class="dot" style="background:var(--purse)"></i><b>Dans mon porte-monnaie</b> : elle est à toi pour la dépenser comme tu veux. ${P().label} ${F.parents === 'parents' ? 'te la donnent' : 'te la donne'} en vrai, chaque semaine ou un peu plus tard.</span>
-<span><i class="dot" style="background:var(--grow)"></i><b>Dans ma tirelire</b> : elle est placée. ${cap1(bonusKid(m))}, et elle peut grossir chaque semaine avec la bourse.</span></span></li>
+<li><b>${bigPay(k) ? 'Pour chaque billet ou pièce' : 'Pour chaque pièce'}, tu choisis</b><span class="choice"><span><i class="dot" style="background:var(--purse)"></i><b>Dans mon porte-monnaie</b> : ${bigPay(k) ? 'c’est à toi pour le dépenser' : 'elle est à toi pour la dépenser'} comme tu veux. ${P().label} ${F.parents === 'parents' ? (bigPay(k) ? 'te le donnent' : 'te la donnent') : (bigPay(k) ? 'te le donne' : 'te la donne')} en vrai, chaque semaine ou un peu plus tard.</span>
+<span><i class="dot" style="background:var(--grow)"></i><b>Dans ma tirelire</b> : ${bigPay(k) ? 'c’est placé' : 'elle est placée'}. ${cap1(bonusKid(m))}, et elle peut grossir chaque semaine avec la bourse.</span></span></li>
 <li><b>Ta tirelire est mise de côté</b>Pour récupérer cet argent, tu choisis un projet et tu le présentes ${P().a}.</li></ol>` : ''}</section>
 <section class="card">${blocked ? `<p class="result" style="text-align:center">Ta paie de la semaine est rangée.<br><span class="soft" style="font-size:17px">Rendez-vous la semaine prochaine !</span></p>${F.match > 0 && bonusPlan(F.match) ? `<div class="paybonus"><p class="soft small" style="margin:10px 0 4px;text-align:center">Rappel : ${bonusKid(F.match)}.</p>${bonusVis(H(), F.match)}</div>` : ''}` : `
 <p class="result" style="margin:0 0 4px">Paie ${weekTxt(ow[0])}</p>${ow.length > 1 ? `<p class="msg" style="margin-top:6px">Tu as ${ow.length} paies à ranger. On commence par la plus ancienne.</p>` : ''}
-<div class="tray" aria-label="Pièces à ranger">${tray.map(v => coinEl(v, 'coinhint')).join('') || '<span class="soft">Toutes les pièces sont rangées !</span>'}</div>
+<div class="tray" aria-label="Argent à ranger">${tray.map(v => coinEl(v, 'coinhint')).join('') || `<span class="soft">${bigPay(k) ? 'Tout est rangé !' : 'Toutes les pièces sont rangées !'}</span>`}</div>
 <div class="moves"><button class="btn ghost" data-act="toPig" ${tray.length && ready ? '' : 'disabled'}>Dans mon porte-monnaie</button><button class="btn gr" data-act="toGrow" ${tray.length && ready ? '' : 'disabled'}>Dans ma tirelire</button></div>
 <div class="zones"><div class="zone"><strong>Mon porte-monnaie : ${f(dep)}</strong>${depC.map(v => coinEl(v, 'backPig')).join('')}</div>
 <div class="zone gz"><strong class="g">Ma tirelire : ${f(inv)}</strong>${invC.map(v => coinEl(v, 'backGrow')).join('')}${inv ? `<span class="chip">+${f(bonusNow)}</span>` : ''}</div></div>
-<div class="row"><button class="btn full" data-act="pay" ${tray.length === 0 && ready ? '' : 'disabled'}>${tray.length ? `Encore ${tray.length} pièce${tray.length > 1 ? 's' : ''} à ranger` : 'Valider ma paie'}</button></div>
-<p class="soft small" style="margin:6px 0 0;text-align:center">Touche une pièce rangée pour la reprendre.</p>`}</section>`;
+<div class="row"><button class="btn full" data-act="pay" ${tray.length === 0 && ready ? '' : 'disabled'}>${tray.length ? `Encore ${tray.length}${bigPay(k) ? '' : ` pièce${tray.length > 1 ? 's' : ''}`} à ranger` : 'Valider ma paie'}</button></div>
+<p class="soft small" style="margin:6px 0 0;text-align:center">${bigPay(k) ? 'Touche un billet ou une pièce rangée' : 'Touche une pièce rangée'} pour la reprendre.</p>`}</section>`;
 }
 
 function giftView(k) {
@@ -1575,7 +1592,7 @@ ${T.livret > 0 ? `<p class="msg">Vous avez déjà mis ${f(T.livret)} de côté p
 /* ---------- Première paie guidée (onboarding de l'enfant) ---------- */
 // La bourse s'ouvre quand la tirelire atteint 15 € et reste ouverte ensuite, même si elle redescend (perte au dé, achat d'un projet).
 const bourseOpen = id => !!(kidOf(id) || {}).test || r2(tot(id).peak) >= BOURSE_MIN;
-function bonusTxt() { const m = F.match, n = 100 / m; return Number.isInteger(n) && n > 1 ? `pour ${n} pièces placées dans ta tirelire, ${P().aj} 1 pièce` : `${P().aj} ${m} % de ce que tu places dans ta tirelire`; }
+function bonusTxt() { const m = F.match, n = 100 / m; return Number.isInteger(n) && n > 1 ? (bigPay() ? `pour ${n} € placés dans ta tirelire, ${P().aj} 1 €` : `pour ${n} pièces placées dans ta tirelire, ${P().aj} 1 pièce`) : `${P().aj} ${m} % de ce que tu places dans ta tirelire`; }
 function planOf() { const t = tot(cur); return { pay: owed(cur).length > 0 && !pauseOf(cur), paused: !!pauseOf(cur), open: bourseOpen(cur), rolled: sameWeek(t.bourse && t.bourse.d), goal: !!goalOf(cur) }; }
 function guideSteps(k) {
   const t = tot(cur), ow = owed(cur), noPay = !ow.length || !!pauseOf(cur), rolled = sameWeek(t.bourse && t.bourse.d);
@@ -1590,7 +1607,7 @@ function guideSteps(k) {
   const S = [{ text: `Salut ${esc(k.name)} ! Moi, c’est Pépite. Voici ta tirelire : elle va se remplir, semaine après semaine.`, parent: 'faites ce tour avec votre enfant, il dure deux minutes.', target: '.hero > svg', next: 'C’est parti !' }];
   if (pl.pay) S.push(
     { text: 'Ta paie t’attend : appuie sur « Paie ».', target: '.tab[data-v=paie]', done: () => view === 'paie' },
-    { text: 'Lis l’explication en haut. Puis range chaque pièce avec ces deux boutons.', target: '.moves', done: () => view === 'paie' && tray.length === 0 },
+    { text: `Lis l’explication en haut. Puis range chaque pièce${bigPay() ? ' ou billet' : ''} avec ces deux boutons.`, target: '.moves', done: () => view === 'paie' && tray.length === 0 },
     { text: invC.length ? `Regarde la pastille dorée : +${f(r2(sumC(invC) * F.match / 100))} ! C’est le bonus : ${bonusTxt()}. L’argent du porte-monnaie, lui, n’a pas de bonus.` : `Ici, pas de bonus : tout est dans ton porte-monnaie. Si tu mets des pièces dans ta tirelire, ${bonusTxt()}. Tu peux reprendre une pièce pour essayer !`,
       parent: 'c’est le moment de lui expliquer votre bonus, avec de vraies pièces si vous en avez sous la main.', target: invC.length ? '.zone.gz .chip' : '.zone.gz', skip: () => guidePaid, next: 'Compris !' },
     { text: 'Bien rangé ! Appuie sur « Valider ma paie ».', target: '[data-act=pay]', done: () => guidePaid });
@@ -1852,7 +1869,7 @@ document.addEventListener('click', ev => {
   if (a !== 'kdel') delArm = null;
   if (a !== 'goaldrop') goalDropArm = false;
   switch (a) {
-    case 'coinhint': say('Pour ranger une pièce, utilise les deux boutons juste en dessous : porte-monnaie ou tirelire.'); break;
+    case 'coinhint': say(`Pour ranger ${bigPay() ? 'ton argent' : 'une pièce'}, utilise les deux boutons juste en dessous : porte-monnaie ou tirelire.`); break;
     case 'gnext': { const k = kidOf(cur); if (k && guide !== null) { guide++; guideHold = null; if (guideViews[guide] && guideViews[guide] !== view) { view = guideViews[guide]; guideShown = -1; window.scrollTo(0, 0); } } break; }
     case 'gprev': { const k = kidOf(cur); if (!k || guide === null || guide < 1) break; const S = guideSteps(k); let j = guide - 1; while (j > 0 && ((S[j].skip && S[j].skip()) || !guideViews[j])) j--; guide = j; guideHold = j; guideShown = -1; if (guideViews[j] && guideViews[j] !== view) { view = guideViews[j]; window.scrollTo(0, 0); } break; }
     case 'gskip': { const k = kidOf(cur); guideOff[cur] = true; guideEnd(k); break; }
