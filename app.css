@@ -266,8 +266,7 @@ input:focus,select:focus{border-color:var(--kid);outline:none}
 @media(max-width:400px){.ledger{grid-template-columns:minmax(0,1fr) auto}.ledger .btn{grid-column:1/-1}}
 
 /* nom complet sur les écrans d'entrée */
-.wmfull{position:relative;display:inline-block;padding-top:.3em}
-.wmfull .cest{position:absolute;left:-.2em;top:.85em;font:600 .34em/1 Fredoka,Nunito,sans-serif;color:light-dark(#6e4400,#e0a63a);transform:rotate(-6deg);transform-origin:left bottom;letter-spacing:.3px}
+.wm.wmfull{vertical-align:middle}
 
 .tile .tsub{display:block;font-size:13px;color:var(--soft);font-weight:700;margin-top:-2px}
 /* pépite qui grandit */
@@ -340,7 +339,7 @@ i.cs{background:var(--purse)}i.cc{background:var(--grow)}
 .tdots{display:flex;gap:6px;justify-content:center;margin:4px 0}
 .tdots i{width:8px;height:8px;border-radius:99px;background:var(--line);transition:width .2s}
 .tdots i.on{width:22px;background:var(--kid)}
-.tintro{display:grid;justify-items:center;gap:6px}.tintro svg.logo.big{width:132px;height:105px}.tintro .wmfull .wm{height:44px}
+.tintro{display:grid;justify-items:center;gap:6px}.tintro svg.logo.big{width:132px;height:105px}.tintro .wmfull{height:51px}
 .nugrow.big{justify-content:center}.nugrow.big .gnug{width:140px;height:114px}
 .sheet.tour{animation:none}
 .tour .tvis,.tour h3,.tour>p{animation:tfade .2s ease-out}
@@ -607,3 +606,5 @@ svg.masc .mstar{transform-box:fill-box;transform-origin:center;animation:mspark 
 @keyframes mflap{50%{transform:scaleX(.86) skewY(4deg)}}
 .p-bite,.p-mouth{transform-origin:106px 125px;animation:mgive .35s ease-out both}
 .coin.bill{width:86px;height:50px;border-radius:8px}.coin.two{width:54px;height:54px}
+.wmc{fill:light-dark(#C98A00,#E0A63A)}
+.welcome h1 .wmfull,.splash h1 .wmfull{height:65px}
