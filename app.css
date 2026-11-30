@@ -608,10 +608,10 @@ svg.masc .mstar{transform-box:fill-box;transform-origin:center;animation:mspark 
 .coin.bill{width:86px;height:50px;border-radius:8px}.coin.two{width:54px;height:54px}
 .wmc{fill:light-dark(#C98A00,#E8A93A)}
 .welcome h1 .wmfull,.splash h1 .wmfull{height:72px}
-/* descripteur de marque sous « Pépite » (CAGNOTTE), même mise en forme qu’ÉPARGNE chez les adultes */
+/* descripteur de marque sous « Pépite » (CAGNOTTE) : aligné à droite, jamais plus large que « Pépite » (il commence après le jambage du P) */
 .lw{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1;vertical-align:middle}
-.lx{font:700 9.5px Fredoka,sans-serif;letter-spacing:.34em;margin-right:-.34em;color:light-dark(#C98A00,#E8A93A);white-space:nowrap}
+.lx{font:700 8.5px Fredoka,sans-serif;letter-spacing:.24em;margin-right:-.24em;color:light-dark(#C98A00,#E8A93A);white-space:nowrap}
 .brand .lx{margin-top:-1px}
 .logo-wm{display:inline-flex;justify-content:center}
-.welcome h1 .lx,.splash h1 .lx{font-size:11px;margin-top:-3px}
+.welcome h1 .lx,.splash h1 .lx{font-size:12.5px;margin-top:-3px}
 .tintro .lx{font-size:8px;margin-top:-2px}
