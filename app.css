@@ -215,7 +215,7 @@ input:focus,select:focus{border-color:var(--kid);outline:none}
 
 /* logo et nom */
 .wm{display:inline-block;height:1em;width:auto;vertical-align:-.12em;color:var(--ink)}
-.brand .wm{height:27px;width:auto;margin-top:2px}
+.brand .wm{height:30px;width:auto;display:block}
 .splash svg.logo,.welcome svg.logo{width:116px;height:116px}
 .welcome h1 .wm,.splash h1 .wm{height:56px}
 .intro{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 16px;margin-top:16px;text-align:center}
@@ -606,5 +606,12 @@ svg.masc .mstar{transform-box:fill-box;transform-origin:center;animation:mspark 
 @keyframes mflap{50%{transform:scaleX(.86) skewY(4deg)}}
 .p-bite,.p-mouth{transform-origin:106px 125px;animation:mgive .35s ease-out both}
 .coin.bill{width:86px;height:50px;border-radius:8px}.coin.two{width:54px;height:54px}
-.wmc{fill:light-dark(#C98A00,#E0A63A)}
-.welcome h1 .wmfull,.splash h1 .wmfull{height:65px}
+.wmc{fill:light-dark(#C98A00,#E8A93A)}
+.welcome h1 .wmfull,.splash h1 .wmfull{height:72px}
+/* descripteur de marque sous « Pépite » (CAGNOTTE), même mise en forme qu’ÉPARGNE chez les adultes */
+.lw{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1;vertical-align:middle}
+.lx{font:700 9.5px Fredoka,sans-serif;letter-spacing:.34em;margin-right:-.34em;color:light-dark(#C98A00,#E8A93A);white-space:nowrap}
+.brand .lx{margin-top:-1px}
+.logo-wm{display:inline-flex;justify-content:center}
+.welcome h1 .lx,.splash h1 .lx{font-size:11px;margin-top:-3px}
+.tintro .lx{font-size:8px;margin-top:-2px}
