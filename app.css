@@ -675,3 +675,5 @@ svg.masc .mstar{transform-box:fill-box;transform-origin:center;animation:mspark 
 .ppep .mnug{width:100%;height:auto}
 .ppep:not(.on){opacity:.55}
 @media(prefers-reduced-motion:reduce){.pgo,.popt.no{animation:none}}
+.padd{color:var(--grow)}
+.ptray.small{min-height:56px;gap:6px}.ptray.small .pmoney svg{width:46px;height:46px}.ptray.small .pmoney.bill svg{width:76px;height:46px}

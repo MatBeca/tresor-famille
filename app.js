@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '140'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '141'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -1686,7 +1686,7 @@ const PGAMES = {
   pareil: { name: 'Trouve la même', ask: () => 'Trouve la même !' },
   plus: { name: 'Le plus de pièces', ask: () => 'Où y a-t-il le plus de pièces ?' },
 };
-let pscr = 'home', pgame = null, ptray = null, pTick = null, pSince = 0, pDropped = 0, pN = 0;
+let padd = [], pscr = 'home', pgame = null, ptray = null, pTick = null, pSince = 0, pDropped = 0, pN = 0;
 const ptot = id => { let t = 0, wait = 0; for (const e of evs(id)) { if (e.t === 'pdon') { if (e.pending) wait += e.amount; else t += e.amount; } else if (e.t === 'pret') t -= e.amount; } return { total: r2(t), wait: r2(wait) }; };
 const pUsed = k => (k.pt && k.pt.d === todayK() ? k.pt.s : 0);
 const pLeft = k => Math.max(0, PETIT_MAX - pUsed(k));
@@ -1699,6 +1699,7 @@ function pPhrase(k) {
   if (pscr === 'range') return 'Appuie sur chaque pièce pour la mettre dans ta tirelire.';
   if (pscr === 'pepites') return 'Voici tes pépites spéciales. Appuie sur une pépite pour savoir comment la gagner.';
   if (pscr === 'game' && pgame) return pgame.end ? 'Bravo ! Tu as fini le jeu.' : PGAMES[pgame.id].ask(pgame.q.n);
+  if (P.wait && evs(k.id).some(e => e.t === 'pdon' && e.pending && e.auto)) return `Coucou ${k.name} ! Ta paie est arrivée : ${eurSpoken(P.wait)}. Appuie sur les pièces pour les ranger dans ta tirelire !`;
   return P.wait ? `Coucou ${k.name} ! Tu as reçu ${eurSpoken(P.wait)}. Appuie sur les pièces pour les ranger dans ta tirelire !` : `Coucou ${k.name} ! Dans ta tirelire, il y a ${eurSpoken(P.total)}. On joue ?`;
 }
 function pTickOn() {
@@ -1706,7 +1707,7 @@ function pTickOn() {
   pTick = setInterval(() => {
     const k = kidOf(cur);
     if (!k || !k.petit) { clearInterval(pTick); pTick = null; return; }
-    if (!ready || PARENT_VIEWS.includes(view) || document.hidden || (lock && pinAsk)) return;
+    if (!ready || PARENT_VIEWS.includes(view) || document.hidden || (lock && pinAsk) || pinFor || pscr === 'padd') return;
     const d = todayK(); if (!k.pt || k.pt.d !== d) k.pt = { d, s: 0 };
     if (k.pt.s >= PETIT_MAX) return;
     k.pt.s++; pSince++;
@@ -1775,15 +1776,29 @@ function petitParent(k) {
   return `<div style="padding:12px 0;border-bottom:1px solid var(--line)"><b>${esc(k.name)}</b> <span class="soft small">· espace petit</span>
 <div class="ledger"><span><i class="dot" style="background:var(--grow)"></i>Dans sa tirelire</span><b>${f(P.total)}</b></div>
 ${P.wait ? `<p class="soft small" style="margin:2px 0 0">${f(P.wait)} donnés, qu’il doit encore ranger depuis son espace.</p>` : ''}
-<p style="margin:10px 0 4px;font-weight:800">Paie automatique de ${f(amt)} chaque lundi</p><div class="pills">${[[true, 'Oui'], [false, 'Non']].map(([x, l]) => `<button class="pill" data-act="pauto" data-k="${k.id}" data-n="${x}" aria-pressed="${!!k.pauto === x}" ${ready ? '' : 'disabled'}>${l}</button>`).join('')}</div>
-<p class="soft small" style="margin:4px 0 0">${k.pauto ? `Chaque lundi, ${f(amt)} arrivent dans son espace, à ranger. Donnez-lui la vraie pièce le même jour.` : 'Ou donnez à la main, quand vous voulez :'}</p>
+<p style="margin:10px 0 4px;font-weight:800">Sa paie : ${f(amt)} chaque semaine</p><div class="pills">${[[true, 'Oui'], [false, 'Non']].map(([x, l]) => `<button class="pill" data-act="pauto" data-k="${k.id}" data-n="${x}" aria-pressed="${(k.pauto !== false) === x}" ${ready ? '' : 'disabled'}>${l}</button>`).join('')}</div>
+<p class="soft small" style="margin:4px 0 0">${k.pauto !== false ? `Chaque semaine, ${f(amt)} arrivent dans son espace, à ranger. Donnez-lui la vraie pièce le même jour.` : 'Ou donnez à la main, quand vous voulez :'}</p>
 <div class="row" style="margin-top:6px"><button class="btn gr sm" data-act="pgive" data-k="${k.id}" data-n="${amt}" ${ready ? '' : 'disabled'}>Donner ${f(amt)}</button></div>
 <label class="small">Autre montant (€)<input id="pg-${k.id}" type="text" inputmode="decimal" autocomplete="off" data-f="pg:${k.id}" value="${esc(v)}" placeholder="Ex. 1"></label>
 <div class="row"><button class="btn ghost sm" data-act="pgive" data-k="${k.id}" ${ready ? '' : 'disabled'}>Donner ce montant</button><button class="btn ghost sm" data-act="pout" data-k="${k.id}" ${ready ? '' : 'disabled'}>Retirer (dépensé)</button></div>
 <p class="soft small" style="margin:4px 0 0">C’est toujours du vrai argent : donnez les pièces en même temps, il les range dans sa tirelire à l’écran, une par une. Les jeux ne rapportent que des pépites, jamais d’argent.</p></div>`;
 }
+const PADD = [0.5, 1, 2, 5, 10, 20];
+const pAddBtn = `<button class="pround padd" data-act="paddgo" aria-label="Un parent ajoute des pièces"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>`;
+function pAddView(k) {
+  const sum = r2(padd.reduce((a, v) => a + v, 0));
+  return `<div class="petit"><div class="ptop"><button class="pround" data-act="paddno" aria-label="Annuler">${pHome}</button><span></span><span></span></div>
+<h2 class="title" style="text-align:center;margin:0">Mettre du vrai argent avec ${esc(k.name)}</h2>
+<p class="soft small" style="text-align:center;margin:0">Touchez les pièces et billets que vous lui donnez en vrai.</p>
+<div class="popts">${PADD.map(v => `<button class="popt" data-act="paddv" data-n="${v}" aria-label="Ajouter ${moneyName(v)}">${pMoney(v)}</button>`).join('')}</div>
+<div class="ptray small">${padd.map(v => pMoney(v)).join('')}</div>
+<p class="pamt">${f(sum)}</p>
+<div class="row pcenter"><button class="pbig ghost" data-act="paddundo" ${padd.length ? '' : 'disabled'}>Enlever</button><button class="pbig" data-act="paddok" ${sum > 0 ? '' : 'disabled'}>C’est bon</button></div></div>`;
+}
 function petitView(k) {
   pTickOn();
+  if (pinFor && pinFor.add) return pinView();
+  if (pscr === 'padd') return pAddView(k);
   const P = ptot(k.id), left = pLeft(k);
   if (left <= 0 && pscr !== 'range') { pscr = 'dodo'; pgame = null; }
   if (pscr === 'range' && !P.wait) pscr = left > 0 ? 'home' : 'dodo';
@@ -1801,13 +1816,13 @@ function petitView(k) {
 <div class="ppeps">${L.map(m => `<button class="ppep${m.ok ? ' on' : ''}" data-act="ppep" data-n="${m.id}" aria-label="${esc(m.name)}">${m.ok ? matNug(m) : `<svg class="mnug" viewBox="2 8 60 52" aria-hidden="true">${mystSVG()}</svg>`}</button>`).join('')}</div></div>`;
   }
   if (pscr === 'dodo') {
-    return `<div class="petit"><div class="ptop"><span></span>${voice}</div><div class="pdodo">${MASCOT('endormie', 'pmasc', 'Pépite fait dodo', 'full', 'pm-dodo', 'rest')}<p class="pbravo">À demain !</p></div>
+    return `<div class="petit"><div class="ptop">${pAddBtn}${voice}</div><div class="pdodo">${MASCOT('endormie', 'pmasc', 'Pépite fait dodo', 'full', 'pm-dodo', 'rest')}<p class="pbravo">À demain !</p></div>
 <div class="phero small">${petitJar(P.total)}</div>
 ${P.wait ? `<button class="pbig pgo" data-act="prange">${coinSVG(1)}<span>Range tes pièces</span></button>` : ''}</div>`;
   }
-  return `<div class="petit"><div class="ptop"><span></span>${voice}</div>
+  return `<div class="petit"><div class="ptop">${pAddBtn}${voice}</div>
 <div class="phero">${MASCOT(P.wait ? 'ravie' : 'contente', 'pmasc', '', 'full', 'pm-home', P.wait ? 'coin' : 'wave')}<div class="pjarw">${petitJar(P.total)}<b class="pamt">${f(P.total)}</b></div></div>
-${P.wait ? `<button class="pbig pgo" data-act="prange">${coinSVG(1)}<span>Range tes pièces</span></button>` : ''}
+${P.wait ? `<button class="pbig pgo" data-act="prange">${coinSVG(1)}<span>${evs(k.id).some(e => e.t === 'pdon' && e.pending && e.auto) ? 'Range ta paie' : 'Range tes pièces'}</span></button>` : ''}
 <div class="ptiles">${Object.keys(PGAMES).map(id => `<button class="ptile" data-act="pgame" data-n="${id}" aria-label="${PGAMES[id].name}">${pIcon(id)}</button>`).join('')}<button class="ptile pep" data-act="pscr" data-n="pepites" aria-label="Mes pépites">${medals(k.id).filter(m => m.g === 'spe' && m.ok).slice(-1).map(m => matNug(m)).join('') || `<svg class="mnug" viewBox="2 8 60 52" aria-hidden="true">${mystSVG()}</svg>`}</button></div>
 ${time}</div>`;
 }
@@ -1826,7 +1841,7 @@ function pAutoPay() {
   if (!ready || !F) return;
   const w = ymdL(wk(new Date()));
   for (const k of kids()) {
-    if (!k.petit || !k.pauto || !(k.weekly > 0) || (k.pautoFrom && w < k.pautoFrom)) continue;
+    if (!k.petit || k.pauto === false || !(k.weekly > 0) || (k.pautoFrom && w < k.pautoFrom)) continue;
     if (evs(k.id).some(e => e.t === 'pdon' && e.auto && e.w === w)) continue;
     EV[k.id] = [...evs(k.id), { t: 'pdon', d: iso(), amount: k.weekly, pending: true, auto: true, w }]; saveK(k.id);
   }
@@ -2052,13 +2067,18 @@ document.addEventListener('click', ev => {
     case 'pscr': pscr = b.dataset.n; pgame = null; if (pscr === 'pepites') pSay(pPhrase(kidOf(cur))); window.scrollTo(0, 0); break;
     case 'prange': { const kk = kidOf(cur); if (!kk || !ready) break; const P = ptot(cur); if (!P.wait) break; ptray = coinsOf(P.wait); pDropped = 0; pN = 0; pscr = 'range'; pSay('Appuie sur chaque pièce pour la mettre dans ta tirelire !'); window.scrollTo(0, 0); break; }
     case 'pdrop': pDrop(+b.dataset.n); break;
+    case 'paddgo': if (!ready) break; padd = []; if (/^\d{4}$/.test(F.pin || '')) { pinFor = { k: cur, add: true }; pinBuf = ''; pinBad = false; } else pscr = 'padd'; window.scrollTo(0, 0); break;
+    case 'paddv': { const v = +b.dataset.n; if (PADD.includes(v) && r2(padd.reduce((a, x) => a + x, 0) + v) <= 50) { padd.push(v); sfx('coin'); } else say('50 € au maximum d’un coup.'); break; }
+    case 'paddundo': padd.pop(); break;
+    case 'paddno': padd = []; pscr = 'home'; break;
+    case 'paddok': { const kk = kidOf(cur), n = r2(padd.reduce((a, v) => a + v, 0)); if (!kk || !ready || !(n > 0)) break; const w0 = ptot(cur).wait; EV[cur] = [...evs(cur), { t: 'pdon', d: iso(), amount: n, pending: true, with: true }]; saveK(cur); ptray = [...padd, ...(w0 > 0 ? coinsOf(w0) : [])].sort((a, b) => b - a); padd = []; pDropped = 0; pN = 0; pscr = 'range'; pSay('Appuie sur chaque pièce pour la mettre dans ta tirelire !'); window.scrollTo(0, 0); break; }
     case 'pgame': pStart(b.dataset.n); break;
     case 'pput': pPut(); break;
     case 'pans': pAns(+b.dataset.n); break;
     case 'ppep': { const m = medals(cur).find(x => x.id === b.dataset.n); if (m) pVoice(m.ok ? `${m.name} ! Tu l’as gagnée.` : `Pour gagner cette pépite : ${m.how}`); return; }
     case 'pgive': { const x = kidOf(k), n = halfNum(b.dataset.n || form['pg:' + k]); if (!x || !ready) break; if (!(n > 0 && n <= 50)) { say('Montant entre 0,50 € et 50 €.'); break; } EV[k] = [...evs(k), { t: 'pdon', d: iso(), amount: n, pending: true }]; saveK(k); form['pg:' + k] = ''; say(`${f(n)} pour ${esc(x.name)}.`, `${esc(x.name)} les range dans sa tirelire, pièce par pièce, depuis son espace.`); break; }
     case 'pout': { const x = kidOf(k), n = halfNum(form['pg:' + k]), P = ptot(k); if (!x || !ready) break; if (!(n > 0)) { say('Indiquez le montant dépensé.'); break; } if (n > P.total) { say(`Il n’y a que ${f(P.total)} dans sa tirelire.`); break; } EV[k] = [...evs(k), { t: 'pret', d: iso(), amount: n }]; saveK(k); form['pg:' + k] = ''; say(`${f(n)} retirés de la tirelire ${de(x.name)}.`); break; }
-    case 'pauto': { const x = kidOf(k); if (!x || !ready) break; x.pauto = b.dataset.n === 'true'; if (x.pauto) x.pautoFrom = ymdL(wk(new Date())); saveF(); pAutoPay(); if (x.pauto) say(`Chaque lundi, ${f(x.weekly)} arrivent dans l’espace ${de(x.name)}, à ranger.`, 'Pensez à lui donner la vraie pièce.'); break; }
+    case 'pauto': { const x = kidOf(k); if (!x || !ready) break; x.pauto = b.dataset.n === 'true'; if (x.pauto) x.pautoFrom = ymdL(wk(new Date())); saveF(); pAutoPay(); if (x.pauto) say(`Chaque semaine, ${f(x.weekly)} arrivent dans l’espace ${de(x.name)}, à ranger.`, 'Pensez à lui donner la vraie pièce.'); break; }
     case 'kpetit': { const x = kidOf(k); if (!x || !ready) break; x.petit = b.dataset.n === 'true'; if (x.petit) { x.guided = true; if (!(x.weekly > 0)) x.weekly = 0.5; } else if (x.weekly < 1) x.weekly = 1; saveF(); if (k === cur) { pscr = 'home'; pgame = null; resetCoins(); } break; }
     case 'coinhint': say(`Pour ranger ${bigPay() ? 'ton argent' : 'une pièce'}, utilise les deux boutons juste en dessous : porte-monnaie ou tirelire.`); break;
     case 'gnext': { const k = kidOf(cur); if (k && guide !== null) { guide++; guideHold = null; if (guideViews[guide] && guideViews[guide] !== view) { view = guideViews[guide]; guideShown = -1; window.scrollTo(0, 0); } } break; }
@@ -2122,7 +2142,7 @@ document.addEventListener('click', ev => {
     case 'bar': sel[cur] = +b.dataset.age; break;
     case 'pin':
       if (pinBuf.length < 4) pinBuf += b.dataset.n; pinBad = false;
-      if (pinBuf.length === 4) { if (pinBuf === F.pin) { if (pinFor) { const pf = pinFor; pinFor = null; okGift(pf.k, pf.d, true); } else if (pinAsk) { lock = null; pinAsk = false; pinOk = false; try { localStorage.removeItem('pepite-lock'); } catch (e) {} say('Appareil déverrouillé.'); } else pinOk = true; } else pinBad = true; pinBuf = ''; }
+      if (pinBuf.length === 4) { if (pinBuf === F.pin) { if (pinFor) { const pf = pinFor; pinFor = null; if (pf.add) { pscr = 'padd'; padd = []; } else okGift(pf.k, pf.d, true); } else if (pinAsk) { lock = null; pinAsk = false; pinOk = false; try { localStorage.removeItem('pepite-lock'); } catch (e) {} say('Appareil déverrouillé.'); } else pinOk = true; } else pinBad = true; pinBuf = ''; }
       break;
     case 'pinback': pinBuf = pinBuf.slice(0, -1); break;
     case 'askpin': pinAsk = true; pinBuf = ''; pinBad = false; window.scrollTo(0, 0); break;
