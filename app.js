@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '147'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '148'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -193,7 +193,7 @@ function coinSVG(v) {
 }
 // Billets dans le même style que les pièces : à plat, contour épais, facette claire en haut à gauche.
 function billSVG(v) {
-  const o = { 5: { b: '#a9c4cf', d: '#7a98a6', l: '#dcebf0', s: '#2f4652' }, 10: { b: '#ef8f86', d: '#c4645c', l: '#fbd0cb', s: '#5a1f1a' }, 20: { b: '#86aef0', d: '#5a82c4', l: '#d0e0fa', s: '#1d3766' }, 50: { b: '#f3a65a', d: '#c97a2e', l: '#fde0bf', s: '#5a3110' } }[v] || { b: '#c8b6e8', d: '#9a84c4', l: '#ebe2fa', s: '#3a2a5a' };
+  const o = { 5: { b: '#b9bdb5', d: '#8b918a', l: '#e3e6e0', s: '#3a403a' }, 10: { b: '#ef8f86', d: '#c4645c', l: '#fbd0cb', s: '#5a1f1a' }, 20: { b: '#86aef0', d: '#5a82c4', l: '#d0e0fa', s: '#1d3766' }, 50: { b: '#f3a65a', d: '#c97a2e', l: '#fde0bf', s: '#5a3110' } }[v] || { b: '#c8b6e8', d: '#9a84c4', l: '#ebe2fa', s: '#3a2a5a' };
   return `<svg viewBox="0 0 100 58" aria-hidden="true"><rect x="5" y="7" width="92" height="48" rx="7" fill="${o.d}"/><rect x="2" y="3" width="92" height="48" rx="7" fill="${o.b}"/><path d="M2 22V10Q2 3 9 3H34L18 22Z" fill="${o.l}"/><rect x="8" y="9" width="80" height="36" rx="4" fill="none" stroke="${o.d}" stroke-width="1.8"/><circle cx="27" cy="27" r="10.5" fill="${o.l}" stroke="${o.s}" stroke-width="2.2"/><path d="M27 20.5l1.9 4 4.4.5-3.3 3 .9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="${o.d}"/><text x="65" y="36" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="24" fill="${o.s}">${v}<tspan font-size="15" dx="1.5">€</tspan></text><rect x="2" y="3" width="92" height="48" rx="7" fill="none" stroke="${o.s}" stroke-width="3"/><path d="M9.5 12.5 14 8.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 }
 const coinEl = (v, act) => { const lbl = moneyName(v), cls = `coin${v < 1 ? ' half' : v >= 5 ? ' bill' : v >= 2 ? ' two' : ''}`, svg = v >= 5 ? billSVG(v) : coinSVG(v); return act ? `<button class="${cls}" data-act="${act}" aria-label="${act === 'coinhint' ? cap1(lbl) : `Reprendre : ${lbl}`}" ${ready ? '' : 'disabled'}>${svg}</button>` : `<span class="${cls}" role="img" aria-label="${cap1(lbl)}">${svg}</span>`; };
@@ -1698,14 +1698,17 @@ const PETIT_MAX = 300;
 const PARENT_VIEWS = ['parents', 'lire', 'art', 'apropos', 'confidentialite', 'avis', 'admin', 'lecons', 'lecon'];
 const NB = ['zéro', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six'];
 const PGAMES = {
-  compte: { name: 'Compte les pièces', unlock: null, ask: n => `Mets ${NB[n]} pièce${n > 1 ? 's' : ''} dans la tirelire.` },
-  pareil: { name: 'Trouve la même', unlock: null, ask: () => 'Trouve la même !' },
-  plus: { name: 'Le plus de pièces', unlock: null, ask: () => 'Où y a-t-il le plus de pièces ?' },
-  tri: { name: 'Pièce ou billet ?', unlock: null, ask: () => 'C’est une pièce ou un billet ?' },
-  marchand: { name: 'Le marchand', unlock: null, ask: () => 'Paie le marchand ! Donne les pièces de l’étiquette.' },
+  compte: { name: 'Compte les pièces', unlock: null, ask: (q, lv) => lv === 3 ? `Mets ${eurSpoken(q.n)} dans la tirelire.` : `Mets ${NB[q.n]} pièce${q.n > 1 ? 's' : ''} dans la tirelire.` },
+  pareil: { name: 'Trouve la même', unlock: null, ask: (q, lv) => lv === 3 ? 'Regarde bien, elle va se cacher ! Puis trouve la même.' : 'Trouve la même !' },
+  plus: { name: 'Le plus de pièces', unlock: null, ask: (q, lv) => lv === 3 ? 'Où y a-t-il le plus d’argent ?' : 'Où y a-t-il le plus de pièces ?' },
+  tri: { name: 'Pièce ou billet ?', unlock: null, ask: (q, lv) => lv === 1 ? 'C’est une pièce ou un billet ?' : lv === 2 ? 'Des centimes, des euros ou un billet ?' : 'Range-la dans la bonne boîte !' },
+  marchand: { name: 'Le marchand', unlock: null, ask: (q, lv) => lv === 3 ? `Ça coûte ${eurSpoken(q.price)}. Paie le marchand !` : 'Paie le marchand ! Donne les pièces de l’étiquette.' },
   memo: { name: 'Les paires', unlock: null, rounds: 3, ask: () => 'Retourne les cartes et trouve les paires !' },
 };
-let padd = [], pscr = 'home', pgame = null, ptray = null, pTick = null, pSince = 0, pDropped = 0, pN = 0;
+// Niveaux : 1 = la première version, 2 = la version enrichie, 3 = plus difficile. Finir un niveau ouvre le suivant.
+const pDone = (k, id) => ((k.pdone || {})[id] || 0);
+const pLvMax = (k, id) => Math.min(3, pDone(k, id) + 1);
+let pDropItems = [], padd = [], pscr = 'home', pgame = null, ptray = null, pTick = null, pSince = 0, pDropped = 0, pN = 0;
 const ptot = id => { let t = 0, wait = 0; for (const e of evs(id)) { if (e.t === 'pdon') { if (e.pending) wait += e.amount; else t += e.amount; } else if (e.t === 'pret') t -= e.amount; } return { total: r2(t), wait: r2(wait) }; };
 const pUsed = k => (k.pt && k.pt.d === todayK() ? k.pt.s : 0);
 const pBonus = k => (k.pt && k.pt.d === todayK() ? k.pt.b || 0 : 0);
@@ -1719,7 +1722,7 @@ function pPhrase(k) {
   if (pscr === 'dodo') return `Pépite fait dodo. On se retrouve demain, ${k.name} !`;
   if (pscr === 'range') return 'Appuie sur chaque pièce pour la mettre dans ta tirelire.';
   if (pscr === 'pepites') return 'Voici tes pépites spéciales. Appuie sur une pépite pour savoir comment la gagner.';
-  if (pscr === 'game' && pgame) return pgame.end ? 'Bravo ! Tu as fini le jeu.' : PGAMES[pgame.id].ask(pgame.q.n);
+  if (pscr === 'game' && pgame) return pgame.end ? 'Bravo ! Tu as fini le jeu.' : PGAMES[pgame.id].ask(pgame.q, pgame.lv);
   if (P.wait && evs(k.id).some(e => e.t === 'pdon' && e.pending && e.auto)) return `Coucou ${k.name} ! Ta paie est arrivée : ${eurSpoken(P.wait)}. Appuie sur les pièces pour les ranger dans ta tirelire !`;
   return P.wait ? `Coucou ${k.name} ! Tu as reçu ${eurSpoken(P.wait)}. Appuie sur les pièces pour les ranger dans ta tirelire !` : `Coucou ${k.name} ! Dans ta tirelire, il y a ${eurSpoken(P.total)}. On joue ?`;
 }
@@ -1737,10 +1740,29 @@ function pTickOn() {
     const bar = document.querySelector('.ptime i'); if (bar) bar.style.width = (100 * pLeft(k) / pMax(k)).toFixed(1) + '%';
   }, 1000);
 }
-function petitJar(total) {
-  const n = Math.min(42, Math.round(total * 2)), coins = [];
-  for (let i = 0; i < n; i++) { const row = Math.floor(i / 6), col = i % 6, x = 48 + col * 24 + (row % 2) * 11, y = 252 - row * 15; coins.push(`<g transform="translate(${x} ${y})"><ellipse rx="12" ry="7" fill="#F5B323" stroke="#7A4B00" stroke-width="2.5"/><ellipse cx="-2" cy="-1.5" rx="5.5" ry="2.6" fill="#FFD866"/></g>`); }
-  return `<svg class="pjar" viewBox="0 0 220 290" aria-hidden="true"><rect x="22" y="44" width="176" height="232" rx="44" fill="#fff" fill-opacity=".7"/>${coins.join('')}<rect x="22" y="44" width="176" height="232" rx="44" fill="none" stroke="#7A4B00" stroke-width="5"/><rect x="44" y="16" width="132" height="32" rx="10" fill="#E0960C" stroke="#7A4B00" stroke-width="5"/><rect x="92" y="26" width="36" height="8" rx="4" fill="#7A4B00"/><path d="M42 84 Q38 150 48 214" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".85"/></svg>`;
+// Le bocal montre ce qu'il y a vraiment dedans : billets à plat au fond (à leur couleur), puis les pièces par famille
+// (cuivre pour 1, 2 et 5 centimes, or pour 10, 20 et 50 centimes, bicolores pour 1 € et 2 €). Couvercle à la couleur de l'enfant.
+const BILLC = { 5: ['#b9bdb5', '#3a403a'], 10: ['#ef8f86', '#5a1f1a'], 20: ['#86aef0', '#1d3766'], 50: ['#f3a65a', '#5a3110'] };
+function pItems(id) {
+  const E = evs(id);
+  if (E.some(e => e.t === 'pret')) return pCoins(ptot(id).total);
+  return E.filter(e => e.t === 'pdon' && !e.pending).flatMap(e => Array.isArray(e.items) ? e.items : pCoins(e.amount));
+}
+function petitJar(total, color, items) {
+  const L = (items || pCoins(total)).slice().sort((a, b) => b - a), bills = L.filter(v => v >= 5).slice(0, 12), coins = L.filter(v => v < 5).slice(0, 40), out = [];
+  let y = 262;
+  bills.forEach((v, i) => { const [c, s] = BILLC[v] || BILLC[50], x = i % 2 ? 108 : 32, yy = 238 - Math.floor(i / 2) * 15; out.push(`<g transform="rotate(${i % 2 ? 4 : -4} ${x + 40} ${yy + 16})"><rect x="${x}" y="${yy}" width="80" height="32" rx="5" fill="${c}" stroke="${s}" stroke-width="3"/><circle cx="${x + 17}" cy="${yy + 16}" r="7" fill="none" stroke="${s}" stroke-width="2.2"/><text x="${x + 54}" y="${yy + 23}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="19" fill="${s}">${v}</text></g>`); y = Math.min(y, yy - 6); });
+  let x = 34, row = 0;
+  for (const v of coins) {
+    const r = v >= 1 ? (v >= 2 ? 17 : 16) : v >= 0.1 ? 14 : 11.5;
+    if (x + 2 * r > 190) { row++; x = 34 + (row % 2) * 12; y -= 17; if (y < 70) break; }
+    const cx = x + r, cy = y;
+    if (v >= 1) { const [o, i] = v >= 2 ? ['#f0ae1c', '#d7dde7'] : ['#d7dde7', '#f0ae1c']; out.push(`<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.6}" fill="${o}" stroke="#3f4558" stroke-width="2.6"/><ellipse cx="${cx}" cy="${cy}" rx="${r * 0.55}" ry="${r * 0.33}" fill="${i}" stroke="#3f4558" stroke-width="1.2"/>`); }
+    else { const [c, st] = v >= 0.1 ? ['#f0ae1c', '#6e4400'] : ['#d9824f', '#5a2a10']; out.push(`<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.6}" fill="${c}" stroke="${st}" stroke-width="2.6"/><ellipse cx="${cx - r * 0.2}" cy="${cy - r * 0.15}" rx="${r * 0.45}" ry="${r * 0.2}" fill="#fff" opacity=".45"/>`); }
+    x += 2 * r + 1;
+  }
+  const lid = color || '#E0960C';
+  return `<svg class="pjar" viewBox="0 0 220 290" aria-hidden="true"><rect x="22" y="44" width="176" height="232" rx="44" fill="#fff" fill-opacity=".7"/>${out.join('')}<rect x="22" y="44" width="176" height="232" rx="44" fill="none" stroke="#7A4B00" stroke-width="5"/><rect x="44" y="16" width="132" height="32" rx="10" fill="${lid}" stroke="#7A4B00" stroke-width="5"/><rect x="92" y="26" width="36" height="8" rx="4" fill="#7A4B00" opacity=".75"/><path d="M42 84 Q38 150 48 214" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".85"/></svg>`;
 }
 // Diamètres réels des pièces en euros (mm) : la taille aide à les reconnaître.
 const COIN_MM = { 0.01: 16.25, 0.02: 18.75, 0.05: 21.25, 0.1: 19.75, 0.2: 22.25, 0.5: 24.25, 1: 23.25, 2: 25.75 };
@@ -1762,67 +1784,100 @@ const ITEMS = {
   bonbon: '<path d="M10 22l10 10-10 10zM54 22L44 32l10 10z" fill="#9B7BE8" stroke="#3a2a5a" stroke-width="3" stroke-linejoin="round"/><ellipse cx="32" cy="32" rx="14" ry="11" fill="#9B7BE8" stroke="#3a2a5a" stroke-width="3"/><path d="M24 28c4-3 10-3 14 0" stroke="#fff" stroke-width="2.5" fill="none" opacity=".7"/>',
 };
 const itemSVG = id => `<svg viewBox="0 0 64 64" aria-hidden="true">${ITEMS[id]}</svg>`;
-function pQuestion(id, r, order) {
-  if (id === 'tri') { const v = ALLM[Math.floor(Math.random() * ALLM.length)]; return { t: v }; }
-  if (id === 'marchand') { const tags = [[1], [1, 1], [1, 1, 1], [2], [2, 1], [2, 2], [2, 1, 1]]; const tag = r < 2 ? tags[Math.floor(Math.random() * 3)] : tags[3 + Math.floor(Math.random() * 4)]; return { item: Object.keys(ITEMS)[Math.floor(Math.random() * 5)], tag, left: [...tag], paid: [] }; }
-  if (id === 'memo') { const n = [2, 3, 4][r] || 4, vals = pShuf(ALLM).slice(0, n); return { cards: pShuf([...vals, ...vals]).map(v => ({ v, up: false, done: false })), open: [] }; }
-  if (id === 'compte') return { n: (order || [1, 2, 3, 4, 5])[r] };
-  // Toute la monnaie à chaque manche, mélangée : l'enfant voit toutes les pièces et tous les billets qui existent.
-  if (id === 'pareil') { const all = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50], t = all[Math.floor(Math.random() * all.length)]; return { t, opts: [...all].sort(() => Math.random() - 0.5) }; }
-  const gap = r < 2 ? 3 : r < 4 ? 2 : 1; let a = 1 + Math.floor(Math.random() * (6 - gap)); let b = a + gap; if (Math.random() < 0.5) [a, b] = [b, a]; return { a, b };
+// Catégories pour « Pièce ou billet ? » selon le niveau.
+const TRI = {
+  1: [['Pièce', v => v < 5, [1, 0.2, 2]], ['Billet', v => v >= 5, [10]]],
+  2: [['Centimes', v => v < 1, [0.05, 0.2]], ['Euros', v => v >= 1 && v < 5, [1, 2]], ['Billet', v => v >= 5, [10]]],
+  3: [['Petits centimes', v => v < 0.1, [0.01, 0.05]], ['Grands centimes', v => v >= 0.1 && v < 1, [0.1, 0.5]], ['Euros', v => v >= 1 && v < 5, [1, 2]], ['Billet', v => v >= 5, [20]]],
+};
+function pQuestion(id, r, g) {
+  const lv = g.lv;
+  if (id === 'compte') { if (lv === 3) return { n: g.order[r], put: [] }; return { n: lv === 1 ? r + 1 : g.order[r] }; }
+  if (id === 'pareil') { const set = lv === 1 ? [0.5, 1, 2, 5, 10, 20] : ALLM, t = set[Math.floor(Math.random() * set.length)]; return { t, opts: lv === 1 ? pShuf([t, ...pShuf(set.filter(v => v !== t)).slice(0, 2)]) : pShuf(ALLM), hide: lv === 3 }; }
+  if (id === 'plus') {
+    if (lv === 3) { // plus d'argent, pas forcément plus de pièces
+      for (;;) { const mk = () => Array.from({ length: 2 + Math.floor(Math.random() * 4) }, () => (Math.random() < 0.45 ? 2 : 1)); const a = mk(), b = mk(), sa = a.reduce((x, y) => x + y, 0), sb = b.reduce((x, y) => x + y, 0); if (sa !== sb && (r < 2 || (sa > sb) !== (a.length > b.length) || Math.random() < 0.3)) return { a, b, sa, sb }; }
+    }
+    const max = lv === 1 ? 6 : 9, gap = lv === 1 ? (r < 2 ? 3 : r < 4 ? 2 : 1) : (r < 2 ? 2 : 1); let a = 1 + Math.floor(Math.random() * (max - gap)); let b = a + gap; if (Math.random() < 0.5) [a, b] = [b, a]; return { a, b };
+  }
+  if (id === 'tri') return { t: ALLM[Math.floor(Math.random() * ALLM.length)] };
+  if (id === 'marchand') {
+    if (lv === 3) { const price = g.order[r] + 2 + Math.floor(Math.random() * 3); return { item: Object.keys(ITEMS)[Math.floor(Math.random() * 5)], price, paid: [] }; }
+    const tags = [[1], [1, 1], [1, 1, 1], [2], [2, 1], [2, 2], [2, 1, 1]]; const tag = lv === 1 ? tags[Math.floor(Math.random() * 3)] : r < 2 ? tags[Math.floor(Math.random() * 3)] : tags[3 + Math.floor(Math.random() * 4)];
+    return { item: Object.keys(ITEMS)[Math.floor(Math.random() * 5)], tag, left: [...tag], paid: [] };
+  }
+  if (id === 'memo') { const n = ({ 1: [2, 3, 4], 2: [3, 4, 5], 3: [4, 5, 6] }[lv] || [2, 3, 4])[r] || 4, vals = pShuf(ALLM).slice(0, n); return { cards: pShuf([...vals, ...vals]).map(v => ({ v, up: false, done: false })), open: [] }; }
 }
 const pOpen = (k, id) => !!k.test || !PGAMES[id].unlock || medals(k.id).some(m => m.id === PGAMES[id].unlock && m.ok);
-function pStart(id) {
+function pStart(id, lvWanted) {
   const k = kidOf(cur); if (!k || !ready || !PGAMES[id] || pLeft(k) <= 0) return;
-  if (!pOpen(k, id)) { const m = MEDALS.find(x => x.id === PGAMES[id].unlock); pVoice(`Ce jeu est encore fermé. Pour l’ouvrir, gagne la pépite ${m.name} : ${m.how}`); return; }
   const d = todayK(), gs = k.gs || (k.gs = {}), st = gs['p_' + id] || (gs['p_' + id] = { p: 0, w: 0 }); st.p++;
   const gd = k.gd || (k.gd = []); if (!gd.includes(d)) { gd.push(d); while (gd.length > 120) gd.shift(); }
   if (F.stats && F.stats.wk && !F.noStats) { const r = F.stats.wk[ymdL(wk(new Date()))]; if (r) r[3] = (r[3] || 0) + 1; }
+  const lv = Math.max(1, Math.min(pLvMax(k, id), lvWanted || pLvMax(k, id)));
   saveF();
-  const order = [1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
-  pgame = { id, r: 0, order, q: pQuestion(id, 0, order), put: 0, wrong: [], ok: false, end: false, stars: 0 };
-  pscr = 'game'; pSay(PGAMES[id].ask(pgame.q.n)); window.scrollTo(0, 0);
+  const order = pShuf(id === 'compte' && lv === 3 ? [3, 4, 5, 6, 7, 8, 9].slice(0, 5) : [1, 2, 3, 4, 5]);
+  pgame = { id, lv, r: 0, order, put: 0, wrong: [], ok: false, end: false, stars: 0 };
+  pgame.q = pQuestion(id, 0, pgame);
+  pscr = 'game'; pAsk(); window.scrollTo(0, 0);
+}
+function pAsk() {
+  const g = pgame; if (!g) return; pSay(PGAMES[g.id].ask(g.q, g.lv));
+  if (g.q && g.q.hide) { g.q.hidden = false; setTimeout(() => { if (pgame === g && g.q && !g.ok) { g.q.hidden = true; render(); } }, 2600); }
 }
 function pWin() {
   const g = pgame; if (!g || g.ok) return;
   g.ok = true; g.stars++; sfx('good'); pSay(['Bravo !', 'Super !', 'Génial !', 'Bien joué !', 'Youpi !'][g.r % 5]);
+  if (g.q && g.q.hide) g.q.hidden = false;
   setTimeout(() => {
     if (pgame !== g) return;
-    if (g.r >= pRounds(g.id) - 1) { g.end = true; const k = kidOf(cur); if (k) { const st = (k.gs || {})['p_' + g.id]; if (st) st.w++; saveF(); } sfx('win'); setTimeout(() => pSay('Bravo ! Tu as fini le jeu.'), 500); }
-    else { g.r++; g.q = pQuestion(g.id, g.r, g.order); g.put = 0; g.wrong = []; g.ok = false; g.lock = false; g.busy = false; pSay(PGAMES[g.id].ask(g.q.n)); }
+    if (g.r >= pRounds(g.id) - 1) {
+      g.end = true; const k = kidOf(cur);
+      if (k) { const st = (k.gs || {})['p_' + g.id]; if (st) st.w++; const pd = k.pdone || (k.pdone = {}); g.up = g.lv > (pd[g.id] || 0) && g.lv < 3; if (g.lv > (pd[g.id] || 0)) pd[g.id] = g.lv; saveF(); }
+      sfx('win'); setTimeout(() => pSay(g.up ? `Bravo ! Tu as gagné une étoile. Le niveau ${g.lv + 1} est ouvert !` : g.lv === 3 ? 'Bravo ! Tu as fini le niveau le plus dur !' : 'Bravo ! Tu as fini le jeu.'), 500);
+    } else { g.r++; g.q = pQuestion(g.id, g.r, g); g.put = 0; g.wrong = []; g.ok = false; g.lock = false; g.busy = false; pAsk(); }
     render();
   }, 1300);
 }
 function pMiss(i) { const g = pgame; if (!g || g.ok) return; if (!g.wrong.includes(i)) g.wrong.push(i); sfx('bad'); pSay('Essaie encore !'); }
+const pLvStars = (k, id, g) => `<span class="plv">${[1, 2, 3].map(n => { const open = n <= pLvMax(k, id), done = n <= pDone(k, id); return `<button class="plvs${done ? ' on' : ''}${g && g.lv === n ? ' cur' : ''}" data-act="plv" data-k="${id}" data-n="${n}" aria-label="Niveau ${n}${open ? '' : ' (fermé)'}" ${open ? '' : 'disabled'}><i></i></button>`; }).join('')}</span>`;
 function pGameView(k) {
-  const g = pgame, top = `<div class="ptop"><button class="pround" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button><span class="pstars">${Array.from({ length: pRounds(g.id) }, (_, i) => i).map(i => `<i class="${i < g.stars ? 'on' : ''}"></i>`).join('')}</span><button class="pround" data-act="pvoice" aria-label="Écouter la consigne">${pSpk}</button></div>`;
-  if (g.end) return `<div class="petit">${top}<div class="pend">${MASCOT('cest-pepite', 'pmasc', '', 'full', 'pm-end', 'flag')}<p class="pbravo">Bravo !</p><div class="row pcenter"><button class="pbig" data-act="pgame" data-n="${g.id}" aria-label="Rejouer">Rejouer</button><button class="pbig ghost" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button></div></div></div>`;
+  const g = pgame, R = pRounds(g.id);
+  const top = `<div class="ptop"><button class="pround" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button>${pLvStars(k, g.id, g)}<button class="pround" data-act="pvoice" aria-label="Écouter la consigne">${pSpk}</button></div><div class="pprog" aria-hidden="true">${Array.from({ length: R }, (_, i) => `<i class="${i < g.stars ? 'on' : ''}"></i>`).join('')}</div>`;
+  if (g.end) return `<div class="petit">${top}<div class="pend">${MASCOT('cest-pepite', 'pmasc', '', 'full', 'pm-end', 'flag')}<p class="pbravo">Bravo !</p>${g.up ? `<p class="plvup">${[1, 2, 3].map(n => `<i class="${n <= g.lv ? 'on' : ''}"></i>`).join('')}</p>` : ''}<div class="row pcenter">${g.lv < pLvMax(k, g.id) ? `<button class="pbig" data-act="pgame" data-n="${g.id}" data-v="${g.lv + 1}" aria-label="Niveau ${g.lv + 1}">Niveau ${g.lv + 1}</button><button class="pbig ghost" data-act="pgame" data-n="${g.id}" data-v="${g.lv}" aria-label="Rejouer">Rejouer</button>` : `<button class="pbig" data-act="pgame" data-n="${g.id}" data-v="${g.lv}" aria-label="Rejouer">Rejouer</button>`}<button class="pbig ghost" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button></div></div></div>`;
   const mood = g.ok ? MASCOT('fiere', 'pmasc sm', '', 'full', 'pm-g' + g.r + 'ok', 'wave') : MASCOT(g.id === 'compte' || g.id === 'marchand' ? 'contente' : 'pensive', 'pmasc sm', '', 'full', 'pm-g' + g.r, g.id === 'compte' ? 'coin' : 'rest');
+  const show = v => `<div class="pshow"><span class="pshowtag">${pEye}</span>${g.q.hidden ? `<span class="phidden">?</span>` : pMoney(v)}</div>`;
+  const arrow = `<div class="ppick" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 4v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
   let body = '';
-  if (g.id === 'compte') {
+  if (g.id === 'compte' && g.lv === 3) {
+    const sum = r2(g.q.put.reduce((a, v) => a + v, 0));
+    body = `<div class="ptarget"><b>${g.q.n}&nbsp;€</b></div>
+<div class="phero">${mood}<div class="pjarw sm">${petitJar(sum, k.color, g.q.put)}<b class="pamt">${f(sum)}</b></div></div>
+<div class="ptray">${[2, 2, 2, 2, 1, 1, 1, 1].map((v, i) => `<button class="coin pcoin" data-act="pput" data-v="${v}" aria-label="${moneyName(v)}" ${g.ok ? 'disabled' : ''}>${coinSVG(v)}</button>`).join('')}</div>`;
+  } else if (g.id === 'compte') {
     const n = g.q.n;
     body = `<div class="ptarget"><b>${n}</b><span class="pdots">${Array.from({ length: n }, (_, i) => `<i class="${i < g.put ? 'on' : ''}"></i>`).join('')}</span></div>
-<div class="phero">${mood}<div class="pjarw sm">${petitJar(g.put / 2)}</div></div>
-<div class="ptray">${Array.from({ length: 6 - g.put }, () => `<button class="coin pcoin" data-act="pput" aria-label="Une pièce" ${g.ok ? 'disabled' : ''}>${coinSVG(1)}</button>`).join('')}</div>`;
+<div class="phero">${mood}<div class="pjarw sm">${petitJar(g.put, k.color, Array(g.put).fill(1))}</div></div>
+<div class="ptray">${Array.from({ length: 6 - g.put }, () => `<button class="coin pcoin" data-act="pput" data-v="1" aria-label="Une pièce" ${g.ok ? 'disabled' : ''}>${coinSVG(1)}</button>`).join('')}</div>`;
   } else if (g.id === 'pareil') {
-    body = `<div class="phero">${mood}<div class="pshow"><span class="pshowtag"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/></svg></span>${pMoney(g.q.t)}</div></div>
-<div class="ppick" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 4v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<div class="popts pchoices pgrid">${g.q.opts.map((v, i) => `<button class="popt${v >= 5 ? ' b' : ''}${g.wrong.includes(i) ? ' no' : ''}${g.ok && v === g.q.t ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="Choix ${i + 1}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}>${pMoney(v)}</button>`).join('')}</div>`;
+    body = `<div class="phero">${mood}${show(g.q.t)}</div>${arrow}
+<div class="popts pchoices${g.lv > 1 ? ' pgrid' : ''}">${g.q.opts.map((v, i) => `<button class="popt${v >= 5 && g.lv > 1 ? ' b' : ''}${g.wrong.includes(i) ? ' no' : ''}${g.ok && v === g.q.t ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="Choix ${i + 1}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}>${pMoney(v)}</button>`).join('')}</div>`;
   } else if (g.id === 'tri') {
-    const right = g.q.t >= 5 ? 1 : 0;
-    body = `<div class="phero">${mood}<div class="pshow"><span class="pshowtag">${pEye}</span>${pMoney(g.q.t)}</div></div>
-<div class="popts two">${[['Pièce', `<span class="pbox">${coinSVG(1)}${coinSVG(0.2)}${coinSVG(2)}</span>`], ['Billet', `<span class="pbox wallet">${billSVG(10)}</span>`]].map(([l, ic], i) => `<button class="popt ptri${g.wrong.includes(i) ? ' no' : ''}${g.ok && i === right ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="${l}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}>${ic}</button>`).join('')}</div>`;
+    const cats = TRI[g.lv] || TRI[1], right = cats.findIndex(c => c[1](g.q.t));
+    body = `<div class="phero">${mood}${show(g.q.t)}</div>${arrow}
+<div class="popts pboxes n${cats.length}">${cats.map(([l, , ex], i) => `<button class="popt ptri${g.wrong.includes(i) ? ' no' : ''}${g.ok && i === right ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="${l}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}><span class="pbox${ex[0] >= 5 ? ' wallet' : ''}">${ex.map(v => (v >= 5 ? billSVG(v) : coinSVG(v))).join('')}</span></button>`).join('')}</div>`;
   } else if (g.id === 'marchand') {
-    const q = g.q;
-    body = `<div class="pshop"><div class="pitem">${itemSVG(q.item)}<span class="ptag">${q.tag.map((v, i) => `<span class="${i < q.tag.length - q.left.length ? 'got' : ''}">${coinSVG(v)}</span>`).join('')}</span></div>${mood}</div>
-<div class="pcounter" aria-label="Pièces données">${q.paid.map(v => coinSVG(v)).join('')}</div>
-<div class="ptray">${[1, 1, 1, 1, 2, 2, 2].map((v, i) => `<button class="coin pcoin${g.wrong.includes(i) ? ' no' : ''}" data-act="pbuy" data-n="${i}" data-v="${v}" aria-label="${moneyName(v)}" ${g.ok ? 'disabled' : ''}>${coinSVG(v)}</button>`).join('')}</div>`;
+    const q = g.q, l3 = g.lv === 3, sum = r2(q.paid.reduce((a, v) => a + v, 0)), purse = l3 ? [5, 2, 2, 2, 2, 1, 1, 1, 1] : [1, 1, 1, 1, 2, 2, 2];
+    body = `<div class="pshop"><div class="pitem">${itemSVG(q.item)}<span class="ptag">${l3 ? `<b>${q.price}&nbsp;€</b>` : q.tag.map((v, i) => `<span class="${i < q.tag.length - q.left.length ? 'got' : ''}">${coinSVG(v)}</span>`).join('')}</span></div>${mood}</div>
+<div class="pcounter" aria-label="Argent donné">${q.paid.map(v => (v >= 5 ? `<span class="pbill">${billSVG(v)}</span>` : coinSVG(v))).join('')}${l3 && sum ? `<b>${f(sum)}</b>` : ''}</div>
+<div class="ptray">${purse.map((v, i) => `<button class="coin pcoin${v >= 5 ? ' bill' : ''}${g.wrong.includes(i) ? ' no' : ''}" data-act="pbuy" data-n="${i}" data-v="${v}" aria-label="${moneyName(v)}" ${g.ok ? 'disabled' : ''}>${v >= 5 ? billSVG(v) : coinSVG(v)}</button>`).join('')}</div>`;
   } else if (g.id === 'memo') {
     body = `<div class="phero">${mood}</div><div class="pmemo n${g.q.cards.length}">${g.q.cards.map((c, i) => `<button class="pcard${c.up || c.done ? ' up' : ''}${c.done ? ' done' : ''}" data-act="pflip" data-n="${i}" aria-label="Carte ${i + 1}" ${c.done || g.ok ? 'disabled' : ''}>${c.up || c.done ? pMoney(c.v) : `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6 Q22.6 17.4 34 20 Q22.6 22.6 20 34 Q17.4 22.6 6 20 Q17.4 17.4 20 6 Z" fill="#fff" opacity=".9"/></svg>`}</button>`).join('')}</div>`;
   } else {
-    const big = g.q.a > g.q.b ? 0 : 1;
+    const l3 = g.lv === 3, A = l3 ? g.q.a : null, big = l3 ? (g.q.sa > g.q.sb ? 0 : 1) : (g.q.a > g.q.b ? 0 : 1);
+    const pile = i => l3 ? `<span class="ppile">${(i ? g.q.b : g.q.a).map(v => `<span>${coinSVG(v)}</span>`).join('')}</span>` : pPile(i ? g.q.b : g.q.a);
     body = `<div class="phero">${mood}</div>
-<div class="popts two">${[g.q.a, g.q.b].map((n, i) => `<button class="popt${g.wrong.includes(i) ? ' no' : ''}${g.ok && i === big ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="Le tas ${i + 1}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}>${pPile(n)}</button>`).join('')}</div>`;
+<div class="popts two">${[0, 1].map(i => `<button class="popt${g.wrong.includes(i) ? ' no' : ''}${g.ok && i === big ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="Le tas ${i + 1}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}>${pile(i)}</button>`).join('')}</div>`;
   }
   return `<div class="petit">${top}${body}</div>`;
 }
@@ -1864,7 +1919,7 @@ function petitView(k) {
   const back = `<button class="pround" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button>`;
   if (pscr === 'game' && pgame) return pGameView(k);
   if (pscr === 'range') {
-    return `<div class="petit"><div class="ptop"><button class="pround" data-act="pscr" data-n="home" aria-label="Plus tard">${pHome}</button>${voice}</div><div class="phero">${MASCOT('ravie', 'pmasc', '', 'full', 'pm-range', 'coin')}<div class="pjarw">${petitJar(P.total + pDropped)}<b class="pamt">${f(r2(P.total + pDropped))}</b></div></div>
+    return `<div class="petit"><div class="ptop"><button class="pround" data-act="pscr" data-n="home" aria-label="Plus tard">${pHome}</button>${voice}</div><div class="phero">${MASCOT('ravie', 'pmasc', '', 'full', 'pm-range', 'coin')}<div class="pjarw">${petitJar(P.total + pDropped, k.color, [...pItems(k.id), ...pDropItems])}<b class="pamt">${f(r2(P.total + pDropped))}</b></div></div>
 <div class="ptray">${(ptray || []).map((v, i) => `<button class="coin pcoin${v >= 5 ? ' bill' : v < 1 ? ' half' : ''}" data-act="pdrop" data-n="${i}" aria-label="Ranger cette pièce">${v >= 5 ? billSVG(v) : coinSVG(v)}</button>`).join('')}</div></div>`;
   }
   if (pscr === 'pepites') {
@@ -1874,26 +1929,53 @@ function petitView(k) {
   }
   if (pscr === 'dodo') {
     return `<div class="petit"><div class="ptop">${pAddBtn}${voice}</div><div class="pdodo">${MASCOT('endormie', 'pmasc', 'Pépite fait dodo', 'full', 'pm-dodo', 'rest')}<p class="pbravo">À demain !</p></div>
-<div class="phero small">${petitJar(P.total)}</div>
+<div class="phero small">${petitJar(P.total, k.color, pItems(k.id))}</div>
 ${P.wait ? `<button class="pbig pgo" data-act="prange">${coinSVG(1)}<span>Range tes pièces</span></button>` : ''}</div>`;
   }
   return `<div class="petit"><div class="ptop">${pAddBtn}${voice}</div>
-<div class="phero">${MASCOT(P.wait ? 'ravie' : 'contente', 'pmasc', '', 'full', 'pm-home', P.wait ? 'coin' : 'wave')}<div class="pjarw">${petitJar(P.total)}<b class="pamt">${f(P.total)}</b></div></div>
+<div class="phero">${MASCOT(P.wait ? 'ravie' : 'contente', 'pmasc', '', 'full', 'pm-home', P.wait ? 'coin' : 'wave')}<div class="pjarw">${petitJar(P.total, k.color, pItems(k.id))}<b class="pamt">${f(P.total)}</b></div></div>
 ${P.wait ? `<button class="pbig pgo" data-act="prange">${coinSVG(1)}<span>${evs(k.id).some(e => e.t === 'pdon' && e.pending && e.auto) ? 'Range ta paie' : 'Range tes pièces'}</span></button>` : ''}
-<div class="ptiles">${Object.keys(PGAMES).map(id => { const o = pOpen(k, id); return `<button class="ptile${o ? '' : ' shut'}" data-act="pgame" data-n="${id}" aria-label="${PGAMES[id].name}${o ? '' : ' (fermé)'}">${pIcon(id)}${o ? '' : `<span class="plock"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span><span class="pkey">${matNug(MEDALS.find(m => m.id === PGAMES[id].unlock))}</span>`}</button>`; }).join('')}<button class="ptile pep" data-act="pscr" data-n="pepites" aria-label="Mes pépites">${medals(k.id).filter(m => m.ok).slice(-1).map(m => matNug(m)).join('') || `<svg class="mnug" viewBox="2 8 60 52" aria-hidden="true">${mystSVG()}</svg>`}</button></div>
+<div class="ptiles">${Object.keys(PGAMES).map(id => { const o = pOpen(k, id); return `<button class="ptile${o ? '' : ' shut'}" data-act="pgame" data-n="${id}" aria-label="${PGAMES[id].name}${o ? '' : ' (fermé)'}">${pIcon(id)}<span class="ptl">${[1, 2, 3].map(n => `<i class="${n <= pDone(k, id) ? 'on' : ''}"></i>`).join('')}</span>${o ? '' : `<span class="plock"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span><span class="pkey">${matNug(MEDALS.find(m => m.id === PGAMES[id].unlock))}</span>`}</button>`; }).join('')}<button class="ptile pep" data-act="pscr" data-n="pepites" aria-label="Mes pépites">${medals(k.id).filter(m => m.ok).slice(-1).map(m => matNug(m)).join('') || `<svg class="mnug" viewBox="2 8 60 52" aria-hidden="true">${mystSVG()}</svg>`}</button></div>
 ${time}</div>`;
 }
 function pDrop(i) {
   const k = kidOf(cur); if (!k || !ready || !ptray || i < 0 || i >= ptray.length) return;
-  const v = ptray.splice(i, 1)[0]; pDropped = r2(pDropped + v); pN++; sfx('coin');
+  const v = ptray.splice(i, 1)[0]; pDropped = r2(pDropped + v); pDropItems.push(v); pN++; sfx('coin');
   if (ptray.length) { pSay(pN <= 6 ? NB[pN] : 'Et hop !'); return; }
-  EV[k.id] = evs(k.id).map(e => (e.t === 'pdon' && e.pending ? { ...e, pending: false, ok: iso() } : e)); saveK(k.id);
-  ptray = null; pDropped = 0; pN = 0; pscr = pLeft(k) > 0 ? 'home' : 'dodo';
+  let first = true; const items = pDropItems.slice(); EV[k.id] = evs(k.id).map(e => { if (!(e.t === 'pdon' && e.pending)) return e; const it = first ? items : []; first = false; return { ...e, pending: false, ok: iso(), items: it }; }); saveK(k.id);
+  ptray = null; pDropped = 0; pN = 0; pDropItems = []; pscr = pLeft(k) > 0 ? 'home' : 'dodo';
   setTimeout(() => sfx('pay'), 150); pSay(`Bravo ! Tout est dans ta tirelire. Il y a maintenant ${eurSpoken(ptot(k.id).total)}.`);
 }
-function pPut() { const g = pgame; if (!g || g.ok || g.lock || g.id !== 'compte') return; g.put++; sfx('coin'); pSay(NB[g.put]); if (g.put >= g.q.n) { g.lock = true; setTimeout(pWin, 700); } }
-function pAns(i) { const g = pgame; if (!g || g.ok || g.end) return; const right = g.id === 'pareil' ? g.q.opts[i] === g.q.t : g.id === 'tri' ? i === (g.q.t >= 5 ? 1 : 0) : (i === 0 ? g.q.a > g.q.b : g.q.b > g.q.a); if (right) { if (g.id === 'tri') pVoice(g.q.t >= 5 ? 'Un billet !' : 'Une pièce !'); pWin(); } else pMiss(i); }
-function pBuy(i, v) { const g = pgame; if (!g || g.ok || g.id !== 'marchand') return; const q = g.q, j = q.left.indexOf(v); if (j < 0) { if (!g.wrong.includes(i)) g.wrong.push(i); sfx('bad'); pSay('Regarde bien l’étiquette !'); setTimeout(() => { if (pgame === g) { g.wrong = g.wrong.filter(x => x !== i); render(); } }, 700); return; } q.left.splice(j, 1); q.paid.push(v); sfx('coin'); if (!q.left.length) { pSay('Merci ! Voilà ton achat.'); setTimeout(pWin, 600); } }
+function pPut(v) {
+  const g = pgame; if (!g || g.ok || g.lock || g.id !== 'compte') return;
+  if (g.lv === 3) {
+    g.q.put.push(v); sfx('coin'); const sum = r2(g.q.put.reduce((a, x) => a + x, 0)); pSay(eurSpoken(sum));
+    if (sum === g.q.n) { g.lock = true; setTimeout(pWin, 700); }
+    else if (sum > g.q.n) { g.lock = true; sfx('bad'); setTimeout(() => { if (pgame !== g) return; pSay('Oups, c’est trop ! On recommence.'); g.q.put = []; g.lock = false; render(); }, 700); }
+    return;
+  }
+  g.put++; sfx('coin'); pSay(NB[g.put]); if (g.put >= g.q.n) { g.lock = true; setTimeout(pWin, 700); }
+}
+function pAns(i) {
+  const g = pgame; if (!g || g.ok || g.end) return;
+  let right;
+  if (g.id === 'pareil') right = g.q.opts[i] === g.q.t;
+  else if (g.id === 'tri') right = (TRI[g.lv] || TRI[1])[i][1](g.q.t);
+  else right = g.lv === 3 ? (i === 0 ? g.q.sa > g.q.sb : g.q.sb > g.q.sa) : (i === 0 ? g.q.a > g.q.b : g.q.b > g.q.a);
+  if (right) { if (g.id === 'tri') pVoice(cap1(moneyName(g.q.t)).replace(/ /g, ' ') + ' !'); pWin(); } else pMiss(i);
+}
+function pBuy(i, v) {
+  const g = pgame; if (!g || g.ok || g.lock || g.id !== 'marchand') return; const q = g.q;
+  if (g.lv === 3) {
+    q.paid.push(v); sfx('coin'); const sum = r2(q.paid.reduce((a, x) => a + x, 0)); pSay(eurSpoken(sum));
+    if (sum === q.price) { g.lock = true; pSay('Merci ! Voilà ton achat.'); setTimeout(pWin, 700); }
+    else if (sum > q.price) { g.lock = true; sfx('bad'); setTimeout(() => { if (pgame !== g) return; pSay('Oups, c’est trop ! Reprends ton argent et recommence.'); q.paid = []; g.lock = false; render(); }, 700); }
+    return;
+  }
+  const j = q.left.indexOf(v);
+  if (j < 0) { if (!g.wrong.includes(i)) g.wrong.push(i); sfx('bad'); pSay('Regarde bien l’étiquette !'); setTimeout(() => { if (pgame === g) { g.wrong = g.wrong.filter(x => x !== i); render(); } }, 700); return; }
+  q.left.splice(j, 1); q.paid.push(v); sfx('coin'); if (!q.left.length) { pSay('Merci ! Voilà ton achat.'); setTimeout(pWin, 600); }
+}
 function pFlip(i) {
   const g = pgame; if (!g || g.ok || g.id !== 'memo' || g.busy) return; const c = g.q.cards[i]; if (!c || c.up || c.done) return;
   c.up = true; g.q.open.push(i); sfx('coin');
@@ -2130,8 +2212,8 @@ document.addEventListener('click', ev => {
   if (a !== 'goaldrop') goalDropArm = false;
   switch (a) {
     case 'pvoice': { const kk = kidOf(cur); if (kk) pVoice(pPhrase(kk)); return; }
-    case 'pscr': pscr = b.dataset.n; pgame = null; ptray = null; pDropped = 0; pN = 0; if (pscr === 'pepites') pSay(pPhrase(kidOf(cur))); window.scrollTo(0, 0); break;
-    case 'prange': { const kk = kidOf(cur); if (!kk || !ready) break; const P = ptot(cur); if (!P.wait) break; ptray = pCoins(P.wait); pDropped = 0; pN = 0; pscr = 'range'; pSay('Appuie sur chaque pièce pour la mettre dans ta tirelire !'); window.scrollTo(0, 0); break; }
+    case 'pscr': pscr = b.dataset.n; pgame = null; ptray = null; pDropped = 0; pN = 0; pDropItems = []; if (pscr === 'pepites') pSay(pPhrase(kidOf(cur))); window.scrollTo(0, 0); break;
+    case 'prange': { const kk = kidOf(cur); if (!kk || !ready) break; const P = ptot(cur); if (!P.wait) break; ptray = pCoins(P.wait); pDropped = 0; pN = 0; pDropItems = []; pscr = 'range'; pSay('Appuie sur chaque pièce pour la mettre dans ta tirelire !'); window.scrollTo(0, 0); break; }
     case 'pdrop': pDrop(+b.dataset.n); break;
     case 'pbonus': { const x = kidOf(k); if (!x || !ready) break; const d = todayK(); if (!x.pt || x.pt.d !== d) x.pt = { d, s: 0 }; x.pt.b = (x.pt.b || 0) + 300; saveF(); if (k === cur && pscr === 'dodo') pscr = 'home'; say(`5 minutes de plus pour ${esc(x.name)} aujourd’hui.`); break; }
     case 'pcancel': { const x = kidOf(k); if (!x || !ready) break; const n = r2(evs(k).filter(e => e.t === 'pdon' && e.pending && !e.auto).reduce((a, e) => a + e.amount, 0)); if (!n) break; EV[k] = evs(k).filter(e => !(e.t === 'pdon' && e.pending && !e.auto)); saveK(k); if (k === cur) { ptray = null; if (pscr === 'range') pscr = 'home'; } say(`${f(n)} annulés pour ${esc(x.name)}.`, 'Rien n’a été rangé. Vous pourrez le refaire ensemble avec le bouton + de son espace.'); break; }
@@ -2139,9 +2221,10 @@ document.addEventListener('click', ev => {
     case 'paddv': { const v = +b.dataset.n; if (PADD.includes(v) && r2(padd.reduce((a, x) => a + x, 0) + v) <= 50) { padd.push(v); sfx('coin'); } else say('50 € au maximum d’un coup.'); break; }
     case 'paddundo': padd.pop(); break;
     case 'paddno': padd = []; pscr = 'home'; break;
-    case 'paddok': { const kk = kidOf(cur), n = r2(padd.reduce((a, v) => a + v, 0)); if (!kk || !ready || !(n > 0)) break; const w0 = ptot(cur).wait; EV[cur] = [...evs(cur), { t: 'pdon', d: iso(), amount: n, pending: true, with: true }]; saveK(cur); ptray = [...padd, ...(w0 > 0 ? pCoins(w0) : [])].sort((a, b) => b - a); padd = []; pDropped = 0; pN = 0; pscr = 'range'; pSay('Appuie sur chaque pièce pour la mettre dans ta tirelire !'); window.scrollTo(0, 0); break; }
-    case 'pgame': pStart(b.dataset.n); break;
-    case 'pput': pPut(); break;
+    case 'paddok': { const kk = kidOf(cur), n = r2(padd.reduce((a, v) => a + v, 0)); if (!kk || !ready || !(n > 0)) break; const w0 = ptot(cur).wait; EV[cur] = [...evs(cur), { t: 'pdon', d: iso(), amount: n, pending: true, with: true }]; saveK(cur); ptray = [...padd, ...(w0 > 0 ? pCoins(w0) : [])].sort((a, b) => b - a); padd = []; pDropped = 0; pN = 0; pDropItems = []; pscr = 'range'; pSay('Appuie sur chaque pièce pour la mettre dans ta tirelire !'); window.scrollTo(0, 0); break; }
+    case 'pgame': pStart(b.dataset.n, +b.dataset.v || 0); break;
+    case 'plv': pStart(b.dataset.k, +b.dataset.n); break;
+    case 'pput': pPut(+b.dataset.v || 1); break;
     case 'pans': pAns(+b.dataset.n); break;
     case 'pbuy': pBuy(+b.dataset.n, +b.dataset.v); break;
     case 'pflip': pFlip(+b.dataset.n); break;

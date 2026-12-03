@@ -705,3 +705,18 @@ svg.masc .mstar{transform-box:fill-box;transform-origin:center;animation:mspark 
 .pcard.up{background:var(--card);border-color:var(--line)}.pcard.up .pmoney svg{width:calc(56px * var(--d,1));height:calc(56px * var(--d,1))}.pcard.up .pmoney.bill svg{width:72px;height:42px}
 .pcard.done{border-color:var(--grow);box-shadow:0 0 0 3px color-mix(in srgb,var(--grow) 30%,transparent)}
 .pshop .pmasc{width:88px;height:auto;flex:none}
+/* niveaux (3 étoiles par jeu) */
+.plv{display:flex;gap:6px}
+.plvs{width:42px;height:42px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;border-radius:50%}
+.plvs i,.ptl i,.plvup i{display:block;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);background:var(--line)}
+.plvs i{width:32px;height:32px}.plvs.on i{background:#F5B323}.plvs.cur{background:color-mix(in srgb,#F5B323 22%,transparent)}.plvs:disabled{opacity:.35}
+.pprog{display:flex;gap:6px;justify-content:center;margin:-6px 0 2px}.pprog i{width:12px;height:12px;border-radius:50%;background:var(--line)}.pprog i.on{background:var(--grow)}
+.ptl{position:absolute;left:0;right:0;bottom:8px;display:flex;gap:3px;justify-content:center}.ptl i{width:14px;height:14px}.ptl i.on{background:#F5B323}
+.ptile .pic{margin-bottom:12px}
+.plvup{display:flex;gap:8px;margin:0}.plvup i{width:40px;height:40px}.plvup i.on{background:#F5B323}
+.phidden{display:grid;place-items:center;width:92px;height:92px;font:700 54px Fredoka,sans-serif;color:#E0960C}
+.pboxes{display:grid;gap:10px;width:100%;max-width:420px}.pboxes.n2{grid-template-columns:1fr 1fr}.pboxes.n3{grid-template-columns:repeat(3,1fr)}.pboxes.n4{grid-template-columns:1fr 1fr}
+.pboxes .popt{min-width:0;min-height:110px}.pboxes.n3 .pbox svg,.pboxes.n4 .pbox svg{width:34px;height:34px}.pboxes.n3 .pbox.wallet svg,.pboxes.n4 .pbox.wallet svg{width:84px;height:50px}
+.ptag b{font:700 26px Fredoka,sans-serif;color:#7A4B00;padding:0 6px}
+.pcounter b{font:700 20px Fredoka,sans-serif;margin-left:8px}.pcounter .pbill svg{width:70px;height:41px}
+.pmemo.n10,.pmemo.n12{grid-template-columns:repeat(4,1fr)}
