@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '149'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '150'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -1703,7 +1703,7 @@ const PGAMES = {
   plus: { name: 'Le plus de pièces', unlock: null, ask: (q, lv) => lv === 3 ? 'Où y a-t-il le plus d’argent ?' : 'Où y a-t-il le plus de pièces ?' },
   tri: { name: 'Pièce ou billet ?', unlock: null, ask: (q, lv) => lv === 1 ? 'C’est une pièce ou un billet ?' : lv === 2 ? 'Des centimes, des euros ou un billet ?' : 'Range-la dans la bonne boîte !' },
   marchand: { name: 'Le marchand', unlock: null, ask: (q, lv) => lv === 3 ? `Ça coûte ${eurSpoken(q.price)}. Paie le marchand !` : 'Paie le marchand ! Donne les pièces de l’étiquette.' },
-  memo: { name: 'Les paires', unlock: null, rounds: 3, ask: () => 'Retourne les cartes et trouve les paires !' },
+  memo: { name: 'Les paires', unlock: null, rounds: 1, ask: () => 'Retourne les cartes et trouve les paires !' },
 };
 // Niveaux : 1 = la première version, 2 = la version enrichie, 3 = plus difficile. Finir un niveau ouvre le suivant.
 const pDone = (k, id) => ((k.pdone || {})[id] || 0);
@@ -1807,7 +1807,8 @@ function pQuestion(id, r, g) {
     const tags = [[1], [1, 1], [1, 1, 1], [2], [2, 1], [2, 2], [2, 1, 1]]; const tag = lv === 1 ? tags[Math.floor(Math.random() * 3)] : r < 2 ? tags[Math.floor(Math.random() * 3)] : tags[3 + Math.floor(Math.random() * 4)];
     return { item: Object.keys(ITEMS)[Math.floor(Math.random() * 5)], tag, left: [...tag], paid: [] };
   }
-  if (id === 'memo') { const n = ({ 1: [2, 3, 4], 2: [3, 4, 5], 3: [4, 5, 6] }[lv] || [2, 3, 4])[r] || 4, vals = pShuf(ALLM).slice(0, n); return { cards: pShuf([...vals, ...vals]).map(v => ({ v, up: false, done: false })), open: [] }; }
+  // Une grille par partie : 8 cartes au niveau 1, 12 au niveau 2, 16 au niveau 3.
+  if (id === 'memo') { const n = { 1: 4, 2: 6, 3: 8 }[lv] || 4, vals = pShuf(ALLM).slice(0, n); return { cards: pShuf([...vals, ...vals]).map(v => ({ v, up: false, done: false })), open: [] }; }
 }
 const pOpen = (k, id) => !!k.test || !PGAMES[id].unlock || medals(k.id).some(m => m.id === PGAMES[id].unlock && m.ok);
 function pStart(id, lvWanted) {
