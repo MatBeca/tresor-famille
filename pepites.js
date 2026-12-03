@@ -20,16 +20,16 @@ const GOLD = ['#ffe68a', '#fff4bd', '#ffd24a', '#f7b52a', '#ffcb3a', '#e39a10', 
 const NUGF = ['M14 24 30 15 28 30Z', 'M30 15 46 17 42 32 28 30Z', 'M46 17 58 30 42 32Z', 'M6 40 14 24 28 30 30 44Z', 'M28 30 42 32 30 44Z', 'M58 30 56 46 42 32Z', 'M42 32 56 46 42 55 30 44Z', 'M6 40 30 44 20 54Z', 'M30 44 42 55 20 54Z'];
 
 const D = {
-  galet(c, L) { // galet lisse et brillant, avec l'étoile-reflet de la mascotte
+  galet(c, L) { // galet lisse et brillant, avec l'étoile-reflet de la mascotte (sans identifiant : rien à découper)
     const P = 'M8.0,40.6 C5.7,30.5 14.3,21.1 25.3,19.6 C31.5,14.1 45.6,14.9 51.0,21.1 C59.6,24.3 62.7,36.0 58.0,45.3 C54.1,54.7 39.3,57.8 28.4,55.5 C16.7,56.2 9.6,50.0 8.0,40.6 Z';
-    const id = 'gl' + c.slice(1);
-    return `<defs><clipPath id="${id}"><path d="${P}"/></clipPath></defs><path d="${P}" fill="${c}"/><g clip-path="url(#${id})"><circle cx="50" cy="62" r="30" fill="${tone(c, -0.18)}"/><ellipse cx="25" cy="27" rx="15" ry="7" transform="rotate(-18 25 27)" fill="${tone(c, 0.35)}"/></g><path d="${P}" fill="none" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/>${spark(22, 30, 5.5, '#fff', 'none')}<circle cx="44" cy="25" r="1.6" fill="#fff" opacity=".9"/>`;
+    return `<path d="${P}" fill="${tone(c, -0.2)}"/><path d="${P}" fill="${c}" transform="translate(31 35) scale(.9) translate(-33 -37)"/><ellipse cx="25" cy="27" rx="13" ry="6" transform="rotate(-18 25 27)" fill="${tone(c, 0.35)}"/><path d="${P}" fill="none" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/>${spark(22, 30, 5.5, '#fff', 'none')}<circle cx="44" cy="25" r="1.6" fill="#fff" opacity=".9"/>`;
   },
-  galetarc(c, L) { // le même galet, en bandes arc-en-ciel
+  galetarc(c, L) { // le même galet, en anneaux arc-en-ciel
     const P = 'M8.0,40.6 C5.7,30.5 14.3,21.1 25.3,19.6 C31.5,14.1 45.6,14.9 51.0,21.1 C59.6,24.3 62.7,36.0 58.0,45.3 C54.1,54.7 39.3,57.8 28.4,55.5 C16.7,56.2 9.6,50.0 8.0,40.6 Z';
-    const cols = ['#f2719a', '#f5a03a', '#f5d93a', '#4cc99a', '#4fa8e8', '#9b7be8'];
-    return `<defs><clipPath id="glarc"><path d="${P}"/></clipPath></defs><g clip-path="url(#glarc)">${cols.map((x, i) => `<rect x="0" y="${12 + i * 8}" width="70" height="8.5" fill="${x}" transform="rotate(-12 32 36)"/>`).join('')}<ellipse cx="25" cy="27" rx="15" ry="7" transform="rotate(-18 25 27)" fill="#fff" opacity=".35"/></g><path d="${P}" fill="none" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/>${spark(22, 30, 5.5, '#fff', 'none')}`;
+    const cols = ['#9b7be8', '#4fa8e8', '#4cc99a', '#f5d93a', '#f5a03a', '#f2719a'];
+    return `${cols.map((x, i) => `<path d="${P}" fill="${x}" transform="translate(33 37) scale(${(1 - i * 0.15).toFixed(2)}) translate(-33 -37)"/>`).join('')}<ellipse cx="25" cy="27" rx="13" ry="6" transform="rotate(-18 25 27)" fill="#fff" opacity=".3"/><path d="${P}" fill="none" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/>${spark(22, 30, 5.5, '#fff', 'none')}`;
   },
+
   chocolat(c, L) { // morceau de tablette, deux carreaux en relief
     const top = [[8, 28], [33, 18], [58, 27], [33, 38]], A = [[8, 28], [20.5, 23], [45.5, 32.5], [33, 38]], B = [[20.5, 23], [33, 18], [58, 27], [45.5, 32.5]];
     const inset = (q, k = 0.24) => { const cx = q.reduce((s, p) => s + p[0], 0) / 4, cy = q.reduce((s, p) => s + p[1], 0) / 4; return q.map(([x, y]) => [x + (cx - x) * k, y + (cy - y) * k]); };

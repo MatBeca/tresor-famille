@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '142'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '143'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -1682,9 +1682,9 @@ const PETIT_MAX = 300;
 const PARENT_VIEWS = ['parents', 'lire', 'art', 'apropos', 'confidentialite', 'avis', 'admin', 'lecons', 'lecon'];
 const NB = ['zéro', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six'];
 const PGAMES = {
-  compte: { name: 'Compte les pièces', ask: n => `Mets ${NB[n]} pièce${n > 1 ? 's' : ''} dans la tirelire.` },
-  pareil: { name: 'Trouve la même', ask: () => 'Trouve la même !' },
-  plus: { name: 'Le plus de pièces', ask: () => 'Où y a-t-il le plus de pièces ?' },
+  compte: { name: 'Compte les pièces', unlock: null, ask: n => `Mets ${NB[n]} pièce${n > 1 ? 's' : ''} dans la tirelire.` },
+  pareil: { name: 'Trouve la même', unlock: 'sp1', ask: () => 'Trouve la même !' },
+  plus: { name: 'Le plus de pièces', unlock: 'spd3', ask: () => 'Où y a-t-il le plus de pièces ?' },
 };
 let padd = [], pscr = 'home', pgame = null, ptray = null, pTick = null, pSince = 0, pDropped = 0, pN = 0;
 const ptot = id => { let t = 0, wait = 0; for (const e of evs(id)) { if (e.t === 'pdon') { if (e.pending) wait += e.amount; else t += e.amount; } else if (e.t === 'pret') t -= e.amount; } return { total: r2(t), wait: r2(wait) }; };
@@ -1731,8 +1731,10 @@ function pQuestion(id, r) {
   if (id === 'pareil') { const all = [0.5, 1, 2, 5, 10, 20], t = all[Math.floor(Math.random() * all.length)], others = all.filter(v => v !== t).sort(() => Math.random() - 0.5).slice(0, 2); return { t, opts: [t, ...others].sort(() => Math.random() - 0.5) }; }
   const gap = r < 2 ? 3 : r < 4 ? 2 : 1; let a = 1 + Math.floor(Math.random() * (6 - gap)); let b = a + gap; if (Math.random() < 0.5) [a, b] = [b, a]; return { a, b };
 }
+const pOpen = (k, id) => !!k.test || !PGAMES[id].unlock || medals(k.id).some(m => m.id === PGAMES[id].unlock && m.ok);
 function pStart(id) {
   const k = kidOf(cur); if (!k || !ready || !PGAMES[id] || pLeft(k) <= 0) return;
+  if (!pOpen(k, id)) { const m = MEDALS.find(x => x.id === PGAMES[id].unlock); pVoice(`Ce jeu est encore fermé. Pour l’ouvrir, gagne la pépite ${m.name} : ${m.how}`); return; }
   const d = todayK(), gs = k.gs || (k.gs = {}), st = gs['p_' + id] || (gs['p_' + id] = { p: 0, w: 0 }); st.p++;
   const gd = k.gd || (k.gd = []); if (!gd.includes(d)) { gd.push(d); while (gd.length > 120) gd.shift(); }
   if (F.stats && F.stats.wk && !F.noStats) { const r = F.stats.wk[ymdL(wk(new Date()))]; if (r) r[3] = (r[3] || 0) + 1; }
@@ -1762,8 +1764,9 @@ function pGameView(k) {
 <div class="phero">${mood}<div class="pjarw sm">${petitJar(g.put / 2)}</div></div>
 <div class="ptray">${Array.from({ length: 6 - g.put }, () => `<button class="coin pcoin" data-act="pput" aria-label="Une pièce" ${g.ok ? 'disabled' : ''}>${coinSVG(1)}</button>`).join('')}</div>`;
   } else if (g.id === 'pareil') {
-    body = `<div class="phero">${mood}<div class="pshow">${pMoney(g.q.t)}</div></div>
-<div class="popts">${g.q.opts.map((v, i) => `<button class="popt${g.wrong.includes(i) ? ' no' : ''}${g.ok && v === g.q.t ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="Choix ${i + 1}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}>${pMoney(v)}</button>`).join('')}</div>`;
+    body = `<div class="phero">${mood}<div class="pshow"><span class="pshowtag"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/></svg></span>${pMoney(g.q.t)}</div></div>
+<div class="ppick" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 4v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="popts pchoices">${g.q.opts.map((v, i) => `<button class="popt${g.wrong.includes(i) ? ' no' : ''}${g.ok && v === g.q.t ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="Choix ${i + 1}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}>${pMoney(v)}</button>`).join('')}</div>`;
   } else {
     const big = g.q.a > g.q.b ? 0 : 1;
     body = `<div class="phero">${mood}</div>
@@ -1823,7 +1826,7 @@ ${P.wait ? `<button class="pbig pgo" data-act="prange">${coinSVG(1)}<span>Range 
   return `<div class="petit"><div class="ptop">${pAddBtn}${voice}</div>
 <div class="phero">${MASCOT(P.wait ? 'ravie' : 'contente', 'pmasc', '', 'full', 'pm-home', P.wait ? 'coin' : 'wave')}<div class="pjarw">${petitJar(P.total)}<b class="pamt">${f(P.total)}</b></div></div>
 ${P.wait ? `<button class="pbig pgo" data-act="prange">${coinSVG(1)}<span>${evs(k.id).some(e => e.t === 'pdon' && e.pending && e.auto) ? 'Range ta paie' : 'Range tes pièces'}</span></button>` : ''}
-<div class="ptiles">${Object.keys(PGAMES).map(id => `<button class="ptile" data-act="pgame" data-n="${id}" aria-label="${PGAMES[id].name}">${pIcon(id)}</button>`).join('')}<button class="ptile pep" data-act="pscr" data-n="pepites" aria-label="Mes pépites">${medals(k.id).filter(m => m.g === 'spe' && m.ok).slice(-1).map(m => matNug(m)).join('') || `<svg class="mnug" viewBox="2 8 60 52" aria-hidden="true">${mystSVG()}</svg>`}</button></div>
+<div class="ptiles">${Object.keys(PGAMES).map(id => { const o = pOpen(k, id); return `<button class="ptile${o ? '' : ' shut'}" data-act="pgame" data-n="${id}" aria-label="${PGAMES[id].name}${o ? '' : ' (fermé)'}">${pIcon(id)}${o ? '' : `<span class="plock"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span><span class="pkey">${matNug(MEDALS.find(m => m.id === PGAMES[id].unlock))}</span>`}</button>`; }).join('')}<button class="ptile pep" data-act="pscr" data-n="pepites" aria-label="Mes pépites">${medals(k.id).filter(m => m.g === 'spe' && m.ok).slice(-1).map(m => matNug(m)).join('') || `<svg class="mnug" viewBox="2 8 60 52" aria-hidden="true">${mystSVG()}</svg>`}</button></div>
 ${time}</div>`;
 }
 function pDrop(i) {
