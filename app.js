@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '154'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '155'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -204,6 +204,7 @@ let toastN = 0;
 function say(msg, sub, mood) { toast = { msg, sub, mood, n: ++toastN }; clearTimeout(toastT); toastT = setTimeout(() => { toast = null; render(); }, 4500); }
 
 const BACKLOG = 4;
+const MAXKIDS = 4; // au-delà, les pastilles des enfants ne tiennent plus dans l'en-tête
 const normWk = ms => wk(new Date(ms + 12 * 3600e3));
 function startWeek(id) {
   const k = kidOf(id); if (k && k.start) return wk(k.start);
@@ -394,7 +395,7 @@ ${o.kids.map((k, i) => `<div class="kidform"><header><h3>Enfant ${i + 1}</h3>${o
 <div class="grid2"><label>Date de naissance<input id="ob-b-${k.id}" type="date" data-ob="birth:${k.id}" value="${esc(k.birth)}"></label>
 <label>Argent de poche par semaine (€)<input id="ob-w-${k.id}" type="number" inputmode="decimal" min="0.5" max="50" step="0.5" data-ob="weekly:${k.id}" value="${esc(k.weekly)}" placeholder="${String(suggest(k.birth)).replace('.', ',')}"></label></div>
 <label>Sa couleur</label><div class="swatches">${PAL.map((c, ci) => `<button class="sw" style="--c:${c}" title="${PALN[ci]}" data-act="obcolor" data-k="${k.id}" data-c="${c}" aria-pressed="${k.color === c}" aria-label="${PALN[ci]}"></button>`).join('')}</div></div>`).join('')}
-<div class="row"><button class="btn ghost full" data-act="obadd">Ajouter un enfant</button></div>
+${o.kids.length < MAXKIDS ? '<div class="row"><button class="btn ghost full" data-act="obadd">Ajouter un enfant</button></div>' : `<p class="soft small" style="margin:10px 0 0">${MAXKIDS} enfants au plus par famille.</p>`}
 <button class="item art-item" data-act="art" data-n="rythme" style="margin-top:12px"><span class="ic artn">3</span><span><small>Notre repère : 1,50 € par semaine à 6 ans, puis 50 centimes de plus chaque année</small><b>Quand commencer, combien donner ?</b></span><span class="end">${I.chev}</span></button>`;
   } else {
     body = `${st}<h2 class="title">Les règles du jeu</h2><p class="lead">Tout reste modifiable plus tard dans l’espace parents.</p>
@@ -848,7 +849,7 @@ ${bigs().map(k => { const pz = pauseOf(k.id); return `<div style="padding:12px 0
 <label>${k.petit ? 'Montant habituel (€)' : 'Par semaine (€)'}<input id="k-w-${k.id}" type="number" inputmode="decimal" min="${k.petit ? 0.5 : 1}" max="50" step="0.5" value="${k.weekly}" data-set="kweekly:${k.id}"></label></div>
 <p style="margin:10px 0 4px;font-weight:800">Espace</p><div class="pills">${[[false, 'Grand (6 ans et plus)'], [true, 'Petit (3 à 5 ans)']].map(([v, l]) => `<button class="pill" data-act="kpetit" data-k="${k.id}" data-n="${v}" aria-pressed="${!!k.petit === v}" ${ready ? '' : 'disabled'}>${l}</button>`).join('')}</div>${k.petit ? `<p class="soft small" style="margin:4px 0 0">Une tirelire de vrai argent, que vous lui donnez et qu’il range lui-même, avec sa paie chaque semaine. ${cap1(String(NB[Object.keys(PGAMES).length] || Object.keys(PGAMES).length))} petits jeux à 3 niveaux, 5 minutes par jour (vous pouvez en redonner) et les pépites des grands qu’il peut gagner. Ni bourse, ni bonus.</p>` : ''}
 <div class="swatches">${PAL.map((c, ci) => `<button class="sw" style="--c:${c}" title="${PALN[ci]}" data-act="kcolor" data-k="${k.id}" data-c="${c}" aria-pressed="${k.color === c}" aria-label="${PALN[ci]}"></button>`).join('')}</div></div>`).join('')}
-<div class="row"><button class="btn ghost full" data-act="kadd" ${dis}>Ajouter un enfant</button></div></section>
+${kids().length < MAXKIDS ? `<div class="row"><button class="btn ghost full" data-act="kadd" ${dis}>Ajouter un enfant</button></div>` : `<p class="soft small" style="margin:10px 0 0">${MAXKIDS} enfants au plus par famille.${kids().length > MAXKIDS ? ' Supprimez une fiche pour que l’affichage reste lisible.' : ''}</p>`}</section>
 <section class="card"><h3>Les règles du jeu</h3><p class="soft small" style="margin:0">Une paie par semaine, à ranger le jour qui vous arrange (la semaine va du lundi au dimanche). Si vous la versez en retard, les paies non rangées restent disponibles ${BACKLOG} semaines, puis elles sont perdues. </p><p class="soft small" style="margin:6px 0 0">Les bonus ne s’appliquent qu’à l’argent placé (les pièces que l’enfant place), jamais à celui qui va dans le porte-monnaie.</p>
 <p style="margin:12px 0 4px;font-weight:800">Faire valider l’argent reçu par un parent</p><div class="pills">${[[true, 'Oui'], [false, 'Non']].map(([v, l]) => `<button class="pill" data-act="giftcheck" data-n="${v}" aria-pressed="${giftCheck() === v}" ${ready ? '' : 'disabled'}>${l}</button>`).join('')}</div>
 <p class="soft small" style="margin:4px 0 0">Quand un enfant déclare de l’argent reçu, il ne compte qu’après votre validation : avec le code parents sur son écran, ou ici, dans « À valider ».</p>
@@ -2262,7 +2263,7 @@ document.addEventListener('click', ev => {
       return;
     case 'obpar': ob.parents = k; break;
     case 'obcolor': { const x = ob.kids.find(z => z.id === k); if (x) x.color = b.dataset.c; break; }
-    case 'obadd': ob.kids.push({ id: uid6(), name: '', birth: '', weekly: '', color: PAL[ob.kids.length % PAL.length] }); break;
+    case 'obadd': if (ob.kids.length >= MAXKIDS) break; ob.kids.push({ id: uid6(), name: '', birth: '', weekly: '', color: PAL[ob.kids.length % PAL.length] }); break;
     case 'obdel': ob.kids = ob.kids.filter(z => z.id !== k); break;
     case 'obmatch': ob.match = +b.dataset.n; break;
     case 'obgift': ob.giftMatch = +b.dataset.n; break;
@@ -2402,7 +2403,7 @@ document.addEventListener('click', ev => {
     case 'kread': { const el = document.querySelector('.lesson'); if (!el) return; try { if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; } const txt = [...el.querySelectorAll('h2, .alead, p:not(.kicker):not(.qfb), h4')].filter(e => !e.closest('.quiz') && !e.closest('figure')).map(e => e.innerText).join('. '); const u = new SpeechSynthesisUtterance(txt); u.lang = 'fr-FR'; u.rate = 0.95; const v = speechSynthesis.getVoices().find(z => /^fr/i.test(z.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {} return; }
     case 'mycolor': { const x = kidOf(cur); if (x && ready && PAL.includes(b.dataset.c)) { x.color = b.dataset.c; saveF(); } break; }
     case 'kcolor': { const x = kidOf(k); if (x && ready) { x.color = b.dataset.c; saveF(); } break; }
-    case 'kadd': if (ready) { const id = uid6(); const used = kids().map(z => z.color); F.kids.push({ id, start: iso(), posture: F.defaultPosture || 'equilibre', name: 'Nouvel enfant', birth: '2018-01-01', weekly: 3, color: PAL.find(c => !used.includes(c)) || PAL[0] }); EV[id] = []; KL[id] = true; saveK(id); saveF(); syncKids(); cur = id; say('Enfant ajouté : complétez sa fiche.'); } break;
+    case 'kadd': if (ready && kids().length < MAXKIDS) { const id = uid6(); const used = kids().map(z => z.color); F.kids.push({ id, start: iso(), posture: F.defaultPosture || 'equilibre', name: 'Nouvel enfant', birth: '2018-01-01', weekly: 3, color: PAL.find(c => !used.includes(c)) || PAL[0] }); EV[id] = []; KL[id] = true; saveK(id); saveF(); syncKids(); cur = id; say('Enfant ajouté : complétez sa fiche.'); } break;
     case 'kdel': if (ready) { if (delArm !== k) delArm = k; else { F.kids = F.kids.filter(z => z.id !== k); saveF(); queue('del' + k, () => deleteDoc(doc(fdb, 'familles', user.uid, 'enfants', k))); syncKids(); delArm = null; ensureCur(); say('Enfant supprimé.'); } } break;
     case 'posture': if (ready && POST[b.dataset.n] && postOf(cur) !== b.dataset.n) { const x = kidOf(cur), prev = postOf(cur); x.posture = b.dataset.n; saveF(); EV[cur] = [...evs(cur), { t: 'posture', d: iso(), p: b.dataset.n, prev }]; saveK(cur); say(b.dataset.n === 'none' ? 'Tu ne joues plus la bourse.' : `Stratégie ${POST[b.dataset.n].name} choisie !`, b.dataset.n === 'aventurier' ? 'Attention : tu peux gagner gros, mais aussi perdre.' : ''); } break;
     case 'logout': try { localStorage.removeItem('pepite-lock'); } catch (e) {} lock = null; view = 'home'; signOut(auth); return;
