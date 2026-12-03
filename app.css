@@ -659,7 +659,7 @@ svg.masc .mstar{transform-box:fill-box;transform-origin:center;animation:mspark 
 .pshowtag{position:absolute;top:-17px;left:50%;transform:translateX(-50%);width:34px;height:34px;border-radius:50%;background:#E0960C;color:#7A4B00;display:grid;place-items:center;border:3px solid #FFF8EE}
 .ppick{color:var(--soft,#6C6686);margin:-4px 0 -6px}
 .pchoices{background:color-mix(in srgb,var(--line) 45%,transparent);border-radius:28px;padding:14px}
-.pmoney{display:block}.pmoney svg{width:90px;height:90px;display:block}.pmoney.bill svg{width:150px;height:90px}
+.pmoney{display:block}.pmoney svg{width:calc(92px * var(--d,1));height:calc(92px * var(--d,1));display:block}.pmoney.bill svg{width:150px;height:90px}
 .popts{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;width:100%}
 .popt{border:3px solid var(--line);background:var(--card);border-radius:26px;padding:12px;cursor:pointer;min-width:110px;min-height:110px;display:grid;place-items:center}
 .popts.two .popt{min-width:140px;min-height:190px;align-items:end}
@@ -685,3 +685,4 @@ svg.masc .mstar{transform-box:fill-box;transform-origin:center;animation:mspark 
 .plock{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft,#6C6686)}
 .pkey{position:absolute;right:8px;bottom:8px;width:34px}
 .pkey .mnug{width:34px;height:auto}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:420px}.pgrid .popt{min-width:0;min-height:74px;padding:6px;border-radius:18px}.pgrid .popt.b{grid-column:span 2}.pgrid .pmoney svg{width:calc(62px * var(--d,1));height:calc(62px * var(--d,1))}.pgrid .pmoney.bill svg{width:108px;height:63px}

@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '144'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '145'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -174,7 +174,7 @@ function coinsOf(w) {
   for (const c of [2, 1]) while (small >= c) { out.push(c); small -= c; }
   return [...out, ...half];
 }
-const moneyName = v => v >= 5 ? `billet de ${v}\u00a0€` : v < 1 ? 'pièce de 50\u00a0centimes' : `pièce de ${v}\u00a0€`;
+const moneyName = v => v >= 5 ? `billet de ${v}\u00a0€` : v < 1 ? `pièce de ${Math.round(v * 100)}\u00a0centime${Math.round(v * 100) > 1 ? 's' : ''}` : `pièce de ${v}\u00a0€`;
 function coinsTxt(w) {
   const c = coinsOf(w), g = [];
   for (const v of c) { const x = g.find(y => y.v === v); x ? x.n++ : g.push({ v, n: 1 }); }
@@ -183,16 +183,17 @@ function coinsTxt(w) {
 }
 const halfNum = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? Math.round(n * 2) / 2 : NaN; };
 function coinSVG(v) {
-  const half = v < 1, two = v >= 2, gold = { b: '#f0ae1c', l: '#ffd760', d: '#c78300', s: '#6e4400' }, o = half || two ? gold : { b: '#d7dde7', l: '#f6f8fb', d: '#a7afbe', s: '#3f4558' };
+  const half = v < 1, two = v >= 2, gold = { b: '#f0ae1c', l: '#ffd760', d: '#c78300', s: '#6e4400' }, copper = { b: '#d9824f', l: '#f4b68c', d: '#a8592b', s: '#5a2a10' }, o = half ? (v < 0.1 ? copper : gold) : two ? gold : { b: '#d7dde7', l: '#f6f8fb', d: '#a7afbe', s: '#3f4558' };
+  const ct = Math.round(v * 100), ink = v < 0.1 ? '#5a2a10' : '#6e4400';
   const body = `<circle cx="32" cy="32" r="29" fill="${o.d}"/><circle cx="30.6" cy="30.6" r="27.4" fill="${o.b}"/><path d="M6.5 27A26 26 0 0 1 27 6.5L30.5 15.5 15.5 30.5Z" fill="${o.l}"/><circle cx="32" cy="32" r="29" fill="none" stroke="${o.s}" stroke-width="3"/>`;
   const c = two ? { d: '#a7afbe', b: '#d7dde7', l: '#f6f8fb', s: '#3f4558', t: '#2b3040', n: '2' } : { d: '#d08a00', b: '#f5b323', l: '#ffe68a', s: '#6e4400', t: '#6e4400', n: '1' };
-  const core = half ? `<circle cx="32" cy="32" r="21.5" fill="none" stroke="${o.d}" stroke-width="1.8"/><text x="32" y="38.5" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="18" fill="#6e4400">50<tspan font-size="12" dx="1">c</tspan></text>`
+  const core = half ? `<circle cx="32" cy="32" r="21.5" fill="none" stroke="${o.d}" stroke-width="1.8"/><text x="32" y="${ct < 10 ? 40 : 38.5}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="${ct < 10 ? 22 : 18}" fill="${ink}">${ct}<tspan font-size="12" dx="1">c</tspan></text>`
     : `<circle cx="32" cy="32" r="17.5" fill="${c.d}"/><circle cx="31.2" cy="31.2" r="16.3" fill="${c.b}"/><path d="M15.6 29A16 16 0 0 1 29 15.6L31 22.5 22.5 31Z" fill="${c.l}"/><circle cx="32" cy="32" r="17.5" fill="none" stroke="${c.s}" stroke-width="2.4"/><text x="32" y="39.5" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="20" fill="${c.t}">${c.n}<tspan font-size="13" dx="1">€</tspan></text>`;
   return `<svg viewBox="0 0 64 64" aria-hidden="true">${body}${core}<path d="M13.5 21.5 18.5 15.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`;
 }
 // Billets dans le même style que les pièces : à plat, contour épais, facette claire en haut à gauche.
 function billSVG(v) {
-  const o = { 5: { b: '#a9c4cf', d: '#7a98a6', l: '#dcebf0', s: '#2f4652' }, 10: { b: '#ef8f86', d: '#c4645c', l: '#fbd0cb', s: '#5a1f1a' }, 20: { b: '#86aef0', d: '#5a82c4', l: '#d0e0fa', s: '#1d3766' } }[v] || { b: '#c8b6e8', d: '#9a84c4', l: '#ebe2fa', s: '#3a2a5a' };
+  const o = { 5: { b: '#a9c4cf', d: '#7a98a6', l: '#dcebf0', s: '#2f4652' }, 10: { b: '#ef8f86', d: '#c4645c', l: '#fbd0cb', s: '#5a1f1a' }, 20: { b: '#86aef0', d: '#5a82c4', l: '#d0e0fa', s: '#1d3766' }, 50: { b: '#f3a65a', d: '#c97a2e', l: '#fde0bf', s: '#5a3110' } }[v] || { b: '#c8b6e8', d: '#9a84c4', l: '#ebe2fa', s: '#3a2a5a' };
   return `<svg viewBox="0 0 100 58" aria-hidden="true"><rect x="5" y="7" width="92" height="48" rx="7" fill="${o.d}"/><rect x="2" y="3" width="92" height="48" rx="7" fill="${o.b}"/><path d="M2 22V10Q2 3 9 3H34L18 22Z" fill="${o.l}"/><rect x="8" y="9" width="80" height="36" rx="4" fill="none" stroke="${o.d}" stroke-width="1.8"/><circle cx="27" cy="27" r="10.5" fill="${o.l}" stroke="${o.s}" stroke-width="2.2"/><path d="M27 20.5l1.9 4 4.4.5-3.3 3 .9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="${o.d}"/><text x="65" y="36" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="24" fill="${o.s}">${v}<tspan font-size="15" dx="1.5">€</tspan></text><rect x="2" y="3" width="92" height="48" rx="7" fill="none" stroke="${o.s}" stroke-width="3"/><path d="M9.5 12.5 14 8.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 }
 const coinEl = (v, act) => { const lbl = moneyName(v), cls = `coin${v < 1 ? ' half' : v >= 5 ? ' bill' : v >= 2 ? ' two' : ''}`, svg = v >= 5 ? billSVG(v) : coinSVG(v); return act ? `<button class="${cls}" data-act="${act}" aria-label="${act === 'coinhint' ? cap1(lbl) : `Reprendre : ${lbl}`}" ${ready ? '' : 'disabled'}>${svg}</button>` : `<span class="${cls}" role="img" aria-label="${cap1(lbl)}">${svg}</span>`; };
@@ -1724,14 +1725,16 @@ function petitJar(total) {
   for (let i = 0; i < n; i++) { const row = Math.floor(i / 6), col = i % 6, x = 48 + col * 24 + (row % 2) * 11, y = 252 - row * 15; coins.push(`<g transform="translate(${x} ${y})"><ellipse rx="12" ry="7" fill="#F5B323" stroke="#7A4B00" stroke-width="2.5"/><ellipse cx="-2" cy="-1.5" rx="5.5" ry="2.6" fill="#FFD866"/></g>`); }
   return `<svg class="pjar" viewBox="0 0 220 290" aria-hidden="true"><rect x="22" y="44" width="176" height="232" rx="44" fill="#fff" fill-opacity=".7"/>${coins.join('')}<rect x="22" y="44" width="176" height="232" rx="44" fill="none" stroke="#7A4B00" stroke-width="5"/><rect x="44" y="16" width="132" height="32" rx="10" fill="#E0960C" stroke="#7A4B00" stroke-width="5"/><rect x="92" y="26" width="36" height="8" rx="4" fill="#7A4B00"/><path d="M42 84 Q38 150 48 214" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".85"/></svg>`;
 }
-const pMoney = v => `<span class="pmoney${v >= 5 ? ' bill' : ''}">${v >= 5 ? billSVG(v) : coinSVG(v)}</span>`;
+// Diamètres réels des pièces en euros (mm) : la taille aide à les reconnaître.
+const COIN_MM = { 0.01: 16.25, 0.02: 18.75, 0.05: 21.25, 0.1: 19.75, 0.2: 22.25, 0.5: 24.25, 1: 23.25, 2: 25.75 };
+const pMoney = v => `<span class="pmoney${v >= 5 ? ' bill' : ''}"${v < 5 ? ` style="--d:${(COIN_MM[v] / 25.75).toFixed(3)}"` : ''}>${v >= 5 ? billSVG(v) : coinSVG(v)}</span>`;
 const pPile = n => `<span class="ppile">${Array.from({ length: n }, (_, i) => `<span style="--i:${i}">${coinSVG(1)}</span>`).join('')}</span>`;
 const pHome = `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9.5h12V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const pSpk = `<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 const pIcon = id => id === 'compte' ? `<span class="pic">${coinSVG(1)}<b>1 2 3</b></span>` : id === 'pareil' ? `<span class="pic">${coinSVG(2)}<b>=</b>${coinSVG(2)}</span>` : `<span class="pic">${pPile(2)}<b>&lt;</b>${pPile(4)}</span>`;
-function pQuestion(id, r) {
-  if (id === 'compte') return { n: r + 1 };
-  if (id === 'pareil') { const all = [0.5, 1, 2, 5, 10, 20], t = all[Math.floor(Math.random() * all.length)], others = all.filter(v => v !== t).sort(() => Math.random() - 0.5).slice(0, 2); return { t, opts: [t, ...others].sort(() => Math.random() - 0.5) }; }
+function pQuestion(id, r, order) {
+  if (id === 'compte') return { n: (order || [1, 2, 3, 4, 5])[r] };
+  if (id === 'pareil') { const all = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50], t = all[Math.floor(Math.random() * all.length)], others = all.filter(v => v !== t).sort(() => Math.random() - 0.5).slice(0, 2); return { t, opts: [t, ...others].sort(() => Math.random() - 0.5) }; }
   const gap = r < 2 ? 3 : r < 4 ? 2 : 1; let a = 1 + Math.floor(Math.random() * (6 - gap)); let b = a + gap; if (Math.random() < 0.5) [a, b] = [b, a]; return { a, b };
 }
 const pOpen = (k, id) => !!k.test || !PGAMES[id].unlock || medals(k.id).some(m => m.id === PGAMES[id].unlock && m.ok);
@@ -1742,7 +1745,8 @@ function pStart(id) {
   const gd = k.gd || (k.gd = []); if (!gd.includes(d)) { gd.push(d); while (gd.length > 120) gd.shift(); }
   if (F.stats && F.stats.wk && !F.noStats) { const r = F.stats.wk[ymdL(wk(new Date()))]; if (r) r[3] = (r[3] || 0) + 1; }
   saveF();
-  pgame = { id, r: 0, q: pQuestion(id, 0), put: 0, wrong: [], ok: false, end: false, stars: 0 };
+  const order = [1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
+  pgame = { id, r: 0, order, q: pQuestion(id, 0, order), put: 0, wrong: [], ok: false, end: false, stars: 0 };
   pscr = 'game'; pSay(PGAMES[id].ask(pgame.q.n)); window.scrollTo(0, 0);
 }
 function pWin() {
@@ -1751,7 +1755,7 @@ function pWin() {
   setTimeout(() => {
     if (pgame !== g) return;
     if (g.r >= 4) { g.end = true; const k = kidOf(cur); if (k) { const st = (k.gs || {})['p_' + g.id]; if (st) st.w++; saveF(); } sfx('win'); setTimeout(() => pSay('Bravo ! Tu as fini le jeu.'), 500); }
-    else { g.r++; g.q = pQuestion(g.id, g.r); g.put = 0; g.wrong = []; g.ok = false; g.lock = false; pSay(PGAMES[g.id].ask(g.q.n)); }
+    else { g.r++; g.q = pQuestion(g.id, g.r, g.order); g.put = 0; g.wrong = []; g.ok = false; g.lock = false; pSay(PGAMES[g.id].ask(g.q.n)); }
     render();
   }, 1300);
 }
@@ -1789,14 +1793,16 @@ ${P.wait ? `<p class="soft small" style="margin:2px 0 0">${f(P.wait)} à ranger 
 <div class="row"><button class="btn ghost sm" data-act="pgive" data-k="${k.id}" ${ready ? '' : 'disabled'}>Donner ce montant</button><button class="btn ghost sm" data-act="pout" data-k="${k.id}" ${ready ? '' : 'disabled'}>Retirer (dépensé)</button></div>
 <p class="soft small" style="margin:4px 0 0">C’est toujours du vrai argent : donnez les pièces en même temps, il les range dans sa tirelire à l’écran, une par une. Les jeux ne rapportent que des pépites, jamais d’argent.</p></div>`;
 }
-const PADD = [0.5, 1, 2, 5, 10, 20];
+// Découpe d'un montant en vraies pièces et billets, centimes compris (espace petit).
+const pCoins = w => { let c = Math.round(w * 100); const out = []; for (const v of [5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1]) while (c >= v) { out.push(v / 100); c -= v; } return out; };
+const PADD = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50];
 const pAddBtn = `<button class="pround padd" data-act="paddgo" aria-label="Un parent ajoute des pièces"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>`;
 function pAddView(k) {
   const sum = r2(padd.reduce((a, v) => a + v, 0));
   return `<div class="petit"><div class="ptop"><button class="pround" data-act="paddno" aria-label="Annuler">${pHome}</button><span></span><span></span></div>
 <h2 class="title" style="text-align:center;margin:0">Mettre du vrai argent avec ${esc(k.name)}</h2>
 <p class="soft small" style="text-align:center;margin:0">Touchez les pièces et billets que vous lui donnez en vrai.</p>
-<div class="popts">${PADD.map(v => `<button class="popt" data-act="paddv" data-n="${v}" aria-label="Ajouter ${moneyName(v)}">${pMoney(v)}</button>`).join('')}</div>
+<div class="popts pgrid">${PADD.map(v => `<button class="popt${v >= 5 ? ' b' : ''}" data-act="paddv" data-n="${v}" aria-label="Ajouter ${moneyName(v)}">${pMoney(v)}</button>`).join('')}</div>
 <div class="ptray small">${padd.map(v => pMoney(v)).join('')}</div>
 <p class="pamt">${f(sum)}</p>
 <div class="row pcenter"><button class="pbig ghost" data-act="paddundo" ${padd.length ? '' : 'disabled'}>Enlever</button><button class="pbig" data-act="paddok" ${sum > 0 ? '' : 'disabled'}>C’est bon</button></div></div>`;
@@ -2071,7 +2077,7 @@ document.addEventListener('click', ev => {
   switch (a) {
     case 'pvoice': { const kk = kidOf(cur); if (kk) pVoice(pPhrase(kk)); return; }
     case 'pscr': pscr = b.dataset.n; pgame = null; ptray = null; pDropped = 0; pN = 0; if (pscr === 'pepites') pSay(pPhrase(kidOf(cur))); window.scrollTo(0, 0); break;
-    case 'prange': { const kk = kidOf(cur); if (!kk || !ready) break; const P = ptot(cur); if (!P.wait) break; ptray = coinsOf(P.wait); pDropped = 0; pN = 0; pscr = 'range'; pSay('Appuie sur chaque pièce pour la mettre dans ta tirelire !'); window.scrollTo(0, 0); break; }
+    case 'prange': { const kk = kidOf(cur); if (!kk || !ready) break; const P = ptot(cur); if (!P.wait) break; ptray = pCoins(P.wait); pDropped = 0; pN = 0; pscr = 'range'; pSay('Appuie sur chaque pièce pour la mettre dans ta tirelire !'); window.scrollTo(0, 0); break; }
     case 'pdrop': pDrop(+b.dataset.n); break;
     case 'pbonus': { const x = kidOf(k); if (!x || !ready) break; const d = todayK(); if (!x.pt || x.pt.d !== d) x.pt = { d, s: 0 }; x.pt.b = (x.pt.b || 0) + 300; saveF(); if (k === cur && pscr === 'dodo') pscr = 'home'; say(`5 minutes de plus pour ${esc(x.name)} aujourd’hui.`); break; }
     case 'pcancel': { const x = kidOf(k); if (!x || !ready) break; const n = r2(evs(k).filter(e => e.t === 'pdon' && e.pending && !e.auto).reduce((a, e) => a + e.amount, 0)); if (!n) break; EV[k] = evs(k).filter(e => !(e.t === 'pdon' && e.pending && !e.auto)); saveK(k); if (k === cur) { ptray = null; if (pscr === 'range') pscr = 'home'; } say(`${f(n)} annulés pour ${esc(x.name)}.`, 'Rien n’a été rangé. Vous pourrez le refaire ensemble avec le bouton + de son espace.'); break; }
@@ -2079,7 +2085,7 @@ document.addEventListener('click', ev => {
     case 'paddv': { const v = +b.dataset.n; if (PADD.includes(v) && r2(padd.reduce((a, x) => a + x, 0) + v) <= 50) { padd.push(v); sfx('coin'); } else say('50 € au maximum d’un coup.'); break; }
     case 'paddundo': padd.pop(); break;
     case 'paddno': padd = []; pscr = 'home'; break;
-    case 'paddok': { const kk = kidOf(cur), n = r2(padd.reduce((a, v) => a + v, 0)); if (!kk || !ready || !(n > 0)) break; const w0 = ptot(cur).wait; EV[cur] = [...evs(cur), { t: 'pdon', d: iso(), amount: n, pending: true, with: true }]; saveK(cur); ptray = [...padd, ...(w0 > 0 ? coinsOf(w0) : [])].sort((a, b) => b - a); padd = []; pDropped = 0; pN = 0; pscr = 'range'; pSay('Appuie sur chaque pièce pour la mettre dans ta tirelire !'); window.scrollTo(0, 0); break; }
+    case 'paddok': { const kk = kidOf(cur), n = r2(padd.reduce((a, v) => a + v, 0)); if (!kk || !ready || !(n > 0)) break; const w0 = ptot(cur).wait; EV[cur] = [...evs(cur), { t: 'pdon', d: iso(), amount: n, pending: true, with: true }]; saveK(cur); ptray = [...padd, ...(w0 > 0 ? pCoins(w0) : [])].sort((a, b) => b - a); padd = []; pDropped = 0; pN = 0; pscr = 'range'; pSay('Appuie sur chaque pièce pour la mettre dans ta tirelire !'); window.scrollTo(0, 0); break; }
     case 'pgame': pStart(b.dataset.n); break;
     case 'pput': pPut(); break;
     case 'pans': pAns(+b.dataset.n); break;
