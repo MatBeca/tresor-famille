@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '150'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '152'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -196,7 +196,10 @@ function billSVG(v) {
   const o = { 5: { b: '#aebba6', d: '#7f8f78', l: '#dfe7d9', s: '#2f3d2b' }, 10: { b: '#ef8f86', d: '#c4645c', l: '#fbd0cb', s: '#5a1f1a' }, 20: { b: '#86aef0', d: '#5a82c4', l: '#d0e0fa', s: '#1d3766' }, 50: { b: '#f3a65a', d: '#c97a2e', l: '#fde0bf', s: '#5a3110' } }[v] || { b: '#c8b6e8', d: '#9a84c4', l: '#ebe2fa', s: '#3a2a5a' };
   return `<svg viewBox="0 0 100 58" aria-hidden="true"><rect x="5" y="7" width="92" height="48" rx="7" fill="${o.d}"/><rect x="2" y="3" width="92" height="48" rx="7" fill="${o.b}"/><path d="M2 22V10Q2 3 9 3H34L18 22Z" fill="${o.l}"/><rect x="8" y="9" width="80" height="36" rx="4" fill="none" stroke="${o.d}" stroke-width="1.8"/><circle cx="27" cy="27" r="10.5" fill="${o.l}" stroke="${o.s}" stroke-width="2.2"/><path d="M27 20.5l1.9 4 4.4.5-3.3 3 .9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="${o.d}"/><text x="65" y="36" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="24" fill="${o.s}">${v}<tspan font-size="15" dx="1.5">€</tspan></text><rect x="2" y="3" width="92" height="48" rx="7" fill="none" stroke="${o.s}" stroke-width="3"/><path d="M9.5 12.5 14 8.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 }
-const coinEl = (v, act) => { const lbl = moneyName(v), cls = `coin${v < 1 ? ' half' : v >= 5 ? ' bill' : v >= 2 ? ' two' : ''}`, svg = v >= 5 ? billSVG(v) : coinSVG(v); return act ? `<button class="${cls}" data-act="${act}" aria-label="${act === 'coinhint' ? cap1(lbl) : `Reprendre : ${lbl}`}" ${ready ? '' : 'disabled'}>${svg}</button>` : `<span class="${cls}" role="img" aria-label="${cap1(lbl)}">${svg}</span>`; };
+// Diamètres réels des pièces en euros (mm) : toutes les pièces gardent leurs proportions (2 € = 1, la plus grande).
+const COIN_MM = { 0.01: 16.25, 0.02: 18.75, 0.05: 21.25, 0.1: 19.75, 0.2: 22.25, 0.5: 24.25, 1: 23.25, 2: 25.75 };
+const coinD = v => (COIN_MM[v] || 23.25) / 25.75;
+const coinEl = (v, act) => { const lbl = moneyName(v), cls = `coin${v < 1 ? ' half' : v >= 5 ? ' bill' : v >= 2 ? ' two' : ''}`, svg = v >= 5 ? billSVG(v) : coinSVG(v), st = v < 5 ? ` style="--d:${coinD(v).toFixed(3)}"` : ''; return act ? `<button class="${cls}"${st} data-act="${act}" aria-label="${act === 'coinhint' ? cap1(lbl) : `Reprendre : ${lbl}`}" ${ready ? '' : 'disabled'}>${svg}</button>` : `<span class="${cls}"${st} role="img" aria-label="${cap1(lbl)}">${svg}</span>`; };
 let toastN = 0;
 function say(msg, sub, mood) { toast = { msg, sub, mood, n: ++toastN }; clearTimeout(toastT); toastT = setTimeout(() => { toast = null; render(); }, 4500); }
 
@@ -1431,7 +1434,7 @@ const MEDALS = [
   M('mini', 'pm1', 'Petit compteur', 'Finir le jeu Compte les pièces.', c => c.pwin('compte')),
   M('mini', 'pm2', 'Œil de lynx', 'Finir le jeu Trouve la même.', c => c.pwin('pareil')),
   M('mini', 'pm3', 'Grand tas', 'Finir le jeu Le plus de pièces.', c => c.pwin('plus')),
-  M('mini', 'pm4', 'Trieur', 'Finir le jeu Pièce ou billet.', c => c.pwin('tri')),
+  M('mini', 'pm4', 'Trieur', 'Finir le jeu Range la monnaie.', c => c.pwin('tri')),
   M('mini', 'pm5', 'Petit marchand', 'Finir le jeu du marchand.', c => c.pwin('marchand')),
   M('mini', 'pm6', 'Mémoire d’éléphant', 'Finir le jeu des paires.', c => c.pwin('memo')),
   M('mini', 'pm7', 'Touche-à-tout', 'Finir les six jeux.', c => Object.keys(PGAMES).every(g => c.pwin(g))),
@@ -1701,7 +1704,7 @@ const PGAMES = {
   compte: { name: 'Compte les pièces', unlock: null, ask: (q, lv) => lv === 3 ? `Mets ${eurSpoken(q.n)} dans la tirelire.` : `Mets ${NB[q.n]} pièce${q.n > 1 ? 's' : ''} dans la tirelire.` },
   pareil: { name: 'Trouve la même', unlock: null, ask: (q, lv) => lv === 3 ? 'Regarde bien, elle va se cacher ! Puis trouve la même.' : 'Trouve la même !' },
   plus: { name: 'Le plus de pièces', unlock: null, ask: (q, lv) => lv === 3 ? 'Où y a-t-il le plus d’argent ?' : 'Où y a-t-il le plus de pièces ?' },
-  tri: { name: 'Pièce ou billet ?', unlock: null, ask: (q, lv) => lv === 1 ? 'C’est une pièce ou un billet ?' : lv === 2 ? 'Des centimes, des euros ou un billet ?' : 'Range-la dans la bonne boîte !' },
+  tri: { name: 'Range la monnaie', unlock: null, rounds: lv => (lv === 3 ? 5 : 2), ask: (q, lv) => lv === 3 ? 'Range du plus petit au plus grand ! Commence par celle qui vaut le moins.' : lv === 1 ? 'Centimes, euros ou billet ? Range chaque monnaie dans sa boîte.' : 'Range chaque monnaie dans la bonne boîte !' },
   marchand: { name: 'Le marchand', unlock: null, ask: (q, lv) => lv === 3 ? `Ça coûte ${eurSpoken(q.price)}. Paie le marchand !` : 'Paie le marchand ! Donne les pièces de l’étiquette.' },
   memo: { name: 'Les paires', unlock: null, rounds: 1, ask: () => 'Retourne les cartes et trouve les paires !' },
 };
@@ -1754,7 +1757,7 @@ function petitJar(total, color, items) {
   bills.forEach((v, i) => { const [c, s] = BILLC[v] || BILLC[50], x = i % 2 ? 108 : 32, yy = 238 - Math.floor(i / 2) * 15; out.push(`<g transform="rotate(${i % 2 ? 4 : -4} ${x + 40} ${yy + 16})"><rect x="${x}" y="${yy}" width="80" height="32" rx="5" fill="${c}" stroke="${s}" stroke-width="3"/><circle cx="${x + 17}" cy="${yy + 16}" r="7" fill="none" stroke="${s}" stroke-width="2.2"/><text x="${x + 54}" y="${yy + 23}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="19" fill="${s}">${v}</text></g>`); y = Math.min(y, yy - 6); });
   let x = 34, row = 0;
   for (const v of coins) {
-    const r = v >= 1 ? (v >= 2 ? 17 : 16) : v >= 0.1 ? 14 : 11.5;
+    const r = 17 * coinD(v);
     if (x + 2 * r > 190) { row++; x = 34 + (row % 2) * 12; y -= 17; if (y < 70) break; }
     const cx = x + r, cy = y;
     if (v >= 1) { const [o, i] = v >= 2 ? ['#d7dde7', '#f0ae1c'] : ['#f0ae1c', '#d7dde7']; out.push(`<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.6}" fill="${o}" stroke="#3f4558" stroke-width="2.6"/><ellipse cx="${cx}" cy="${cy}" rx="${r * 0.55}" ry="${r * 0.33}" fill="${i}" stroke="#3f4558" stroke-width="1.2"/>`); }
@@ -1764,8 +1767,6 @@ function petitJar(total, color, items) {
   const lid = color || '#E0960C';
   return `<svg class="pjar" viewBox="0 0 220 290" aria-hidden="true"><rect x="22" y="44" width="176" height="232" rx="44" fill="#fff" fill-opacity=".7"/>${out.join('')}<rect x="22" y="44" width="176" height="232" rx="44" fill="none" stroke="#7A4B00" stroke-width="5"/><rect x="44" y="16" width="132" height="32" rx="10" fill="${lid}" stroke="#7A4B00" stroke-width="5"/><rect x="92" y="26" width="36" height="8" rx="4" fill="#7A4B00" opacity=".75"/><path d="M42 84 Q38 150 48 214" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".85"/></svg>`;
 }
-// Diamètres réels des pièces en euros (mm) : la taille aide à les reconnaître.
-const COIN_MM = { 0.01: 16.25, 0.02: 18.75, 0.05: 21.25, 0.1: 19.75, 0.2: 22.25, 0.5: 24.25, 1: 23.25, 2: 25.75 };
 const pDia = v => (v < 5 && COIN_MM[v] ? ` style="--d:${(COIN_MM[v] / 25.75).toFixed(3)}"` : '');
 const pMoney = v => `<span class="pmoney${v >= 5 ? ' bill' : ''}"${v < 5 ? ` style="--d:${(COIN_MM[v] / 25.75).toFixed(3)}"` : ''}>${v >= 5 ? billSVG(v) : coinSVG(v)}</span>`;
 const pPile = n => `<span class="ppile">${Array.from({ length: n }, (_, i) => `<span style="--i:${i}">${coinSVG(1)}</span>`).join('')}</span>`;
@@ -1775,7 +1776,7 @@ const pEye = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"
 const pIcon = id => id === 'tri' ? `<span class="pic">${coinSVG(1)}<b>?</b>${billSVG(5)}</span>` : id === 'marchand' ? `<span class="pic">${itemSVG('pomme')}${coinSVG(1)}</span>` : id === 'memo' ? `<span class="pic pmemoic"><i></i><i></i></span>` : id === 'compte' ? `<span class="pic">${coinSVG(1)}<b>1 2 3</b></span>` : id === 'pareil' ? `<span class="pic">${coinSVG(2)}<b>=</b>${coinSVG(2)}</span>` : `<span class="pic">${pPile(2)}<b>&lt;</b>${pPile(4)}</span>`;
 const ALLM = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50];
 const pShuf = a => [...a].sort(() => Math.random() - 0.5);
-const pRounds = id => PGAMES[id].rounds || 5;
+const pRounds = (id, lv) => { const r = PGAMES[id].rounds; return (typeof r === 'function' ? r(lv) : r) || 5; };
 // Petits dessins d'articles pour le marchand (64 × 64, même style que la monnaie).
 const ITEMS = {
   pomme: '<path d="M32 18c-4-6-14-6-17 3-4 11 4 29 17 29s21-18 17-29c-3-9-13-9-17-3z" fill="#E0434F" stroke="#5a1f1a" stroke-width="3"/><path d="M32 18c0-5 2-8 5-10" stroke="#5a3a1a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M36 12c5-4 11-3 12 0-4 4-9 4-12 0z" fill="#13A05A" stroke="#0B7440" stroke-width="2"/><ellipse cx="23" cy="27" rx="4" ry="6" fill="#fff" opacity=".45"/>',
@@ -1787,9 +1788,8 @@ const ITEMS = {
 const itemSVG = id => `<svg viewBox="0 0 64 64" aria-hidden="true">${ITEMS[id]}</svg>`;
 // Catégories pour « Pièce ou billet ? » selon le niveau.
 const TRI = {
-  1: [['Pièce', v => v < 5, [1, 0.2, 2]], ['Billet', v => v >= 5, [10]]],
-  2: [['Centimes', v => v < 1, [0.05, 0.2]], ['Euros', v => v >= 1 && v < 5, [1, 2]], ['Billet', v => v >= 5, [10]]],
-  3: [['Petits centimes', v => v < 0.1, [0.01, 0.05]], ['Grands centimes', v => v >= 0.1 && v < 1, [0.1, 0.5]], ['Euros', v => v >= 1 && v < 5, [1, 2]], ['Billet', v => v >= 5, [20]]],
+  1: [['Centimes', v => v < 1, [0.05, 0.2]], ['Euros', v => v >= 1 && v < 5, [1, 2]], ['Billet', v => v >= 5, [10]]],
+  2: [['Petits centimes', v => v < 0.1, [0.01, 0.05]], ['Grands centimes', v => v >= 0.1 && v < 1, [0.1, 0.5]], ['Euros', v => v >= 1 && v < 5, [1, 2]], ['Billet', v => v >= 5, [20]]],
 };
 function pQuestion(id, r, g) {
   const lv = g.lv;
@@ -1801,7 +1801,10 @@ function pQuestion(id, r, g) {
     }
     const max = lv === 1 ? 6 : 9, gap = lv === 1 ? (r < 2 ? 3 : r < 4 ? 2 : 1) : (r < 2 ? 2 : 1); let a = 1 + Math.floor(Math.random() * (max - gap)); let b = a + gap; if (Math.random() < 0.5) [a, b] = [b, a]; return { a, b };
   }
-  if (id === 'tri') return { t: ALLM[Math.floor(Math.random() * ALLM.length)] };
+  if (id === 'tri') {
+    if (lv === 3) { const n = [3, 3, 4, 4, 5][r] || 4; let items; do { items = pShuf(ALLM).slice(0, n); } while (r >= 2 && !(items.includes(0.5) && items.includes(1)) && Math.random() < 0.6); return { items, done: [] }; }
+    const queue = pShuf(ALLM).slice(0, lv === 1 ? 5 : 6); return { queue, i: 0, t: queue[0] };
+  }
   if (id === 'marchand') {
     if (lv === 3) { const price = g.order[r] + 2 + Math.floor(Math.random() * 3); return { item: Object.keys(ITEMS)[Math.floor(Math.random() * 5)], price, paid: [] }; }
     const tags = [[1], [1, 1], [1, 1, 1], [2], [2, 1], [2, 2], [2, 1, 1]]; const tag = lv === 1 ? tags[Math.floor(Math.random() * 3)] : r < 2 ? tags[Math.floor(Math.random() * 3)] : tags[3 + Math.floor(Math.random() * 4)];
@@ -1833,7 +1836,7 @@ function pWin() {
   if (g.q && g.q.hide) g.q.hidden = false;
   setTimeout(() => {
     if (pgame !== g) return;
-    if (g.r >= pRounds(g.id) - 1) {
+    if (g.r >= pRounds(g.id, g.lv) - 1) {
       g.end = true; const k = kidOf(cur);
       if (k) { const st = (k.gs || {})['p_' + g.id]; if (st) st.w++; const pd = k.pdone || (k.pdone = {}); g.up = g.lv > (pd[g.id] || 0) && g.lv < 3; if (g.lv > (pd[g.id] || 0)) pd[g.id] = g.lv; saveF(); }
       sfx('win'); setTimeout(() => pSay(g.up ? `Bravo ! Tu as gagné une étoile. Le niveau ${g.lv + 1} est ouvert !` : g.lv === 3 ? 'Bravo ! Tu as fini le niveau le plus dur !' : 'Bravo ! Tu as fini le jeu.'), 500);
@@ -1844,7 +1847,7 @@ function pWin() {
 function pMiss(i) { const g = pgame; if (!g || g.ok) return; if (!g.wrong.includes(i)) g.wrong.push(i); sfx('bad'); pSay('Essaie encore !'); }
 const pLvStars = (k, id, g) => `<span class="plv">${[1, 2, 3].map(n => { const open = n <= pLvMax(k, id), done = n <= pDone(k, id); return `<button class="plvs${done ? ' on' : ''}${g && g.lv === n ? ' cur' : ''}" data-act="plv" data-k="${id}" data-n="${n}" aria-label="Niveau ${n}${open ? '' : ' (fermé)'}" ${open ? '' : 'disabled'}><i></i></button>`; }).join('')}</span>`;
 function pGameView(k) {
-  const g = pgame, R = pRounds(g.id);
+  const g = pgame, R = pRounds(g.id, g.lv);
   const top = `<div class="ptop"><button class="pround" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button>${pLvStars(k, g.id, g)}<button class="pround" data-act="pvoice" aria-label="Écouter la consigne">${pSpk}</button></div><div class="pprog" aria-hidden="true">${Array.from({ length: R }, (_, i) => `<i class="${i < g.stars ? 'on' : ''}"></i>`).join('')}</div>`;
   if (g.end) return `<div class="petit">${top}<div class="pend">${MASCOT('cest-pepite', 'pmasc', '', 'full', 'pm-end', 'flag')}<p class="pbravo">Bravo !</p>${g.up ? `<p class="plvup">${[1, 2, 3].map(n => `<i class="${n <= g.lv ? 'on' : ''}"></i>`).join('')}</p>` : ''}<div class="row pcenter">${g.lv < pLvMax(k, g.id) ? `<button class="pbig" data-act="pgame" data-n="${g.id}" data-v="${g.lv + 1}" aria-label="Niveau ${g.lv + 1}">Niveau ${g.lv + 1}</button><button class="pbig ghost" data-act="pgame" data-n="${g.id}" data-v="${g.lv}" aria-label="Rejouer">Rejouer</button>` : `<button class="pbig" data-act="pgame" data-n="${g.id}" data-v="${g.lv}" aria-label="Rejouer">Rejouer</button>`}<button class="pbig ghost" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button></div></div></div>`;
   const mood = g.ok ? MASCOT('fiere', 'pmasc sm', '', 'full', 'pm-g' + g.r + 'ok', 'wave') : MASCOT(g.id === 'compte' || g.id === 'marchand' ? 'contente' : 'pensive', 'pmasc sm', '', 'full', 'pm-g' + g.r, g.id === 'compte' ? 'coin' : 'rest');
@@ -1864,14 +1867,19 @@ function pGameView(k) {
   } else if (g.id === 'pareil') {
     body = `<div class="phero">${mood}${show(g.q.t)}</div>${arrow}
 <div class="popts pchoices${g.lv > 1 ? ' pgrid' : ''}">${g.q.opts.map((v, i) => `<button class="popt${v >= 5 && g.lv > 1 ? ' b' : ''}${g.wrong.includes(i) ? ' no' : ''}${g.ok && v === g.q.t ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="Choix ${i + 1}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}>${pMoney(v)}</button>`).join('')}</div>`;
+  } else if (g.id === 'tri' && g.lv === 3) {
+    const q = g.q;
+    body = `<div class="phero">${mood}</div>
+<div class="pslots">${q.items.map((_, j) => `<span class="pslot">${q.done[j] !== undefined ? pMoney(q.items[q.done[j]]) : `<b>${j + 1}</b>`}</span>`).join('')}</div>
+<div class="popts pchoices pgrid">${q.items.map((v, i) => q.done.includes(i) ? '' : `<button class="popt${v >= 5 ? ' b' : ''}${g.wrong.includes(i) ? ' no' : ''}" data-act="pans" data-n="${i}" aria-label="Choix ${i + 1}" ${g.ok ? 'disabled' : ''}>${pMoney(v)}</button>`).join('')}</div>`;
   } else if (g.id === 'tri') {
     const cats = TRI[g.lv] || TRI[1], right = cats.findIndex(c => c[1](g.q.t));
-    body = `<div class="phero">${mood}${show(g.q.t)}</div>${arrow}
+    body = `<div class="phero">${mood}${show(g.q.t)}</div><div class="pqueue">${g.q.queue.map((v, j) => `<i class="${j < g.q.i ? 'on' : j === g.q.i ? 'cur' : ''}"></i>`).join('')}</div>${arrow}
 <div class="popts pboxes n${cats.length}">${cats.map(([l, , ex], i) => `<button class="popt ptri${g.wrong.includes(i) ? ' no' : ''}${g.ok && i === right ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="${l}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}><span class="pbox${ex[0] >= 5 ? ' wallet' : ''}">${ex.map(v => (v >= 5 ? billSVG(v) : coinSVG(v))).join('')}</span></button>`).join('')}</div>`;
   } else if (g.id === 'marchand') {
     const q = g.q, l3 = g.lv === 3, sum = r2(q.paid.reduce((a, v) => a + v, 0)), purse = l3 ? [5, 2, 2, 2, 2, 1, 1, 1, 1] : [1, 1, 1, 1, 2, 2, 2];
-    body = `<div class="pshop"><div class="pitem">${itemSVG(q.item)}<span class="ptag">${l3 ? `<b>${q.price}&nbsp;€</b>` : q.tag.map((v, i) => `<span class="${i < q.tag.length - q.left.length ? 'got' : ''}">${coinSVG(v)}</span>`).join('')}</span></div>${mood}</div>
-<div class="pcounter" aria-label="Argent donné">${q.paid.map(v => (v >= 5 ? `<span class="pbill">${billSVG(v)}</span>` : coinSVG(v))).join('')}${l3 && sum ? `<b>${f(sum)}</b>` : ''}</div>
+    body = `<div class="pshop"><div class="pitem">${itemSVG(q.item)}<span class="ptag">${l3 ? `<b>${q.price}&nbsp;€</b>` : q.tag.map((v, i) => `<span class="${i < q.tag.length - q.left.length ? 'got' : ''}"${pDia(v)}>${coinSVG(v)}</span>`).join('')}</span></div>${mood}</div>
+<div class="pcounter" aria-label="Argent donné">${q.paid.map(v => (v >= 5 ? `<span class="pbill">${billSVG(v)}</span>` : `<span class="pcc"${pDia(v)}>${coinSVG(v)}</span>`)).join('')}${l3 && sum ? `<b>${f(sum)}</b>` : ''}</div>
 <div class="ptray">${purse.map((v, i) => `<button class="coin pcoin${v >= 5 ? ' bill' : ''}${g.wrong.includes(i) ? ' no' : ''}"${pDia(v)} data-act="pbuy" data-n="${i}" data-v="${v}" aria-label="${moneyName(v)}" ${g.ok ? 'disabled' : ''}>${v >= 5 ? billSVG(v) : coinSVG(v)}</button>`).join('')}</div>`;
   } else if (g.id === 'memo') {
     body = `<div class="phero">${mood}</div><div class="pmemo n${g.q.cards.length}">${g.q.cards.map((c, i) => `<button class="pcard${c.up || c.done ? ' up' : ''}${c.done ? ' done' : ''}" data-act="pflip" data-n="${i}" aria-label="Carte ${i + 1}" ${c.done || g.ok ? 'disabled' : ''}>${c.up || c.done ? pMoney(c.v) : `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6 Q22.6 17.4 34 20 Q22.6 22.6 20 34 Q17.4 22.6 6 20 Q17.4 17.4 20 6 Z" fill="#fff" opacity=".9"/></svg>`}</button>`).join('')}</div>`;
@@ -1962,9 +1970,21 @@ function pAns(i) {
   const g = pgame; if (!g || g.ok || g.end) return;
   let right;
   if (g.id === 'pareil') right = g.q.opts[i] === g.q.t;
-  else if (g.id === 'tri') right = (TRI[g.lv] || TRI[1])[i][1](g.q.t);
+  else if (g.id === 'tri' && g.lv === 3) {
+    const q = g.q, left = q.items.map((v, j) => j).filter(j => !q.done.includes(j)), min = Math.min(...left.map(j => q.items[j]));
+    if (q.items[i] !== min) { pMiss(i); pSay('Non, celle-ci vaut plus. Cherche celle qui vaut le moins !'); setTimeout(() => { if (pgame === g) { g.wrong = g.wrong.filter(x => x !== i); render(); } }, 700); return; }
+    q.done.push(i); sfx('coin'); pVoice(cap1(moneyName(q.items[i])).replace(/\u00a0/g, ' '));
+    if (q.done.length === q.items.length) pWin();
+    return;
+  }
+  else if (g.id === 'tri') {
+    if (!(TRI[g.lv] || TRI[1])[i][1](g.q.t)) { pMiss(i); return; }
+    const q = g.q; q.i++; g.wrong = []; sfx('coin');
+    if (q.i >= q.queue.length) pWin(); else { q.t = q.queue[q.i]; pVoice(cap1(moneyName(q.queue[q.i - 1])).replace(/\u00a0/g, ' ') + ' !'); }
+    return;
+  }
   else right = g.lv === 3 ? (i === 0 ? g.q.sa > g.q.sb : g.q.sb > g.q.sa) : (i === 0 ? g.q.a > g.q.b : g.q.b > g.q.a);
-  if (right) { if (g.id === 'tri') pVoice(cap1(moneyName(g.q.t)).replace(/ /g, ' ') + ' !'); pWin(); } else pMiss(i);
+  if (right) pWin(); else pMiss(i);
 }
 function pBuy(i, v) {
   const g = pgame; if (!g || g.ok || g.lock || g.id !== 'marchand') return; const q = g.q;
