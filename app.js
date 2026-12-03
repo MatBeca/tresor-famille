@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '143'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '144'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -802,6 +802,7 @@ function gamesParentCard() {
   const used = kids().filter(k => !k.test && k.gp && k.gp.d === todayK() && Object.keys(GAMES).some(g => (k.gp[g] || 0) > 0));
   return `<section class="card"><h3>Jeux</h3><p class="soft small" style="margin:0">Nombre de parties par jour et par jeu, pour tous les enfants. Des parties courtes (2 minutes environ) : 3 par jeu, c’est déjà une belle séance.</p>
 <div class="pills">${opts.map(([v, l]) => `<button class="pill" data-act="gpd" data-n="${v}" aria-pressed="${pd === v}">${l}</button>`).join('')}</div>
+${kids().filter(k => k.petit).map(k => `<p class="small" style="margin:12px 0 6px">${esc(k.name)} (espace petit) : ${Math.round(pUsed(k) / 60)} min jouées sur ${Math.round(pMax(k) / 60)} aujourd’hui.</p><button class="btn ghost sm" data-act="pbonus" data-k="${k.id}" ${ready ? '' : 'disabled'}>Redonner 5 minutes à ${esc(k.name)}</button>`).join('')}
 ${pd !== 0 && used.length ? `<p class="small" style="margin:12px 0 6px">Une bonne raison de jouer encore aujourd’hui ?</p><div class="row">${used.map(k => `<button class="btn ghost sm" data-act="gbonus" data-k="${k.id}">Redonner ${pd} partie${pd > 1 ? 's' : ''} à ${esc(k.name)}</button>`).join('')}</div>` : ''}</section>`;
 }
 function parentsView() {
@@ -1683,13 +1684,15 @@ const PARENT_VIEWS = ['parents', 'lire', 'art', 'apropos', 'confidentialite', 'a
 const NB = ['zéro', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six'];
 const PGAMES = {
   compte: { name: 'Compte les pièces', unlock: null, ask: n => `Mets ${NB[n]} pièce${n > 1 ? 's' : ''} dans la tirelire.` },
-  pareil: { name: 'Trouve la même', unlock: 'sp1', ask: () => 'Trouve la même !' },
-  plus: { name: 'Le plus de pièces', unlock: 'spd3', ask: () => 'Où y a-t-il le plus de pièces ?' },
+  pareil: { name: 'Trouve la même', unlock: null, ask: () => 'Trouve la même !' },
+  plus: { name: 'Le plus de pièces', unlock: null, ask: () => 'Où y a-t-il le plus de pièces ?' },
 };
 let padd = [], pscr = 'home', pgame = null, ptray = null, pTick = null, pSince = 0, pDropped = 0, pN = 0;
 const ptot = id => { let t = 0, wait = 0; for (const e of evs(id)) { if (e.t === 'pdon') { if (e.pending) wait += e.amount; else t += e.amount; } else if (e.t === 'pret') t -= e.amount; } return { total: r2(t), wait: r2(wait) }; };
 const pUsed = k => (k.pt && k.pt.d === todayK() ? k.pt.s : 0);
-const pLeft = k => Math.max(0, PETIT_MAX - pUsed(k));
+const pBonus = k => (k.pt && k.pt.d === todayK() ? k.pt.b || 0 : 0);
+const pMax = k => PETIT_MAX + pBonus(k);
+const pLeft = k => Math.max(0, pMax(k) - pUsed(k));
 const eurSpoken = v => { const e = Math.floor(v + 1e-9), c = Math.round((v - e) * 100); return e ? `${e} euro${e > 1 ? 's' : ''}${c ? ' ' + c : ''}` : c ? `${c} centimes` : 'zéro euro'; };
 function pVoice(txt) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(txt).replace(/<[^>]+>/g, '')); u.lang = 'fr-FR'; u.rate = 0.9; u.pitch = 1.15; const v = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {} }
 const pSay = txt => { if (sndOn()) pVoice(txt); };
@@ -1709,11 +1712,11 @@ function pTickOn() {
     if (!k || !k.petit) { clearInterval(pTick); pTick = null; return; }
     if (!ready || PARENT_VIEWS.includes(view) || document.hidden || (lock && pinAsk) || pinFor || pscr === 'padd') return;
     const d = todayK(); if (!k.pt || k.pt.d !== d) k.pt = { d, s: 0 };
-    if (k.pt.s >= PETIT_MAX) return;
+    if (k.pt.s >= pMax(k)) return;
     k.pt.s++; pSince++;
-    if (k.pt.s >= PETIT_MAX) { saveF(); pSince = 0; if (pscr !== 'range') { pscr = 'dodo'; pgame = null; pSay('Pépite a sommeil. On se retrouve demain !'); } render(); return; }
+    if (k.pt.s >= pMax(k)) { saveF(); pSince = 0; if (pscr !== 'range') { pscr = 'dodo'; pgame = null; pSay('Pépite a sommeil. On se retrouve demain !'); } render(); return; }
     if (pSince >= 15) { pSince = 0; saveF(); }
-    const bar = document.querySelector('.ptime i'); if (bar) bar.style.width = (100 * pLeft(k) / PETIT_MAX).toFixed(1) + '%';
+    const bar = document.querySelector('.ptime i'); if (bar) bar.style.width = (100 * pLeft(k) / pMax(k)).toFixed(1) + '%';
   }, 1000);
 }
 function petitJar(total) {
@@ -1805,7 +1808,7 @@ function petitView(k) {
   const P = ptot(k.id), left = pLeft(k);
   if (left <= 0 && pscr !== 'range') { pscr = 'dodo'; pgame = null; }
   if (pscr === 'range' && !P.wait) pscr = left > 0 ? 'home' : 'dodo';
-  const time = `<div class="ptime" role="img" aria-label="Temps de jeu restant aujourd’hui"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#F5B323"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2 2M16.7 16.7l2 2M5.3 18.7l2-2M16.7 7.3l2-2" stroke="#E0960C" stroke-width="2" stroke-linecap="round"/></svg><div><i style="width:${(100 * left / PETIT_MAX).toFixed(1)}%"></i></div><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 3.5a8.5 8.5 0 1 0 5.5 13 7 7 0 0 1-5.5-13z" fill="#6C6686"/></svg></div>`;
+  const time = `<div class="ptime" role="img" aria-label="Temps de jeu restant aujourd’hui"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#F5B323"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2 2M16.7 16.7l2 2M5.3 18.7l2-2M16.7 7.3l2-2" stroke="#E0960C" stroke-width="2" stroke-linecap="round"/></svg><div><i style="width:${(100 * left / pMax(k)).toFixed(1)}%"></i></div><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 3.5a8.5 8.5 0 1 0 5.5 13 7 7 0 0 1-5.5-13z" fill="#6C6686"/></svg></div>`;
   const voice = `<button class="pround pvoice" data-act="pvoice" aria-label="Écouter Pépite">${pSpk}</button>`;
   const back = `<button class="pround" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button>`;
   if (pscr === 'game' && pgame) return pGameView(k);
@@ -2070,6 +2073,7 @@ document.addEventListener('click', ev => {
     case 'pscr': pscr = b.dataset.n; pgame = null; ptray = null; pDropped = 0; pN = 0; if (pscr === 'pepites') pSay(pPhrase(kidOf(cur))); window.scrollTo(0, 0); break;
     case 'prange': { const kk = kidOf(cur); if (!kk || !ready) break; const P = ptot(cur); if (!P.wait) break; ptray = coinsOf(P.wait); pDropped = 0; pN = 0; pscr = 'range'; pSay('Appuie sur chaque pièce pour la mettre dans ta tirelire !'); window.scrollTo(0, 0); break; }
     case 'pdrop': pDrop(+b.dataset.n); break;
+    case 'pbonus': { const x = kidOf(k); if (!x || !ready) break; const d = todayK(); if (!x.pt || x.pt.d !== d) x.pt = { d, s: 0 }; x.pt.b = (x.pt.b || 0) + 300; saveF(); if (k === cur && pscr === 'dodo') pscr = 'home'; say(`5 minutes de plus pour ${esc(x.name)} aujourd’hui.`); break; }
     case 'pcancel': { const x = kidOf(k); if (!x || !ready) break; const n = r2(evs(k).filter(e => e.t === 'pdon' && e.pending && !e.auto).reduce((a, e) => a + e.amount, 0)); if (!n) break; EV[k] = evs(k).filter(e => !(e.t === 'pdon' && e.pending && !e.auto)); saveK(k); if (k === cur) { ptray = null; if (pscr === 'range') pscr = 'home'; } say(`${f(n)} annulés pour ${esc(x.name)}.`, 'Rien n’a été rangé. Vous pourrez le refaire ensemble avec le bouton + de son espace.'); break; }
     case 'paddgo': if (!ready) break; padd = []; if (/^\d{4}$/.test(F.pin || '')) { pinFor = { k: cur, add: true }; pinBuf = ''; pinBad = false; } else pscr = 'padd'; window.scrollTo(0, 0); break;
     case 'paddv': { const v = +b.dataset.n; if (PADD.includes(v) && r2(padd.reduce((a, x) => a + x, 0) + v) <= 50) { padd.push(v); sfx('coin'); } else say('50 € au maximum d’un coup.'); break; }
