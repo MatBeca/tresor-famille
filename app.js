@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '146'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '147'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -1363,7 +1363,7 @@ const SEASONS = [
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const SPE7 = ['sp1', 'sp5', 'sp10', 'spj1', 'spj10', 'spd3', 'spd7'];
 const COLLEC = ['collec', 'collec40', 'collec60', 'collec80', 'legende'];
-const MEDAL_GROUPS = [['debut', 'Tes débuts'], ['regul', 'Régularité'], ['tirelire', 'Ta tirelire'], ['bourse', 'La bourse'], ['savoir', 'Savoir et projets'], ['saison', 'Fêtes et saisons'], ['mois', 'Mois complets'], ['jeux', 'Jeux'], ['spe', 'Pépites spéciales'], ['collec', 'Collection']];
+const MEDAL_GROUPS = [['debut', 'Tes débuts'], ['regul', 'Régularité'], ['tirelire', 'Ta tirelire'], ['bourse', 'La bourse'], ['savoir', 'Savoir et projets'], ['saison', 'Fêtes et saisons'], ['mois', 'Mois complets'], ['jeux', 'Jeux'], ['spe', 'Pépites spéciales'], ['mini', 'Pépites des petits'], ['collec', 'Collection']];
 const MEDALS = [
   M('debut', 'paie1', 'Premier pas', 'Ranger ta toute première paie.', c => c.paid >= 1),
   M('debut', 'projet0', 'Un rêve en tête', 'Choisir le projet pour lequel tu mets de côté.', c => c.goal),
@@ -1427,11 +1427,23 @@ const MEDALS = [
   M('spe', 'spd3', 'Trois jours', 'Jouer trois jours différents.', c => c.gdn >= 3),
   M('spe', 'spd7', 'Sept jours', 'Jouer sept jours différents.', c => c.gdn >= 7),
   M('spe', 'sparc', 'Arc-en-ciel', 'Gagner les sept autres pépites spéciales.', c => c.spAll),
+  // Pépites des petits : seulement dans l'espace petit.
+  M('mini', 'pm1', 'Petit compteur', 'Finir le jeu Compte les pièces.', c => c.pwin('compte')),
+  M('mini', 'pm2', 'Œil de lynx', 'Finir le jeu Trouve la même.', c => c.pwin('pareil')),
+  M('mini', 'pm3', 'Grand tas', 'Finir le jeu Le plus de pièces.', c => c.pwin('plus')),
+  M('mini', 'pm4', 'Trieur', 'Finir le jeu Pièce ou billet.', c => c.pwin('tri')),
+  M('mini', 'pm5', 'Petit marchand', 'Finir le jeu du marchand.', c => c.pwin('marchand')),
+  M('mini', 'pm6', 'Mémoire d’éléphant', 'Finir le jeu des paires.', c => c.pwin('memo')),
+  M('mini', 'pm7', 'Touche-à-tout', 'Finir les six jeux.', c => Object.keys(PGAMES).every(g => c.pwin(g))),
+  M('mini', 'pm8', 'Ma paie', 'Ranger ta paie quatre fois.', c => c.paies >= 4),
+  M('mini', 'pm9', 'Tirelire pleine', 'Avoir 20 € dans ta tirelire.', c => c.money >= 20),
+  M('mini', 'pm10', 'Deux semaines', 'Jouer quatorze jours différents.', c => c.gdn >= 14),
+  M('mini', 'pm11', 'Grand joueur', 'Jouer trente parties.', c => c.gplays >= 30),
   M('collec', 'collec', 'Collectionneur', 'Gagner 20 autres pépites.', c => c.n >= 20),
   M('collec', 'collec40', 'Grand collectionneur', 'Gagner 40 autres pépites.', c => c.n >= 40),
   M('collec', 'collec60', 'Chasseur de pépites', 'Gagner 60 autres pépites.', c => c.n >= 60),
   M('collec', 'collec80', 'Maître des pépites', 'Gagner 80 autres pépites.', c => c.n >= 80),
-  M('collec', 'legende', 'Légende de Pépite', 'Gagner toutes les autres pépites.', c => c.n >= MEDALS.length - COLLEC.length),
+  M('collec', 'legende', 'Légende de Pépite', 'Gagner toutes les autres pépites.', c => c.n >= c.nAll),
 ];
 
 MEDALS.forEach(m => Object.assign(m, MATS[m.id]));
@@ -1457,11 +1469,13 @@ function medals(id) {
   Object.assign(c, { sea, months, run: best, proj: E.filter(e => e.t === 'projet').length, gw: Object.fromEntries(Object.keys(GAMES).map(g => [g, (gs[g] || {}).w || 0])), gg: Object.fromEntries(Object.keys(GAMES).map(g => [g, !!(gs[g] || {}).g])), gx: (kidOf(id) || {}).gx || {}, gplays: Object.values(gs).reduce((a, g) => a + (g.p || 0), 0), gdays: dayRun((kidOf(id) || {}).gd || []), pire: B.some(e => e.face === 1) });
   // Une pépite gagnée reste gagnée, même si sa condition n'est plus vraie (projet supprimé, tirelire redescendue…).
   c.money = k.petit ? ptot(id).total : r2(T.peak); c.gdn = (k.gd || []).length;
+  c.pwin = g => !!(k.petit && k.gs && k.gs['p_' + g] && k.gs['p_' + g].w > 0); c.paies = E.filter(e => e.t === 'pdon' && e.auto && !e.pending).length;
+  c.nAll = MEDALS.filter(m => !COLLEC.includes(m.id) && m.g !== 'mini').length;
   const kk = kidOf(id), got = new Set(kk && Array.isArray(kk.ms) ? kk.ms : []), has = m => !!(kk && kk.test) || got.has(m.id) || !!m.test(c);
   c.spAll = SPE7.every(i => has(MEDALS.find(m => m.id === i)));
-  c.n = MEDALS.filter(m => !COLLEC.includes(m.id) && has(m)).length;
+  c.n = MEDALS.filter(m => !COLLEC.includes(m.id) && m.g !== 'mini' && has(m)).length;
   const L = MEDALS.map(m => ({ ...m, ok: has(m) }));
-  return k.petit ? L.filter(m => m.g === 'spe') : L;
+  return k.petit ? L.filter(m => m.g === 'spe' || m.g === 'mini') : L.filter(m => m.g !== 'mini');
 }
 const medalSet = id => new Set(medals(id).filter(m => m.ok).map(m => m.id));
 // Après une action de l'enfant : annonce la pépite gagnée (et prévient les parents pour les séries).
@@ -1687,6 +1701,9 @@ const PGAMES = {
   compte: { name: 'Compte les pièces', unlock: null, ask: n => `Mets ${NB[n]} pièce${n > 1 ? 's' : ''} dans la tirelire.` },
   pareil: { name: 'Trouve la même', unlock: null, ask: () => 'Trouve la même !' },
   plus: { name: 'Le plus de pièces', unlock: null, ask: () => 'Où y a-t-il le plus de pièces ?' },
+  tri: { name: 'Pièce ou billet ?', unlock: null, ask: () => 'C’est une pièce ou un billet ?' },
+  marchand: { name: 'Le marchand', unlock: null, ask: () => 'Paie le marchand ! Donne les pièces de l’étiquette.' },
+  memo: { name: 'Les paires', unlock: null, rounds: 3, ask: () => 'Retourne les cartes et trouve les paires !' },
 };
 let padd = [], pscr = 'home', pgame = null, ptray = null, pTick = null, pSince = 0, pDropped = 0, pN = 0;
 const ptot = id => { let t = 0, wait = 0; for (const e of evs(id)) { if (e.t === 'pdon') { if (e.pending) wait += e.amount; else t += e.amount; } else if (e.t === 'pret') t -= e.amount; } return { total: r2(t), wait: r2(wait) }; };
@@ -1731,8 +1748,24 @@ const pMoney = v => `<span class="pmoney${v >= 5 ? ' bill' : ''}"${v < 5 ? ` sty
 const pPile = n => `<span class="ppile">${Array.from({ length: n }, (_, i) => `<span style="--i:${i}">${coinSVG(1)}</span>`).join('')}</span>`;
 const pHome = `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9.5h12V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const pSpk = `<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
-const pIcon = id => id === 'compte' ? `<span class="pic">${coinSVG(1)}<b>1 2 3</b></span>` : id === 'pareil' ? `<span class="pic">${coinSVG(2)}<b>=</b>${coinSVG(2)}</span>` : `<span class="pic">${pPile(2)}<b>&lt;</b>${pPile(4)}</span>`;
+const pEye = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/></svg>`;
+const pIcon = id => id === 'tri' ? `<span class="pic">${coinSVG(1)}<b>?</b>${billSVG(5)}</span>` : id === 'marchand' ? `<span class="pic">${itemSVG('pomme')}${coinSVG(1)}</span>` : id === 'memo' ? `<span class="pic pmemoic"><i></i><i></i></span>` : id === 'compte' ? `<span class="pic">${coinSVG(1)}<b>1 2 3</b></span>` : id === 'pareil' ? `<span class="pic">${coinSVG(2)}<b>=</b>${coinSVG(2)}</span>` : `<span class="pic">${pPile(2)}<b>&lt;</b>${pPile(4)}</span>`;
+const ALLM = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50];
+const pShuf = a => [...a].sort(() => Math.random() - 0.5);
+const pRounds = id => PGAMES[id].rounds || 5;
+// Petits dessins d'articles pour le marchand (64 × 64, même style que la monnaie).
+const ITEMS = {
+  pomme: '<path d="M32 18c-4-6-14-6-17 3-4 11 4 29 17 29s21-18 17-29c-3-9-13-9-17-3z" fill="#E0434F" stroke="#5a1f1a" stroke-width="3"/><path d="M32 18c0-5 2-8 5-10" stroke="#5a3a1a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M36 12c5-4 11-3 12 0-4 4-9 4-12 0z" fill="#13A05A" stroke="#0B7440" stroke-width="2"/><ellipse cx="23" cy="27" rx="4" ry="6" fill="#fff" opacity=".45"/>',
+  banane: '<path d="M12 22c4 18 22 28 40 18 3-2 2-6-1-5-14 6-27-2-31-15-1-3-9-3-8 2z" fill="#F5D93A" stroke="#7A6400" stroke-width="3" stroke-linejoin="round"/><path d="M12 22l-3-4" stroke="#5a4a10" stroke-width="3" stroke-linecap="round"/>',
+  ballon: '<circle cx="32" cy="33" r="20" fill="#2F6FEB" stroke="#1d3766" stroke-width="3"/><path d="M13 30c10 5 28 5 38 0M32 13c-6 8-6 32 0 40" stroke="#fff" stroke-width="4" fill="none"/>',
+  glace: '<path d="M21 32l11 24 11-24z" fill="#E8B06A" stroke="#7A4B00" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="25" r="12" fill="#F6A6C1" stroke="#9b3b6a" stroke-width="3"/><circle cx="28" cy="21" r="2.5" fill="#fff" opacity=".7"/>',
+  bonbon: '<path d="M10 22l10 10-10 10zM54 22L44 32l10 10z" fill="#9B7BE8" stroke="#3a2a5a" stroke-width="3" stroke-linejoin="round"/><ellipse cx="32" cy="32" rx="14" ry="11" fill="#9B7BE8" stroke="#3a2a5a" stroke-width="3"/><path d="M24 28c4-3 10-3 14 0" stroke="#fff" stroke-width="2.5" fill="none" opacity=".7"/>',
+};
+const itemSVG = id => `<svg viewBox="0 0 64 64" aria-hidden="true">${ITEMS[id]}</svg>`;
 function pQuestion(id, r, order) {
+  if (id === 'tri') { const v = ALLM[Math.floor(Math.random() * ALLM.length)]; return { t: v }; }
+  if (id === 'marchand') { const tags = [[1], [1, 1], [1, 1, 1], [2], [2, 1], [2, 2], [2, 1, 1]]; const tag = r < 2 ? tags[Math.floor(Math.random() * 3)] : tags[3 + Math.floor(Math.random() * 4)]; return { item: Object.keys(ITEMS)[Math.floor(Math.random() * 5)], tag, left: [...tag], paid: [] }; }
+  if (id === 'memo') { const n = [2, 3, 4][r] || 4, vals = pShuf(ALLM).slice(0, n); return { cards: pShuf([...vals, ...vals]).map(v => ({ v, up: false, done: false })), open: [] }; }
   if (id === 'compte') return { n: (order || [1, 2, 3, 4, 5])[r] };
   // Toute la monnaie à chaque manche, mélangée : l'enfant voit toutes les pièces et tous les billets qui existent.
   if (id === 'pareil') { const all = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50], t = all[Math.floor(Math.random() * all.length)]; return { t, opts: [...all].sort(() => Math.random() - 0.5) }; }
@@ -1755,16 +1788,16 @@ function pWin() {
   g.ok = true; g.stars++; sfx('good'); pSay(['Bravo !', 'Super !', 'Génial !', 'Bien joué !', 'Youpi !'][g.r % 5]);
   setTimeout(() => {
     if (pgame !== g) return;
-    if (g.r >= 4) { g.end = true; const k = kidOf(cur); if (k) { const st = (k.gs || {})['p_' + g.id]; if (st) st.w++; saveF(); } sfx('win'); setTimeout(() => pSay('Bravo ! Tu as fini le jeu.'), 500); }
-    else { g.r++; g.q = pQuestion(g.id, g.r, g.order); g.put = 0; g.wrong = []; g.ok = false; g.lock = false; pSay(PGAMES[g.id].ask(g.q.n)); }
+    if (g.r >= pRounds(g.id) - 1) { g.end = true; const k = kidOf(cur); if (k) { const st = (k.gs || {})['p_' + g.id]; if (st) st.w++; saveF(); } sfx('win'); setTimeout(() => pSay('Bravo ! Tu as fini le jeu.'), 500); }
+    else { g.r++; g.q = pQuestion(g.id, g.r, g.order); g.put = 0; g.wrong = []; g.ok = false; g.lock = false; g.busy = false; pSay(PGAMES[g.id].ask(g.q.n)); }
     render();
   }, 1300);
 }
 function pMiss(i) { const g = pgame; if (!g || g.ok) return; if (!g.wrong.includes(i)) g.wrong.push(i); sfx('bad'); pSay('Essaie encore !'); }
 function pGameView(k) {
-  const g = pgame, top = `<div class="ptop"><button class="pround" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button><span class="pstars">${[0, 1, 2, 3, 4].map(i => `<i class="${i < g.stars ? 'on' : ''}"></i>`).join('')}</span><button class="pround" data-act="pvoice" aria-label="Écouter la consigne">${pSpk}</button></div>`;
+  const g = pgame, top = `<div class="ptop"><button class="pround" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button><span class="pstars">${Array.from({ length: pRounds(g.id) }, (_, i) => i).map(i => `<i class="${i < g.stars ? 'on' : ''}"></i>`).join('')}</span><button class="pround" data-act="pvoice" aria-label="Écouter la consigne">${pSpk}</button></div>`;
   if (g.end) return `<div class="petit">${top}<div class="pend">${MASCOT('cest-pepite', 'pmasc', '', 'full', 'pm-end', 'flag')}<p class="pbravo">Bravo !</p><div class="row pcenter"><button class="pbig" data-act="pgame" data-n="${g.id}" aria-label="Rejouer">Rejouer</button><button class="pbig ghost" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button></div></div></div>`;
-  const mood = g.ok ? MASCOT('fiere', 'pmasc sm', '', 'full', 'pm-g' + g.r + 'ok', 'wave') : MASCOT(g.id === 'compte' ? 'contente' : 'pensive', 'pmasc sm', '', 'full', 'pm-g' + g.r, g.id === 'compte' ? 'coin' : 'rest');
+  const mood = g.ok ? MASCOT('fiere', 'pmasc sm', '', 'full', 'pm-g' + g.r + 'ok', 'wave') : MASCOT(g.id === 'compte' || g.id === 'marchand' ? 'contente' : 'pensive', 'pmasc sm', '', 'full', 'pm-g' + g.r, g.id === 'compte' ? 'coin' : 'rest');
   let body = '';
   if (g.id === 'compte') {
     const n = g.q.n;
@@ -1775,6 +1808,17 @@ function pGameView(k) {
     body = `<div class="phero">${mood}<div class="pshow"><span class="pshowtag"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/></svg></span>${pMoney(g.q.t)}</div></div>
 <div class="ppick" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 4v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="popts pchoices pgrid">${g.q.opts.map((v, i) => `<button class="popt${v >= 5 ? ' b' : ''}${g.wrong.includes(i) ? ' no' : ''}${g.ok && v === g.q.t ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="Choix ${i + 1}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}>${pMoney(v)}</button>`).join('')}</div>`;
+  } else if (g.id === 'tri') {
+    const right = g.q.t >= 5 ? 1 : 0;
+    body = `<div class="phero">${mood}<div class="pshow"><span class="pshowtag">${pEye}</span>${pMoney(g.q.t)}</div></div>
+<div class="popts two">${[['Pièce', `<span class="pbox">${coinSVG(1)}${coinSVG(0.2)}${coinSVG(2)}</span>`], ['Billet', `<span class="pbox wallet">${billSVG(10)}</span>`]].map(([l, ic], i) => `<button class="popt ptri${g.wrong.includes(i) ? ' no' : ''}${g.ok && i === right ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="${l}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}>${ic}</button>`).join('')}</div>`;
+  } else if (g.id === 'marchand') {
+    const q = g.q;
+    body = `<div class="pshop"><div class="pitem">${itemSVG(q.item)}<span class="ptag">${q.tag.map((v, i) => `<span class="${i < q.tag.length - q.left.length ? 'got' : ''}">${coinSVG(v)}</span>`).join('')}</span></div>${mood}</div>
+<div class="pcounter" aria-label="Pièces données">${q.paid.map(v => coinSVG(v)).join('')}</div>
+<div class="ptray">${[1, 1, 1, 1, 2, 2, 2].map((v, i) => `<button class="coin pcoin${g.wrong.includes(i) ? ' no' : ''}" data-act="pbuy" data-n="${i}" data-v="${v}" aria-label="${moneyName(v)}" ${g.ok ? 'disabled' : ''}>${coinSVG(v)}</button>`).join('')}</div>`;
+  } else if (g.id === 'memo') {
+    body = `<div class="phero">${mood}</div><div class="pmemo n${g.q.cards.length}">${g.q.cards.map((c, i) => `<button class="pcard${c.up || c.done ? ' up' : ''}${c.done ? ' done' : ''}" data-act="pflip" data-n="${i}" aria-label="Carte ${i + 1}" ${c.done || g.ok ? 'disabled' : ''}>${c.up || c.done ? pMoney(c.v) : `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6 Q22.6 17.4 34 20 Q22.6 22.6 20 34 Q17.4 22.6 6 20 Q17.4 17.4 20 6 Z" fill="#fff" opacity=".9"/></svg>`}</button>`).join('')}</div>`;
   } else {
     const big = g.q.a > g.q.b ? 0 : 1;
     body = `<div class="phero">${mood}</div>
@@ -1824,7 +1868,7 @@ function petitView(k) {
 <div class="ptray">${(ptray || []).map((v, i) => `<button class="coin pcoin${v >= 5 ? ' bill' : v < 1 ? ' half' : ''}" data-act="pdrop" data-n="${i}" aria-label="Ranger cette pièce">${v >= 5 ? billSVG(v) : coinSVG(v)}</button>`).join('')}</div></div>`;
   }
   if (pscr === 'pepites') {
-    const L = medals(k.id).filter(m => m.g === 'spe');
+    const L = medals(k.id);
     return `<div class="petit"><div class="ptop">${back}<span class="pstars">${L.filter(m => m.ok).length} / ${L.length}</span>${voice}</div>
 <div class="ppeps">${L.map(m => `<button class="ppep${m.ok ? ' on' : ''}" data-act="ppep" data-n="${m.id}" aria-label="${esc(m.name)}">${m.ok ? matNug(m) : `<svg class="mnug" viewBox="2 8 60 52" aria-hidden="true">${mystSVG()}</svg>`}</button>`).join('')}</div></div>`;
   }
@@ -1836,7 +1880,7 @@ ${P.wait ? `<button class="pbig pgo" data-act="prange">${coinSVG(1)}<span>Range 
   return `<div class="petit"><div class="ptop">${pAddBtn}${voice}</div>
 <div class="phero">${MASCOT(P.wait ? 'ravie' : 'contente', 'pmasc', '', 'full', 'pm-home', P.wait ? 'coin' : 'wave')}<div class="pjarw">${petitJar(P.total)}<b class="pamt">${f(P.total)}</b></div></div>
 ${P.wait ? `<button class="pbig pgo" data-act="prange">${coinSVG(1)}<span>${evs(k.id).some(e => e.t === 'pdon' && e.pending && e.auto) ? 'Range ta paie' : 'Range tes pièces'}</span></button>` : ''}
-<div class="ptiles">${Object.keys(PGAMES).map(id => { const o = pOpen(k, id); return `<button class="ptile${o ? '' : ' shut'}" data-act="pgame" data-n="${id}" aria-label="${PGAMES[id].name}${o ? '' : ' (fermé)'}">${pIcon(id)}${o ? '' : `<span class="plock"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span><span class="pkey">${matNug(MEDALS.find(m => m.id === PGAMES[id].unlock))}</span>`}</button>`; }).join('')}<button class="ptile pep" data-act="pscr" data-n="pepites" aria-label="Mes pépites">${medals(k.id).filter(m => m.g === 'spe' && m.ok).slice(-1).map(m => matNug(m)).join('') || `<svg class="mnug" viewBox="2 8 60 52" aria-hidden="true">${mystSVG()}</svg>`}</button></div>
+<div class="ptiles">${Object.keys(PGAMES).map(id => { const o = pOpen(k, id); return `<button class="ptile${o ? '' : ' shut'}" data-act="pgame" data-n="${id}" aria-label="${PGAMES[id].name}${o ? '' : ' (fermé)'}">${pIcon(id)}${o ? '' : `<span class="plock"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span><span class="pkey">${matNug(MEDALS.find(m => m.id === PGAMES[id].unlock))}</span>`}</button>`; }).join('')}<button class="ptile pep" data-act="pscr" data-n="pepites" aria-label="Mes pépites">${medals(k.id).filter(m => m.ok).slice(-1).map(m => matNug(m)).join('') || `<svg class="mnug" viewBox="2 8 60 52" aria-hidden="true">${mystSVG()}</svg>`}</button></div>
 ${time}</div>`;
 }
 function pDrop(i) {
@@ -1848,7 +1892,16 @@ function pDrop(i) {
   setTimeout(() => sfx('pay'), 150); pSay(`Bravo ! Tout est dans ta tirelire. Il y a maintenant ${eurSpoken(ptot(k.id).total)}.`);
 }
 function pPut() { const g = pgame; if (!g || g.ok || g.lock || g.id !== 'compte') return; g.put++; sfx('coin'); pSay(NB[g.put]); if (g.put >= g.q.n) { g.lock = true; setTimeout(pWin, 700); } }
-function pAns(i) { const g = pgame; if (!g || g.ok || g.end) return; const right = g.id === 'pareil' ? g.q.opts[i] === g.q.t : (i === 0 ? g.q.a > g.q.b : g.q.b > g.q.a); if (right) pWin(); else pMiss(i); }
+function pAns(i) { const g = pgame; if (!g || g.ok || g.end) return; const right = g.id === 'pareil' ? g.q.opts[i] === g.q.t : g.id === 'tri' ? i === (g.q.t >= 5 ? 1 : 0) : (i === 0 ? g.q.a > g.q.b : g.q.b > g.q.a); if (right) { if (g.id === 'tri') pVoice(g.q.t >= 5 ? 'Un billet !' : 'Une pièce !'); pWin(); } else pMiss(i); }
+function pBuy(i, v) { const g = pgame; if (!g || g.ok || g.id !== 'marchand') return; const q = g.q, j = q.left.indexOf(v); if (j < 0) { if (!g.wrong.includes(i)) g.wrong.push(i); sfx('bad'); pSay('Regarde bien l’étiquette !'); setTimeout(() => { if (pgame === g) { g.wrong = g.wrong.filter(x => x !== i); render(); } }, 700); return; } q.left.splice(j, 1); q.paid.push(v); sfx('coin'); if (!q.left.length) { pSay('Merci ! Voilà ton achat.'); setTimeout(pWin, 600); } }
+function pFlip(i) {
+  const g = pgame; if (!g || g.ok || g.id !== 'memo' || g.busy) return; const c = g.q.cards[i]; if (!c || c.up || c.done) return;
+  c.up = true; g.q.open.push(i); sfx('coin');
+  if (g.q.open.length < 2) return;
+  const [a, b] = g.q.open.map(x => g.q.cards[x]); g.q.open = [];
+  if (a.v === b.v) { a.done = b.done = true; sfx('good'); if (g.q.cards.every(x => x.done)) setTimeout(pWin, 500); return; }
+  g.busy = true; setTimeout(() => { if (pgame !== g) return; a.up = b.up = false; g.busy = false; render(); }, 1000);
+}
 // Paie automatique (option) : chaque lundi, le montant habituel arrive « à ranger » ; le parent donne la vraie pièce.
 function pAutoPay() {
   if (!ready || !F) return;
@@ -2090,6 +2143,8 @@ document.addEventListener('click', ev => {
     case 'pgame': pStart(b.dataset.n); break;
     case 'pput': pPut(); break;
     case 'pans': pAns(+b.dataset.n); break;
+    case 'pbuy': pBuy(+b.dataset.n, +b.dataset.v); break;
+    case 'pflip': pFlip(+b.dataset.n); break;
     case 'ppep': { const m = medals(cur).find(x => x.id === b.dataset.n); if (m) pVoice(m.ok ? `${m.name} ! Tu l’as gagnée.` : `Pour gagner cette pépite : ${m.how}`); return; }
     case 'pgive': { const x = kidOf(k), n = halfNum(b.dataset.n || form['pg:' + k]); if (!x || !ready) break; if (!(n > 0 && n <= 50)) { say('Montant entre 0,50 € et 50 €.'); break; } EV[k] = [...evs(k), { t: 'pdon', d: iso(), amount: n, pending: true }]; saveK(k); form['pg:' + k] = ''; say(`${f(n)} pour ${esc(x.name)}.`, `${esc(x.name)} les range dans sa tirelire, pièce par pièce, depuis son espace.`); break; }
     case 'pout': { const x = kidOf(k), n = halfNum(form['pg:' + k]), P = ptot(k); if (!x || !ready) break; if (!(n > 0)) { say('Indiquez le montant dépensé.'); break; } if (n > P.total) { say(`Il n’y a que ${f(P.total)} dans sa tirelire.`); break; } EV[k] = [...evs(k), { t: 'pret', d: iso(), amount: n }]; saveK(k); form['pg:' + k] = ''; say(`${f(n)} retirés de la tirelire ${de(x.name)}.`); break; }

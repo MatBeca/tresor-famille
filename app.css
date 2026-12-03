@@ -634,8 +634,8 @@ svg.masc .mstar{transform-box:fill-box;transform-origin:center;animation:mspark 
 .pbig.ghost{background:var(--card);color:var(--ink);border:3px solid var(--line);box-shadow:none}
 .pgo{animation:pbounce 1.4s ease-in-out infinite}
 @keyframes pbounce{0%,100%{transform:none}50%{transform:translateY(-5px)}}
-.ptiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:420px}
-.ptile{aspect-ratio:1.25;border-radius:28px;border:3px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;padding:8px}
+.ptiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:420px}
+.ptile{aspect-ratio:1;border-radius:28px;border:3px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;padding:8px}
 .ptile:active{transform:scale(.96)}
 .ptile .mnug{width:84px;height:auto}
 .pic{display:flex;align-items:center;gap:6px}.pic svg{width:50px;height:50px}.pic b{font:700 26px Fredoka,sans-serif;color:var(--soft,#6C6686)}
@@ -687,3 +687,21 @@ svg.masc .mstar{transform-box:fill-box;transform-origin:center;animation:mspark 
 .pkey .mnug{width:34px;height:auto}
 .pgrid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-flow:dense;gap:8px;max-width:420px}.pgrid .popt{min-width:0;min-height:74px;padding:6px;border-radius:18px}.pgrid .popt.b{grid-column:span 2}.pgrid .pmoney svg{width:calc(62px * var(--d,1));height:calc(62px * var(--d,1))}.pgrid .pmoney.bill svg{width:108px;height:63px}
 .pchoices.pgrid{padding:10px;width:100%}
+.ptiles .pic svg{width:36px;height:36px}.ptiles .pic b{font-size:18px}.ptiles .pic .ppile svg{width:26px;height:26px}.ptiles .pic .ppile>span{margin-top:-19px}.ptile .mnug{width:64px}
+.pmemoic{gap:4px}.pmemoic i{width:22px;height:30px;border-radius:6px;background:#E0960C;border:2.5px solid #7A4B00}
+.popts.two .popt.ptri{min-height:150px;align-items:center}.pbox{display:flex;gap:2px;align-items:center}.pbox svg{width:46px;height:46px}.pbox.wallet svg{width:110px;height:64px}
+.pshop{display:flex;align-items:flex-end;justify-content:center;gap:10px}
+.pitem{background:var(--card);border:3px solid var(--line);border-radius:26px;padding:14px 22px 16px;display:grid;justify-items:center;gap:8px;min-width:170px}
+.pitem>svg{width:110px;height:110px}
+.ptag{transform:rotate(-3deg);background:#FFF1C9;border:3px solid #E0960C;border-radius:12px;padding:4px 8px;display:flex;gap:4px;white-space:nowrap}
+.ptag span svg{width:40px;height:40px;display:block}.ptag span.got{opacity:.3}
+.pcounter{min-height:56px;display:flex;gap:6px;justify-content:center;align-items:center;margin-top:16px;padding:6px 14px;border-radius:18px;border:3px dashed var(--line);min-width:180px}
+.pcounter svg{width:42px;height:42px}
+.pcoin.no{animation:pshake .4s}
+.pmemo{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:100%;max-width:360px}
+.pmemo.n6,.pmemo.n8{grid-template-columns:repeat(3,1fr)}.pmemo.n8{grid-template-columns:repeat(4,1fr)}
+.pcard{aspect-ratio:.8;border-radius:16px;border:3px solid #7A4B00;background:#F5B323;display:grid;place-items:center;cursor:pointer;padding:4px}
+.pcard svg{width:46%;height:auto}
+.pcard.up{background:var(--card);border-color:var(--line)}.pcard.up .pmoney svg{width:calc(56px * var(--d,1));height:calc(56px * var(--d,1))}.pcard.up .pmoney.bill svg{width:72px;height:42px}
+.pcard.done{border-color:var(--grow);box-shadow:0 0 0 3px color-mix(in srgb,var(--grow) 30%,transparent)}
+.pshop .pmasc{width:88px;height:auto;flex:none}

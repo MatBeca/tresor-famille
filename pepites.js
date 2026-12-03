@@ -24,6 +24,18 @@ const D = {
     const P = 'M8.0,40.6 C5.7,30.5 14.3,21.1 25.3,19.6 C31.5,14.1 45.6,14.9 51.0,21.1 C59.6,24.3 62.7,36.0 58.0,45.3 C54.1,54.7 39.3,57.8 28.4,55.5 C16.7,56.2 9.6,50.0 8.0,40.6 Z';
     return `<path d="${P}" fill="${tone(c, -0.2)}"/><path d="${P}" fill="${c}" transform="translate(31 35) scale(.9) translate(-33 -37)"/><ellipse cx="25" cy="27" rx="13" ry="6" transform="rotate(-18 25 27)" fill="${tone(c, 0.35)}"/><path d="${P}" fill="none" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/>${spark(22, 30, 5.5, '#fff', 'none')}<circle cx="44" cy="25" r="1.6" fill="#fff" opacity=".9"/>`;
   },
+  galetpois(c, L) { // galet à pois
+    const P = 'M8.0,40.6 C5.7,30.5 14.3,21.1 25.3,19.6 C31.5,14.1 45.6,14.9 51.0,21.1 C59.6,24.3 62.7,36.0 58.0,45.3 C54.1,54.7 39.3,57.8 28.4,55.5 C16.7,56.2 9.6,50.0 8.0,40.6 Z';
+    return `<path d="${P}" fill="${tone(c, -0.2)}"/><path d="${P}" fill="${c}" transform="translate(31 35) scale(.9) translate(-33 -37)"/>${[[20, 40], [33, 47], [46, 40], [48, 28], [36, 32]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.4" fill="#fff" opacity=".85"/>`).join('')}<path d="${P}" fill="none" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/>${spark(22, 29, 5, '#fff', 'none')}`;
+  },
+  coeur(c, L) { // bonbon en cœur
+    const P = 'M32,53 C14,41 9,31 15,22 C21,14 29,16 32,23 C35,16 43,14 49,22 C55,31 50,41 32,53 Z';
+    return `<path d="${P}" fill="${tone(c, -0.18)}"/><path d="${P}" fill="${c}" transform="translate(31 32) scale(.88) translate(-32 -34)"/><ellipse cx="22" cy="26" rx="6" ry="3.4" transform="rotate(-30 22 26)" fill="#fff" opacity=".55"/><path d="${P}" fill="none" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/>${spark(40, 26, 4, '#fff', 'none')}`;
+  },
+  etoile(c, L) { // bonbon en étoile, branches arrondies
+    const pts = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 9.5 : 20; return `${(32 + r * Math.cos(a)).toFixed(1)},${(35 + r * Math.sin(a)).toFixed(1)}`; }).join(' ');
+    return `<polygon points="${pts}" fill="${L}" stroke="${L}" stroke-width="8" stroke-linejoin="round"/><polygon points="${pts}" fill="${c}" stroke="${c}" stroke-width="3.2" stroke-linejoin="round"/><ellipse cx="27" cy="29" rx="5" ry="2.6" transform="rotate(-25 27 29)" fill="#fff" opacity=".6"/>${spark(37, 38, 3.5, '#fff', 'none')}`;
+  },
   galetarc(c, L) { // le même galet, en anneaux arc-en-ciel
     const P = 'M8.0,40.6 C5.7,30.5 14.3,21.1 25.3,19.6 C31.5,14.1 45.6,14.9 51.0,21.1 C59.6,24.3 62.7,36.0 58.0,45.3 C54.1,54.7 39.3,57.8 28.4,55.5 C16.7,56.2 9.6,50.0 8.0,40.6 Z';
     const cols = ['#9b7be8', '#4fa8e8', '#4cc99a', '#f5d93a', '#f5a03a', '#f2719a'];
@@ -255,6 +267,18 @@ export const MATS = {
   spd3: { mat: 'de citron', c: '#f5d93a', line: '#7a6400', draw: 'galet' },
   spd7: { mat: 'de barbe à papa', c: '#9fd8f5', line: '#2e6e8f', draw: 'galet' },
   sparc: { mat: 'arc-en-ciel', c: '#f5b323', line: '#7a4b00', draw: 'galetarc' },
+  // Pépites des petits (espace petit) : bonbons à pois, en cœur et en étoile.
+  pm1: { mat: 'd’abricot', c: '#f7a35c', line: '#7a3f10', draw: 'galetpois' },
+  pm2: { mat: 'de framboise', c: '#e8457a', line: '#6e1534', draw: 'coeur' },
+  pm3: { mat: 'de pomme verte', c: '#8ccb4e', line: '#3c6a15', draw: 'etoile' },
+  pm4: { mat: 'de mûre', c: '#7b5bc9', line: '#33206b', draw: 'galetpois' },
+  pm5: { mat: 'de cerise', c: '#d9343f', line: '#5e0f16', draw: 'coeur' },
+  pm6: { mat: 'de vanille', c: '#f3e2a0', line: '#8a6d1f', draw: 'etoile' },
+  pm7: { mat: 'de pastèque', c: '#f26d6d', line: '#1d6b4e', draw: 'galetpois' },
+  pm8: { mat: 'd’orange', c: '#f59a2b', line: '#7a4300', draw: 'coeur' },
+  pm9: { mat: 'de kiwi', c: '#9bc53d', line: '#46600f', draw: 'etoile' },
+  pm10: { mat: 'de chocolat au lait', c: '#a8693e', line: '#4a2810', draw: 'galetpois' },
+  pm11: { mat: 'de guimauve', c: '#f6b8d1', line: '#9b3b6a', draw: 'coeur' },
 };
 // ——— Pépites 41 à 100 : saisons, mois complets et grands paliers ———
 const blob = (circles, fill, line, w = 3) => circles.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${line}" stroke-width="${w * 2}"/>`).join('') + circles.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`).join('');
