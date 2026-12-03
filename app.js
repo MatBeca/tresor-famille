@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '153'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '154'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -846,7 +846,7 @@ ${bigs().map(k => { const pz = pauseOf(k.id); return `<div style="padding:12px 0
 <label>Prénom<input id="k-n-${k.id}" type="text" autocomplete="off" maxlength="20" value="${esc(k.name)}" data-set="kname:${k.id}"></label>
 <div class="grid2"><label>Naissance<input id="k-b-${k.id}" type="date" value="${esc(k.birth)}" data-set="kbirth:${k.id}"></label>
 <label>${k.petit ? 'Montant habituel (€)' : 'Par semaine (€)'}<input id="k-w-${k.id}" type="number" inputmode="decimal" min="${k.petit ? 0.5 : 1}" max="50" step="0.5" value="${k.weekly}" data-set="kweekly:${k.id}"></label></div>
-<p style="margin:10px 0 4px;font-weight:800">Espace</p><div class="pills">${[[false, 'Grand (6 ans et plus)'], [true, 'Petit (3 à 5 ans)']].map(([v, l]) => `<button class="pill" data-act="kpetit" data-k="${k.id}" data-n="${v}" aria-pressed="${!!k.petit === v}" ${ready ? '' : 'disabled'}>${l}</button>`).join('')}</div>${k.petit ? '<p class="soft small" style="margin:4px 0 0">Une tirelire de vrai argent, que vous lui donnez et qu’il range lui-même, trois petits jeux et 5 minutes par jour, pas plus. Ni bourse, ni bonus.</p>' : ''}
+<p style="margin:10px 0 4px;font-weight:800">Espace</p><div class="pills">${[[false, 'Grand (6 ans et plus)'], [true, 'Petit (3 à 5 ans)']].map(([v, l]) => `<button class="pill" data-act="kpetit" data-k="${k.id}" data-n="${v}" aria-pressed="${!!k.petit === v}" ${ready ? '' : 'disabled'}>${l}</button>`).join('')}</div>${k.petit ? `<p class="soft small" style="margin:4px 0 0">Une tirelire de vrai argent, que vous lui donnez et qu’il range lui-même, avec sa paie chaque semaine. ${cap1(String(NB[Object.keys(PGAMES).length] || Object.keys(PGAMES).length))} petits jeux à 3 niveaux, 5 minutes par jour (vous pouvez en redonner) et les pépites des grands qu’il peut gagner. Ni bourse, ni bonus.</p>` : ''}
 <div class="swatches">${PAL.map((c, ci) => `<button class="sw" style="--c:${c}" title="${PALN[ci]}" data-act="kcolor" data-k="${k.id}" data-c="${c}" aria-pressed="${k.color === c}" aria-label="${PALN[ci]}"></button>`).join('')}</div></div>`).join('')}
 <div class="row"><button class="btn ghost full" data-act="kadd" ${dis}>Ajouter un enfant</button></div></section>
 <section class="card"><h3>Les règles du jeu</h3><p class="soft small" style="margin:0">Une paie par semaine, à ranger le jour qui vous arrange (la semaine va du lundi au dimanche). Si vous la versez en retard, les paies non rangées restent disponibles ${BACKLOG} semaines, puis elles sont perdues. </p><p class="soft small" style="margin:6px 0 0">Les bonus ne s’appliquent qu’à l’argent placé (les pièces que l’enfant place), jamais à celui qui va dans le porte-monnaie.</p>
@@ -1680,7 +1680,7 @@ function guideSpeak() {
 }
 // ---------- Espace petit (3 à 5 ans) ----------
 // Une tirelire de vrai argent, donné par un parent et rangé pièce par pièce (aucun argent fictif),
-// trois petits jeux sans échec, les mêmes pépites que les grands (celles qu'un petit peut gagner), et 5 minutes par jour, pas une de plus.
+// six petits jeux sans échec, les mêmes pépites que les grands (celles qu'un petit peut gagner), et 5 minutes par jour, pas une de plus.
 const PETIT_MAX = 300;
 const PARENT_VIEWS = ['parents', 'lire', 'art', 'apropos', 'confidentialite', 'avis', 'admin', 'lecons', 'lecon'];
 const NB = ['zéro', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six'];
