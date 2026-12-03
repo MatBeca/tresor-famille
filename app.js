@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '139'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '140'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -29,7 +29,9 @@ const num = v => parseFloat(String(v).replace(/[\s\u00a0\u202f]/g, '').replace('
 const de = n => (/^[aeiouyéèêh]/i.test(n) ? 'd’' : 'de ') + esc(n);
 function ageAt(birth, date) { const b = new Date(birth + 'T12:00:00'); let a = date.getFullYear() - b.getFullYear(); const m = date.getMonth() - b.getMonth(); if (m < 0 || (m === 0 && date.getDate() < b.getDate())) a--; return a; }
 const validBirth = b => /^\d{4}-\d{2}-\d{2}$/.test(b || '') && !isNaN(new Date(b)) && ageAt(b, new Date()) >= 3 && ageAt(b, new Date()) < 18;
-const suggest = b => validBirth(b) ? Math.min(50, Math.max(1, 1.5 + 0.5 * (ageAt(b, new Date()) - 6))) : 2;
+// 0,50 € à 4 ans, puis 0,50 € de plus chaque année (1,50 € à 6 ans).
+const suggest = b => validBirth(b) ? Math.min(50, Math.max(0.5, 1.5 + 0.5 * (ageAt(b, new Date()) - 6))) : 2;
+const isSmall = b => validBirth(b) && ageAt(b, new Date()) < 6;
 
 const PAL = ['#f0505a', '#2f6feb', '#8e5ce6', '#f07c00', '#e0438f', '#139fb5',
   '#7cc242', '#f7c600', '#38aef0', '#24408e', '#a3214f', '#8a5a35'];
@@ -135,6 +137,7 @@ try { lock = localStorage.getItem('pepite-lock'); cur = localStorage.getItem('pe
 
 const kids = () => (F && F.kids) || [];
 const kidOf = id => kids().find(k => k.id === id);
+const bigs = () => kids().filter(k => !k.petit);
 const P = () => PAR[(F && F.parents) || 'parents'] || PAR.parents;
 const evs = id => EV[id] || [];
 const postOf = id => { const k = kidOf(id); return k && POST[k.posture] ? k.posture : (POST[F.diceName] ? F.diceName : 'equilibre'); };
@@ -385,7 +388,7 @@ ${o.legacy ? '<div class="msg">Les données déjà saisies pour vos enfants sero
 ${o.kids.map((k, i) => `<div class="kidform"><header><h3>Enfant ${i + 1}</h3>${o.kids.length > 1 ? `<button class="link" data-act="obdel" data-k="${k.id}">Retirer</button>` : ''}</header>
 <label>Prénom<input id="ob-n-${k.id}" type="text" autocomplete="off" maxlength="20" data-ob="name:${k.id}" value="${esc(k.name)}"></label>
 <div class="grid2"><label>Date de naissance<input id="ob-b-${k.id}" type="date" data-ob="birth:${k.id}" value="${esc(k.birth)}"></label>
-<label>Argent de poche par semaine (€)<input id="ob-w-${k.id}" type="number" inputmode="decimal" min="1" max="50" step="0.5" data-ob="weekly:${k.id}" value="${esc(k.weekly)}" placeholder="${String(suggest(k.birth)).replace('.', ',')}"></label></div>
+<label>Argent de poche par semaine (€)<input id="ob-w-${k.id}" type="number" inputmode="decimal" min="0.5" max="50" step="0.5" data-ob="weekly:${k.id}" value="${esc(k.weekly)}" placeholder="${String(suggest(k.birth)).replace('.', ',')}"></label></div>
 <label>Sa couleur</label><div class="swatches">${PAL.map((c, ci) => `<button class="sw" style="--c:${c}" title="${PALN[ci]}" data-act="obcolor" data-k="${k.id}" data-c="${c}" aria-pressed="${k.color === c}" aria-label="${PALN[ci]}"></button>`).join('')}</div></div>`).join('')}
 <div class="row"><button class="btn ghost full" data-act="obadd">Ajouter un enfant</button></div>
 <button class="item art-item" data-act="art" data-n="rythme" style="margin-top:12px"><span class="ic artn">3</span><span><small>Notre repère : 1,50 € par semaine à 6 ans, puis 50 centimes de plus chaque année</small><b>Quand commencer, combien donner ?</b></span><span class="end">${I.chev}</span></button>`;
@@ -722,7 +725,7 @@ function carnetView(k) {
   return `<h2 class="title">Mon carnet</h2><p class="lead">Tout ce qui est entré et sorti de ta tirelire.</p><section class="card"><ul class="log">${ev}</ul></section>`;
 }
 
-const lastTxtOf = last => last ? ({ paie: 'la paie du ', bourse: 'le lancer du ', recu: 'l’argent reçu le ', vire: 'le virement du ', donne: 'le porte-monnaie donné le ', projet: 'le projet du ', pause: 'la pause du ', reprise: 'la reprise du ', posture: 'le choix de stratégie du ' }[last.t] || '') + dateFr(last.d) : '';
+const lastTxtOf = last => last ? ({ paie: 'la paie du ', bourse: 'le lancer du ', recu: 'l’argent reçu le ', vire: 'le virement du ', donne: 'le porte-monnaie donné le ', projet: 'le projet du ', pause: 'la pause du ', reprise: 'la reprise du ', posture: 'le choix de stratégie du ', pdon: 'les pièces données le ', pret: 'la dépense du ' }[last.t] || '') + dateFr(last.d) : '';
 function pinView() {
   return `<section class="pin">${pinFor ? `<button class="backlink" data-act="pinout">${I.chev}<span>Retour</span></button>` : ''}${lock && pinAsk ? `<button class="backlink" data-act="pinout">${I.chev}<span>Paramètres</span></button>` : ''}<h2 class="title">${pinFor ? 'Validation par un parent' : lock && pinAsk ? 'Déverrouiller l’appareil' : 'Espace parents'}</h2><p class="lead">Tape le code parents.</p>
 <div class="dots">${[0, 1, 2, 3].map(i => `<i class="${i < pinBuf.length ? 'on' : ''}"></i>`).join('')}</div>${pinBad ? '<p class="neg" style="margin:0;font-weight:800">Mauvais code</p>' : ''}
@@ -808,7 +811,7 @@ function parentsView() {
   const pk = form.pkid && kidOf(form.pkid) ? form.pkid : cur;
   const toOk = kids().flatMap(k => tot(k.id).waiting.map(e => ({ k, e })));
   const okCard = toOk.length ? `<section class="card waitcard"><h3>À valider</h3><p class="soft small" style="margin:0">Argent reçu déclaré par les enfants. Il ne compte qu’une fois validé.</p><ul class="log">${toOk.map(({ k, e }) => `<li><span><b>${esc(k.name)}</b> · ${dateFr(e.d)}<br>${giftLine(e)}</span><span class="row" style="margin:0;gap:6px;flex-wrap:nowrap"><button class="btn gr sm" data-act="gok" data-k="${k.id}" data-d="${e.d}" ${ready ? '' : 'disabled'}>Valider</button><button class="btn ghost sm" data-act="gno" data-k="${k.id}" data-d="${e.d}" ${ready ? '' : 'disabled'}>Refuser</button></span></li>`).join('')}</ul></section>` : '';
-  return `<h2 class="title">Espace parents</h2>${okCard}${surveyCard()}
+  return `${K && K.petit ? `<button class="backlink" data-act="go" data-v="home">${I.chev}<span>Retour à l’espace ${de(K.name)}</span></button>` : ''}<h2 class="title">Espace parents</h2>${okCard}${surveyCard()}
 <button class="item art-item vitem" data-act="video"><span class="ic artn vic"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span><span><small>Le tuto vidéo · 2 min 30</small><b>Comment marche Pépite, à regarder avec votre enfant</b></span><span class="end">${I.chev}</span></button>
 <button class="item art-item parentread" data-act="go" data-v="lire"><span class="ic artn">${MASCOT('clin-doeil', '', '', 'tight')}</span><span><small>Toi, parent · 5 lectures courtes</small><b>La méthode Pépite, pour bien accompagner votre enfant</b></span><span class="end">${I.chev}</span></button>
 <button class="item art-item parentkid" data-act="go" data-v="lecons" data-from="parents"><span class="ic artn">${I.book}</span><span><small>Côté enfant · 6 leçons et quiz</small><b>Ce que lit votre enfant, pour en parler ensemble</b></span><span class="end">${I.chev}</span></button>
@@ -817,27 +820,28 @@ ${lock ? `<div class="msg">Cet appareil est verrouillé sur ${esc(K.name)}.<div 
 <section class="card"><h3>L’argent, en vrai</h3>
 <p class="soft small" style="margin:0">Pépite tient les comptes, et vous réglez quand vous voulez : chaque semaine, une fois par mois… Deux compteurs par enfant :</p>
 <ul class="plain small" style="margin-bottom:6px"><li><b>Porte-monnaie à donner</b> : l’argent de poche qu’il a choisi de dépenser. Donnez-le-lui, puis touchez « C’est donné ».</li><li><b>Tirelire à mettre de côté</b> : l’argent placé, à garder en lieu sûr (Livret A à son nom, compte épargne, boîte fermée) pour qu’il soit là le jour d’un projet. Puis touchez « C’est rangé ».</li></ul>
-${kids().map(k => { const T = tot(k.id); return `<div style="padding:12px 0;border-bottom:1px solid var(--line)"><b>${esc(k.name)}</b>
+${kids().map(k => { if (k.petit) return petitParent(k); const T = tot(k.id); return `<div style="padding:12px 0;border-bottom:1px solid var(--line)"><b>${esc(k.name)}</b>
 <div class="ledger"><span><i class="dot" style="background:var(--purse)"></i>Porte-monnaie à donner</span><b>${f(T.purseDue)}</b><button class="btn ghost sm" data-act="donne" data-k="${k.id}" ${T.purseDue > 0 && ready ? '' : 'disabled'}>C’est donné</button></div>
 <div class="ledger"><span><i class="dot" style="background:var(--grow)"></i>Tirelire à mettre de côté</span><b class="${T.due > 0 ? 'g' : ''}">${f(Math.max(0, T.due))}</b><button class="btn gr sm" data-act="vire" data-k="${k.id}" ${T.due > 0 && ready ? '' : 'disabled'}>C’est rangé</button></div>
 <p class="soft small" style="margin:4px 0 0">Déjà mis de côté au total : ${f(T.livret)}</p>
 ${T.due < 0 ? `<p class="soft small" style="margin:2px 0 0">Vous avez ${f(-T.due)} d’avance après de mauvaises semaines en bourse : rien à ajouter.</p>` : ''}
 </div>`; }).join('')}</section>
 <section class="card"><h3>Mettre la paie en pause</h3><p class="soft small" style="margin:0">En cas de conflit, la paie peut être suspendue. Les semaines en pause ne sont pas rattrapées. La tirelire, elle, reste à l’enfant : elle continue de travailler avec la bourse et il peut toujours y ranger l’argent reçu.</p>
-${kids().map(k => { const pz = pauseOf(k.id); return `<div style="padding:12px 0;border-bottom:1px solid var(--line)"><b>${esc(k.name)}</b>${pz ? `<p style="margin:2px 0 0">En pause ${untilTxt(pz)}${pz.reason ? ` · « ${esc(pz.reason)} »` : ''}</p><div class="row" style="margin-top:8px"><button class="btn gr sm" data-act="presume" data-k="${k.id}" ${dis}>Reprendre la paie maintenant</button></div>`
+${bigs().map(k => { const pz = pauseOf(k.id); return `<div style="padding:12px 0;border-bottom:1px solid var(--line)"><b>${esc(k.name)}</b>${pz ? `<p style="margin:2px 0 0">En pause ${untilTxt(pz)}${pz.reason ? ` · « ${esc(pz.reason)} »` : ''}</p><div class="row" style="margin-top:8px"><button class="btn gr sm" data-act="presume" data-k="${k.id}" ${dis}>Reprendre la paie maintenant</button></div>`
   : `<div class="pills">${[['1', 'Cette semaine'], ['2', '2 semaines'], ['0', 'Jusqu’à nouvel ordre']].map(([v, l]) => `<button class="pill" data-act="pdur" data-n="${v}" aria-pressed="${form.pdur === v}">${l}</button>`).join('')}</div>
 <label>Message pour ${esc(k.name)} (facultatif)<input id="pr-${k.id}" type="text" autocomplete="off" maxlength="80" data-f="preason:${k.id}" value="${esc(form['preason:' + k.id] || '')}" placeholder="Ex. : on en reparle ensemble dimanche"></label>
 <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-act="ppause" data-k="${k.id}" ${dis}>Mettre la paie ${de(k.name)} en pause</button></div>`}</div>`; }).join('')}</section>
 <section class="card"><h3>Débloquer pour un projet</h3>${kids().filter(k => goalOf(k.id)).map(k => { const g = goalOf(k.id), T = tot(k.id); return `<div class="msg" style="margin-top:6px">${esc(k.name)} vise « ${esc(g.name)} » : ${f(Math.max(0, T.total))} sur ${f(g.budget)}.<div class="row" style="margin-top:8px"><button class="btn gr sm" data-act="goalunlock" data-k="${k.id}" ${T.total >= g.budget && ready ? '' : 'disabled'}>${T.total >= g.budget ? `Débloquer ${f(g.budget)} pour « ${esc(g.name)} »` : 'Pas encore atteint'}</button></div></div>`; }).join('')}
 <p class="soft small" style="margin:10px 0 0">Autre projet, ou montant différent :</p>
-<label>Pour<select data-f="pkid">${kids().map(k => `<option value="${k.id}" ${k.id === pk ? 'selected' : ''}>${esc(k.name)} (${f(tot(k.id).total)})</option>`).join('')}</select></label>
+<label>Pour<select data-f="pkid">${bigs().map(k => `<option value="${k.id}" ${k.id === pk ? 'selected' : ''}>${esc(k.name)} (${f(tot(k.id).total)})</option>`).join('')}</select></label>
 <label>Le projet présenté<input id="p-label" type="text" autocomplete="off" maxlength="60" data-f="plabel" value="${esc(form.plabel)}" placeholder="Un vélo, un cadeau, une sortie…"></label>
 <label>Montant (€)<input id="p-amount" type="text" inputmode="decimal" autocomplete="off" data-f="pamount" value="${esc(form.pamount)}"></label>
 <div class="row"><button class="btn" data-act="project" ${dis}>Débloquer le montant</button></div></section>
-<section class="card"><h3>Les enfants</h3>${kids().map(k => `<div class="kidform"><header><h3 style="font-size:19px">${esc(k.name)}</h3><button class="link" data-act="gstart" data-k="${k.id}">Lancer le guide</button>${kids().length > 1 ? `<button class="link" data-act="kdel" data-k="${k.id}">${delArm === k.id ? 'Confirmer la suppression' : 'Supprimer'}</button>` : ''}</header>${isAdmin() ? `<p class="small" style="margin:0 0 8px"><button class="link" data-act="kidtest" data-k="${k.id}">${k.test ? 'Quitter le mode test' : 'Mode test : tout débloquer'}</button>${k.test ? ' <span class="soft">Toutes les pépites, tous les jeux et toutes les leçons sont ouverts, parties illimitées, aucune notification.</span>' : ''}</p>` : ''}${isAdmin() && !k.test ? pepAdmin(k) : ''}
+<section class="card"><h3>Les enfants</h3>${kids().map(k => `<div class="kidform"><header><h3 style="font-size:19px">${esc(k.name)}</h3>${k.petit ? '' : `<button class="link" data-act="gstart" data-k="${k.id}">Lancer le guide</button>`}${kids().length > 1 ? `<button class="link" data-act="kdel" data-k="${k.id}">${delArm === k.id ? 'Confirmer la suppression' : 'Supprimer'}</button>` : ''}</header>${isAdmin() ? `<p class="small" style="margin:0 0 8px"><button class="link" data-act="kidtest" data-k="${k.id}">${k.test ? 'Quitter le mode test' : 'Mode test : tout débloquer'}</button>${k.test ? ' <span class="soft">Toutes les pépites, tous les jeux et toutes les leçons sont ouverts, parties illimitées, aucune notification.</span>' : ''}</p>` : ''}${isAdmin() && !k.test ? pepAdmin(k) : ''}
 <label>Prénom<input id="k-n-${k.id}" type="text" autocomplete="off" maxlength="20" value="${esc(k.name)}" data-set="kname:${k.id}"></label>
 <div class="grid2"><label>Naissance<input id="k-b-${k.id}" type="date" value="${esc(k.birth)}" data-set="kbirth:${k.id}"></label>
-<label>Par semaine (€)<input id="k-w-${k.id}" type="number" inputmode="decimal" min="1" max="50" step="0.5" value="${k.weekly}" data-set="kweekly:${k.id}"></label></div>
+<label>${k.petit ? 'Montant habituel (€)' : 'Par semaine (€)'}<input id="k-w-${k.id}" type="number" inputmode="decimal" min="${k.petit ? 0.5 : 1}" max="50" step="0.5" value="${k.weekly}" data-set="kweekly:${k.id}"></label></div>
+<p style="margin:10px 0 4px;font-weight:800">Espace</p><div class="pills">${[[false, 'Grand (6 ans et plus)'], [true, 'Petit (3 à 5 ans)']].map(([v, l]) => `<button class="pill" data-act="kpetit" data-k="${k.id}" data-n="${v}" aria-pressed="${!!k.petit === v}" ${ready ? '' : 'disabled'}>${l}</button>`).join('')}</div>${k.petit ? '<p class="soft small" style="margin:4px 0 0">Une tirelire de vrai argent, que vous lui donnez et qu’il range lui-même, trois petits jeux et 5 minutes par jour, pas plus. Ni bourse, ni bonus.</p>' : ''}
 <div class="swatches">${PAL.map((c, ci) => `<button class="sw" style="--c:${c}" title="${PALN[ci]}" data-act="kcolor" data-k="${k.id}" data-c="${c}" aria-pressed="${k.color === c}" aria-label="${PALN[ci]}"></button>`).join('')}</div></div>`).join('')}
 <div class="row"><button class="btn ghost full" data-act="kadd" ${dis}>Ajouter un enfant</button></div></section>
 <section class="card"><h3>Les règles du jeu</h3><p class="soft small" style="margin:0">Une paie par semaine, à ranger le jour qui vous arrange (la semaine va du lundi au dimanche). Si vous la versez en retard, les paies non rangées restent disponibles ${BACKLOG} semaines, puis elles sont perdues. </p><p class="soft small" style="margin:6px 0 0">Les bonus ne s’appliquent qu’à l’argent placé (les pièces que l’enfant place), jamais à celui qui va dans le porte-monnaie.</p>
@@ -849,7 +853,7 @@ ${kids().map(k => { const pz = pauseOf(k.id); return `<div style="padding:12px 0
 <div class="grid2"><label>Bonus argent de poche (%)<input id="r-m" type="number" min="0" max="100" value="${F.match}" data-set="match"></label>
 <label>Bonus argent reçu (%)<input id="r-g" type="number" min="0" max="100" value="${gm()}" data-set="giftMatch"></label></div>
 <p style="margin:14px 0 4px;font-weight:800">La bourse : stratégie de chaque enfant</p><p class="soft small" style="margin:0">L’enfant la choisit lui-même dans l’onglet Bourse ; vous pouvez aussi la changer ici. En moyenne par semaine : ${Object.values(POST).map(d => `${d.short} ${pct(r2(d.faces.reduce((a, b) => a + b, 0) / 6))}`).join(' · ')}.</p>
-${kids().map(k => `<label>${esc(k.name)}<select data-set="kpost:${k.id}">${Object.entries(POST).map(([q, d]) => `<option value="${q}" ${postOf(k.id) === q ? 'selected' : ''}>${d.name}</option>`).join('')}</select></label>`).join('')}</section>
+${bigs().map(k => `<label>${esc(k.name)}<select data-set="kpost:${k.id}">${Object.entries(POST).map(([q, d]) => `<option value="${q}" ${postOf(k.id) === q ? 'selected' : ''}>${d.name}</option>`).join('')}</select></label>`).join('')}</section>
 <section class="card"><h3>Mode enfant</h3><p class="soft small" style="margin:0">Verrouille cet appareil sur un enfant : plus d’accès aux autres bocaux ni à l’espace parents, une paie et un lancer par semaine.</p>
 <label>Code parents (4 chiffres)<input id="r-pin" class="secret" type="text" inputmode="numeric" autocomplete="off" maxlength="4" value="${esc(form.newpin || F.pin || '')}" data-set="pin"></label>
 <div class="row">${kids().map(k => `<button class="btn ghost sm" data-act="lock" data-k="${k.id}" ${/^\d{4}$/.test(F.pin || '') ? '' : 'disabled'}>Verrouiller sur ${esc(k.name)}</button>`).join('')}</div></section>
@@ -1268,7 +1272,7 @@ function syncDue() {
   const d = Object.fromEntries(kids().map(k => {
     const T = tot(k.id), pw = [...paidWeeks(k.id)], nx = nextSerie(k.id);
     // Pour le rappel du mercredi : dernière semaine rangée, série en cours, paies restantes avant la prochaine pépite de série.
-    return [k.id, { name: k.name, give: T.purseDue, keep: r2(Math.max(0, T.due)), lw: pw.length ? ymd(Math.max(...pw)) : '', st: streakOf(k.id), left: nx ? nx.left : 0, pz: !!pauseOf(k.id) || !!k.test }];
+    return [k.id, { name: k.name, give: T.purseDue, keep: r2(Math.max(0, T.due)), lw: pw.length ? ymd(Math.max(...pw)) : '', st: streakOf(k.id), left: nx ? nx.left : 0, pz: !!pauseOf(k.id) || !!k.test || !!k.petit }];
   }));
   if (JSON.stringify(d) !== JSON.stringify(F.due || {})) { F.due = d; saveF(); }
 }
@@ -1355,8 +1359,9 @@ const SEASONS = [
   ['noel', 'Joyeux Noël', 'la semaine de Noël', y => new Date(y, 11, 25)],
 ];
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const SPE7 = ['sp1', 'sp5', 'sp10', 'spj1', 'spj10', 'spd3', 'spd7'];
 const COLLEC = ['collec', 'collec40', 'collec60', 'collec80', 'legende'];
-const MEDAL_GROUPS = [['debut', 'Tes débuts'], ['regul', 'Régularité'], ['tirelire', 'Ta tirelire'], ['bourse', 'La bourse'], ['savoir', 'Savoir et projets'], ['saison', 'Fêtes et saisons'], ['mois', 'Mois complets'], ['jeux', 'Jeux'], ['collec', 'Collection']];
+const MEDAL_GROUPS = [['debut', 'Tes débuts'], ['regul', 'Régularité'], ['tirelire', 'Ta tirelire'], ['bourse', 'La bourse'], ['savoir', 'Savoir et projets'], ['saison', 'Fêtes et saisons'], ['mois', 'Mois complets'], ['jeux', 'Jeux'], ['spe', 'Pépites spéciales'], ['collec', 'Collection']];
 const MEDALS = [
   M('debut', 'paie1', 'Premier pas', 'Ranger ta toute première paie.', c => c.paid >= 1),
   M('debut', 'projet0', 'Un rêve en tête', 'Choisir le projet pour lequel tu mets de côté.', c => c.goal),
@@ -1411,6 +1416,15 @@ const MEDALS = [
   M('jeux', 'g_jour3', 'Joueur régulier', 'Jouer 3 jours d’affilée.', c => c.gdays >= 3),
   M('jeux', 'g_jour7', 'Une semaine de jeux', 'Jouer 7 jours d’affilée.', c => c.gdays >= 7),
   ...[[10, 'g_p10', 'Dix parties'], [25, 'g_p25', 'Vingt-cinq parties'], [50, 'g_p50', 'Cinquante parties'], [100, 'g_p100', 'Cent parties !']].map(([n, id, name]) => M('jeux', id, name, `Lancer ${n} parties de jeux en tout.`, c => c.gplays >= n)),
+  // Pépites spéciales : les mêmes défis pour les petits (espace petit) et pour les grands.
+  M('spe', 'sp1', 'Première pièce', 'Mettre une première pièce dans ta tirelire.', c => c.money > 0),
+  M('spe', 'sp5', 'Petit tas', 'Avoir 5 € dans ta tirelire.', c => c.money >= 5),
+  M('spe', 'sp10', 'Beau tas', 'Avoir 10 € dans ta tirelire.', c => c.money >= 10),
+  M('spe', 'spj1', 'Premier jeu', 'Jouer à un premier jeu.', c => c.gplays >= 1),
+  M('spe', 'spj10', 'Petit joueur', 'Jouer dix parties.', c => c.gplays >= 10),
+  M('spe', 'spd3', 'Trois jours', 'Jouer trois jours différents.', c => c.gdn >= 3),
+  M('spe', 'spd7', 'Sept jours', 'Jouer sept jours différents.', c => c.gdn >= 7),
+  M('spe', 'sparc', 'Arc-en-ciel', 'Gagner les sept autres pépites spéciales.', c => c.spAll),
   M('collec', 'collec', 'Collectionneur', 'Gagner 20 autres pépites.', c => c.n >= 20),
   M('collec', 'collec40', 'Grand collectionneur', 'Gagner 40 autres pépites.', c => c.n >= 40),
   M('collec', 'collec60', 'Chasseur de pépites', 'Gagner 60 autres pépites.', c => c.n >= 60),
@@ -1440,9 +1454,12 @@ function medals(id) {
   const gs = (kidOf(id) || {}).gs || {};
   Object.assign(c, { sea, months, run: best, proj: E.filter(e => e.t === 'projet').length, gw: Object.fromEntries(Object.keys(GAMES).map(g => [g, (gs[g] || {}).w || 0])), gg: Object.fromEntries(Object.keys(GAMES).map(g => [g, !!(gs[g] || {}).g])), gx: (kidOf(id) || {}).gx || {}, gplays: Object.values(gs).reduce((a, g) => a + (g.p || 0), 0), gdays: dayRun((kidOf(id) || {}).gd || []), pire: B.some(e => e.face === 1) });
   // Une pépite gagnée reste gagnée, même si sa condition n'est plus vraie (projet supprimé, tirelire redescendue…).
+  c.money = k.petit ? ptot(id).total : r2(T.peak); c.gdn = (k.gd || []).length;
   const kk = kidOf(id), got = new Set(kk && Array.isArray(kk.ms) ? kk.ms : []), has = m => !!(kk && kk.test) || got.has(m.id) || !!m.test(c);
+  c.spAll = SPE7.every(i => has(MEDALS.find(m => m.id === i)));
   c.n = MEDALS.filter(m => !COLLEC.includes(m.id) && has(m)).length;
-  return MEDALS.map(m => ({ ...m, ok: has(m) }));
+  const L = MEDALS.map(m => ({ ...m, ok: has(m) }));
+  return k.petit ? L.filter(m => m.g === 'spe') : L;
 }
 const medalSet = id => new Set(medals(id).filter(m => m.ok).map(m => m.id));
 // Après une action de l'enfant : annonce la pépite gagnée (et prévient les parents pour les séries).
@@ -1457,6 +1474,7 @@ let medalQ = [], medalSeq = 0;
 const KID_VIEWS = ['home', 'paie', 'bourse', 'projet', 'futur', 'pepites', 'lecons', 'lecon', 'recu', 'carnet', 'jeux'];
 function checkMedals(k) {
   if (!ready || !F || !k || guide !== null || tour !== null || !(KID_VIEWS.includes(view) || (view === 'jeu' && party && party.done)) || lessonFrom === 'parents' || (jarAnim && Date.now() < jarAnim.until)) return;
+  if (k.petit && (pscr === 'range' || (pscr === 'game' && pgame && !pgame.end))) return; // pas d'interruption en plein jeu
   const ids = medals(k.id).filter(m => m.ok).map(m => m.id);
   if (!Array.isArray(k.ms)) { k.ms = ids; saveF(); return; } // première fois : pas d'avalanche pour les pépites déjà gagnées
   const nw = ids.filter(x => !k.ms.includes(x) && !medalQ.some(q => q.kid === k.id && q.id === x));
@@ -1466,6 +1484,7 @@ function checkMedals(k) {
   saveF();
   try { navigator.vibrate && navigator.vibrate([40, 60, 40]); } catch (e) {}
   setTimeout(() => sfx('pep'), 250);
+  if (k.petit) setTimeout(() => pSay('Bravo ! Une nouvelle pépite !'), 900);
 }
 // Petits sons synthétisés (aucun fichier à télécharger). Coupables dans l'Espace parents, réglage propre à l'appareil.
 let AC = null;
@@ -1656,18 +1675,176 @@ function guideSpeak() {
   const txt = guideSteps(k)[guide].text.replace(/<[^>]+>/g, '').replace(/&#39;|’/g, '\'');
   try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'fr-FR'; u.rate = 0.95; const v = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {}
 }
+// ---------- Espace petit (3 à 5 ans) ----------
+// Une tirelire de vrai argent, donné par un parent et rangé pièce par pièce (aucun argent fictif),
+// trois petits jeux sans échec, des pépites spéciales partagées avec les grands, et 5 minutes par jour, pas une de plus.
+const PETIT_MAX = 300;
+const PARENT_VIEWS = ['parents', 'lire', 'art', 'apropos', 'confidentialite', 'avis', 'admin', 'lecons', 'lecon'];
+const NB = ['zéro', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six'];
+const PGAMES = {
+  compte: { name: 'Compte les pièces', ask: n => `Mets ${NB[n]} pièce${n > 1 ? 's' : ''} dans la tirelire.` },
+  pareil: { name: 'Trouve la même', ask: () => 'Trouve la même !' },
+  plus: { name: 'Le plus de pièces', ask: () => 'Où y a-t-il le plus de pièces ?' },
+};
+let pscr = 'home', pgame = null, ptray = null, pTick = null, pSince = 0, pDropped = 0, pN = 0;
+const ptot = id => { let t = 0, wait = 0; for (const e of evs(id)) { if (e.t === 'pdon') { if (e.pending) wait += e.amount; else t += e.amount; } else if (e.t === 'pret') t -= e.amount; } return { total: r2(t), wait: r2(wait) }; };
+const pUsed = k => (k.pt && k.pt.d === todayK() ? k.pt.s : 0);
+const pLeft = k => Math.max(0, PETIT_MAX - pUsed(k));
+const eurSpoken = v => { const e = Math.floor(v + 1e-9), c = Math.round((v - e) * 100); return e ? `${e} euro${e > 1 ? 's' : ''}${c ? ' ' + c : ''}` : c ? `${c} centimes` : 'zéro euro'; };
+function pVoice(txt) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(txt).replace(/<[^>]+>/g, '')); u.lang = 'fr-FR'; u.rate = 0.9; u.pitch = 1.15; const v = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {} }
+const pSay = txt => { if (sndOn()) pVoice(txt); };
+function pPhrase(k) {
+  const P = ptot(k.id);
+  if (pscr === 'dodo') return `Pépite fait dodo. On se retrouve demain, ${k.name} !`;
+  if (pscr === 'range') return 'Appuie sur chaque pièce pour la mettre dans ta tirelire.';
+  if (pscr === 'pepites') return 'Voici tes pépites spéciales. Appuie sur une pépite pour savoir comment la gagner.';
+  if (pscr === 'game' && pgame) return pgame.end ? 'Bravo ! Tu as fini le jeu.' : PGAMES[pgame.id].ask(pgame.q.n);
+  return P.wait ? `Coucou ${k.name} ! Tu as reçu ${eurSpoken(P.wait)}. Appuie sur les pièces pour les ranger dans ta tirelire !` : `Coucou ${k.name} ! Dans ta tirelire, il y a ${eurSpoken(P.total)}. On joue ?`;
+}
+function pTickOn() {
+  if (pTick) return;
+  pTick = setInterval(() => {
+    const k = kidOf(cur);
+    if (!k || !k.petit) { clearInterval(pTick); pTick = null; return; }
+    if (!ready || PARENT_VIEWS.includes(view) || document.hidden || (lock && pinAsk)) return;
+    const d = todayK(); if (!k.pt || k.pt.d !== d) k.pt = { d, s: 0 };
+    if (k.pt.s >= PETIT_MAX) return;
+    k.pt.s++; pSince++;
+    if (k.pt.s >= PETIT_MAX) { saveF(); pSince = 0; if (pscr !== 'range') { pscr = 'dodo'; pgame = null; pSay('Pépite a sommeil. On se retrouve demain !'); } render(); return; }
+    if (pSince >= 15) { pSince = 0; saveF(); }
+    const bar = document.querySelector('.ptime i'); if (bar) bar.style.width = (100 * pLeft(k) / PETIT_MAX).toFixed(1) + '%';
+  }, 1000);
+}
+function petitJar(total) {
+  const n = Math.min(42, Math.round(total * 2)), coins = [];
+  for (let i = 0; i < n; i++) { const row = Math.floor(i / 6), col = i % 6, x = 48 + col * 24 + (row % 2) * 11, y = 252 - row * 15; coins.push(`<g transform="translate(${x} ${y})"><ellipse rx="12" ry="7" fill="#F5B323" stroke="#7A4B00" stroke-width="2.5"/><ellipse cx="-2" cy="-1.5" rx="5.5" ry="2.6" fill="#FFD866"/></g>`); }
+  return `<svg class="pjar" viewBox="0 0 220 290" aria-hidden="true"><rect x="22" y="44" width="176" height="232" rx="44" fill="#fff" fill-opacity=".7"/>${coins.join('')}<rect x="22" y="44" width="176" height="232" rx="44" fill="none" stroke="#7A4B00" stroke-width="5"/><rect x="44" y="16" width="132" height="32" rx="10" fill="#E0960C" stroke="#7A4B00" stroke-width="5"/><rect x="92" y="26" width="36" height="8" rx="4" fill="#7A4B00"/><path d="M42 84 Q38 150 48 214" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".85"/></svg>`;
+}
+const pMoney = v => `<span class="pmoney${v >= 5 ? ' bill' : ''}">${v >= 5 ? billSVG(v) : coinSVG(v)}</span>`;
+const pPile = n => `<span class="ppile">${Array.from({ length: n }, (_, i) => `<span style="--i:${i}">${coinSVG(1)}</span>`).join('')}</span>`;
+const pHome = `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9.5h12V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const pSpk = `<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+const pIcon = id => id === 'compte' ? `<span class="pic">${coinSVG(1)}<b>1 2 3</b></span>` : id === 'pareil' ? `<span class="pic">${coinSVG(2)}<b>=</b>${coinSVG(2)}</span>` : `<span class="pic">${pPile(2)}<b>&lt;</b>${pPile(4)}</span>`;
+function pQuestion(id, r) {
+  if (id === 'compte') return { n: r + 1 };
+  if (id === 'pareil') { const all = [0.5, 1, 2, 5, 10, 20], t = all[Math.floor(Math.random() * all.length)], others = all.filter(v => v !== t).sort(() => Math.random() - 0.5).slice(0, 2); return { t, opts: [t, ...others].sort(() => Math.random() - 0.5) }; }
+  const gap = r < 2 ? 3 : r < 4 ? 2 : 1; let a = 1 + Math.floor(Math.random() * (6 - gap)); let b = a + gap; if (Math.random() < 0.5) [a, b] = [b, a]; return { a, b };
+}
+function pStart(id) {
+  const k = kidOf(cur); if (!k || !ready || !PGAMES[id] || pLeft(k) <= 0) return;
+  const d = todayK(), gs = k.gs || (k.gs = {}), st = gs['p_' + id] || (gs['p_' + id] = { p: 0, w: 0 }); st.p++;
+  const gd = k.gd || (k.gd = []); if (!gd.includes(d)) { gd.push(d); while (gd.length > 120) gd.shift(); }
+  if (F.stats && F.stats.wk && !F.noStats) { const r = F.stats.wk[ymdL(wk(new Date()))]; if (r) r[3] = (r[3] || 0) + 1; }
+  saveF();
+  pgame = { id, r: 0, q: pQuestion(id, 0), put: 0, wrong: [], ok: false, end: false, stars: 0 };
+  pscr = 'game'; pSay(PGAMES[id].ask(pgame.q.n)); window.scrollTo(0, 0);
+}
+function pWin() {
+  const g = pgame; if (!g || g.ok) return;
+  g.ok = true; g.stars++; sfx('good'); pSay(['Bravo !', 'Super !', 'Génial !', 'Bien joué !', 'Youpi !'][g.r % 5]);
+  setTimeout(() => {
+    if (pgame !== g) return;
+    if (g.r >= 4) { g.end = true; const k = kidOf(cur); if (k) { const st = (k.gs || {})['p_' + g.id]; if (st) st.w++; saveF(); } sfx('win'); setTimeout(() => pSay('Bravo ! Tu as fini le jeu.'), 500); }
+    else { g.r++; g.q = pQuestion(g.id, g.r); g.put = 0; g.wrong = []; g.ok = false; g.lock = false; pSay(PGAMES[g.id].ask(g.q.n)); }
+    render();
+  }, 1300);
+}
+function pMiss(i) { const g = pgame; if (!g || g.ok) return; if (!g.wrong.includes(i)) g.wrong.push(i); sfx('bad'); pSay('Essaie encore !'); }
+function pGameView(k) {
+  const g = pgame, top = `<div class="ptop"><button class="pround" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button><span class="pstars">${[0, 1, 2, 3, 4].map(i => `<i class="${i < g.stars ? 'on' : ''}"></i>`).join('')}</span><button class="pround" data-act="pvoice" aria-label="Écouter la consigne">${pSpk}</button></div>`;
+  if (g.end) return `<div class="petit">${top}<div class="pend">${MASCOT('cest-pepite', 'pmasc', '', 'full', 'pm-end', 'flag')}<p class="pbravo">Bravo !</p><div class="row pcenter"><button class="pbig" data-act="pgame" data-n="${g.id}" aria-label="Rejouer">Rejouer</button><button class="pbig ghost" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button></div></div></div>`;
+  const mood = g.ok ? MASCOT('fiere', 'pmasc sm', '', 'full', 'pm-g' + g.r + 'ok', 'wave') : MASCOT(g.id === 'compte' ? 'contente' : 'pensive', 'pmasc sm', '', 'full', 'pm-g' + g.r, g.id === 'compte' ? 'coin' : 'rest');
+  let body = '';
+  if (g.id === 'compte') {
+    const n = g.q.n;
+    body = `<div class="ptarget"><b>${n}</b><span class="pdots">${Array.from({ length: n }, (_, i) => `<i class="${i < g.put ? 'on' : ''}"></i>`).join('')}</span></div>
+<div class="phero">${mood}<div class="pjarw sm">${petitJar(g.put / 2)}</div></div>
+<div class="ptray">${Array.from({ length: 6 - g.put }, () => `<button class="coin pcoin" data-act="pput" aria-label="Une pièce" ${g.ok ? 'disabled' : ''}>${coinSVG(1)}</button>`).join('')}</div>`;
+  } else if (g.id === 'pareil') {
+    body = `<div class="phero">${mood}<div class="pshow">${pMoney(g.q.t)}</div></div>
+<div class="popts">${g.q.opts.map((v, i) => `<button class="popt${g.wrong.includes(i) ? ' no' : ''}${g.ok && v === g.q.t ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="Choix ${i + 1}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}>${pMoney(v)}</button>`).join('')}</div>`;
+  } else {
+    const big = g.q.a > g.q.b ? 0 : 1;
+    body = `<div class="phero">${mood}</div>
+<div class="popts two">${[g.q.a, g.q.b].map((n, i) => `<button class="popt${g.wrong.includes(i) ? ' no' : ''}${g.ok && i === big ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="Le tas ${i + 1}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}>${pPile(n)}</button>`).join('')}</div>`;
+  }
+  return `<div class="petit">${top}${body}</div>`;
+}
+function petitParent(k) {
+  const P = ptot(k.id), amt = k.weekly > 0 ? k.weekly : 0.5, v = form['pg:' + k.id] || '';
+  return `<div style="padding:12px 0;border-bottom:1px solid var(--line)"><b>${esc(k.name)}</b> <span class="soft small">· espace petit</span>
+<div class="ledger"><span><i class="dot" style="background:var(--grow)"></i>Dans sa tirelire</span><b>${f(P.total)}</b></div>
+${P.wait ? `<p class="soft small" style="margin:2px 0 0">${f(P.wait)} donnés, qu’il doit encore ranger depuis son espace.</p>` : ''}
+<p style="margin:10px 0 4px;font-weight:800">Paie automatique de ${f(amt)} chaque lundi</p><div class="pills">${[[true, 'Oui'], [false, 'Non']].map(([x, l]) => `<button class="pill" data-act="pauto" data-k="${k.id}" data-n="${x}" aria-pressed="${!!k.pauto === x}" ${ready ? '' : 'disabled'}>${l}</button>`).join('')}</div>
+<p class="soft small" style="margin:4px 0 0">${k.pauto ? `Chaque lundi, ${f(amt)} arrivent dans son espace, à ranger. Donnez-lui la vraie pièce le même jour.` : 'Ou donnez à la main, quand vous voulez :'}</p>
+<div class="row" style="margin-top:6px"><button class="btn gr sm" data-act="pgive" data-k="${k.id}" data-n="${amt}" ${ready ? '' : 'disabled'}>Donner ${f(amt)}</button></div>
+<label class="small">Autre montant (€)<input id="pg-${k.id}" type="text" inputmode="decimal" autocomplete="off" data-f="pg:${k.id}" value="${esc(v)}" placeholder="Ex. 1"></label>
+<div class="row"><button class="btn ghost sm" data-act="pgive" data-k="${k.id}" ${ready ? '' : 'disabled'}>Donner ce montant</button><button class="btn ghost sm" data-act="pout" data-k="${k.id}" ${ready ? '' : 'disabled'}>Retirer (dépensé)</button></div>
+<p class="soft small" style="margin:4px 0 0">C’est toujours du vrai argent : donnez les pièces en même temps, il les range dans sa tirelire à l’écran, une par une. Les jeux ne rapportent que des pépites, jamais d’argent.</p></div>`;
+}
+function petitView(k) {
+  pTickOn();
+  const P = ptot(k.id), left = pLeft(k);
+  if (left <= 0 && pscr !== 'range') { pscr = 'dodo'; pgame = null; }
+  if (pscr === 'range' && !P.wait) pscr = left > 0 ? 'home' : 'dodo';
+  const time = `<div class="ptime" role="img" aria-label="Temps de jeu restant aujourd’hui"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#F5B323"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2 2M16.7 16.7l2 2M5.3 18.7l2-2M16.7 7.3l2-2" stroke="#E0960C" stroke-width="2" stroke-linecap="round"/></svg><div><i style="width:${(100 * left / PETIT_MAX).toFixed(1)}%"></i></div><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 3.5a8.5 8.5 0 1 0 5.5 13 7 7 0 0 1-5.5-13z" fill="#6C6686"/></svg></div>`;
+  const voice = `<button class="pround pvoice" data-act="pvoice" aria-label="Écouter Pépite">${pSpk}</button>`;
+  const back = `<button class="pround" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button>`;
+  if (pscr === 'game' && pgame) return pGameView(k);
+  if (pscr === 'range') {
+    return `<div class="petit"><div class="ptop"><span></span>${voice}</div><div class="phero">${MASCOT('ravie', 'pmasc', '', 'full', 'pm-range', 'coin')}<div class="pjarw">${petitJar(P.total + pDropped)}<b class="pamt">${f(r2(P.total + pDropped))}</b></div></div>
+<div class="ptray">${(ptray || []).map((v, i) => `<button class="coin pcoin${v >= 5 ? ' bill' : v < 1 ? ' half' : ''}" data-act="pdrop" data-n="${i}" aria-label="Ranger cette pièce">${v >= 5 ? billSVG(v) : coinSVG(v)}</button>`).join('')}</div></div>`;
+  }
+  if (pscr === 'pepites') {
+    const L = medals(k.id).filter(m => m.g === 'spe');
+    return `<div class="petit"><div class="ptop">${back}<span class="pstars">${L.filter(m => m.ok).length} / ${L.length}</span>${voice}</div>
+<div class="ppeps">${L.map(m => `<button class="ppep${m.ok ? ' on' : ''}" data-act="ppep" data-n="${m.id}" aria-label="${esc(m.name)}">${m.ok ? matNug(m) : `<svg class="mnug" viewBox="2 8 60 52" aria-hidden="true">${mystSVG()}</svg>`}</button>`).join('')}</div></div>`;
+  }
+  if (pscr === 'dodo') {
+    return `<div class="petit"><div class="ptop"><span></span>${voice}</div><div class="pdodo">${MASCOT('endormie', 'pmasc', 'Pépite fait dodo', 'full', 'pm-dodo', 'rest')}<p class="pbravo">À demain !</p></div>
+<div class="phero small">${petitJar(P.total)}</div>
+${P.wait ? `<button class="pbig pgo" data-act="prange">${coinSVG(1)}<span>Range tes pièces</span></button>` : ''}</div>`;
+  }
+  return `<div class="petit"><div class="ptop"><span></span>${voice}</div>
+<div class="phero">${MASCOT(P.wait ? 'ravie' : 'contente', 'pmasc', '', 'full', 'pm-home', P.wait ? 'coin' : 'wave')}<div class="pjarw">${petitJar(P.total)}<b class="pamt">${f(P.total)}</b></div></div>
+${P.wait ? `<button class="pbig pgo" data-act="prange">${coinSVG(1)}<span>Range tes pièces</span></button>` : ''}
+<div class="ptiles">${Object.keys(PGAMES).map(id => `<button class="ptile" data-act="pgame" data-n="${id}" aria-label="${PGAMES[id].name}">${pIcon(id)}</button>`).join('')}<button class="ptile pep" data-act="pscr" data-n="pepites" aria-label="Mes pépites">${medals(k.id).filter(m => m.g === 'spe' && m.ok).slice(-1).map(m => matNug(m)).join('') || `<svg class="mnug" viewBox="2 8 60 52" aria-hidden="true">${mystSVG()}</svg>`}</button></div>
+${time}</div>`;
+}
+function pDrop(i) {
+  const k = kidOf(cur); if (!k || !ready || !ptray || i < 0 || i >= ptray.length) return;
+  const v = ptray.splice(i, 1)[0]; pDropped = r2(pDropped + v); pN++; sfx('coin');
+  if (ptray.length) { pSay(pN <= 6 ? NB[pN] : 'Et hop !'); return; }
+  EV[k.id] = evs(k.id).map(e => (e.t === 'pdon' && e.pending ? { ...e, pending: false, ok: iso() } : e)); saveK(k.id);
+  ptray = null; pDropped = 0; pN = 0; pscr = pLeft(k) > 0 ? 'home' : 'dodo';
+  setTimeout(() => sfx('pay'), 150); pSay(`Bravo ! Tout est dans ta tirelire. Il y a maintenant ${eurSpoken(ptot(k.id).total)}.`);
+}
+function pPut() { const g = pgame; if (!g || g.ok || g.lock || g.id !== 'compte') return; g.put++; sfx('coin'); pSay(NB[g.put]); if (g.put >= g.q.n) { g.lock = true; setTimeout(pWin, 700); } }
+function pAns(i) { const g = pgame; if (!g || g.ok || g.end) return; const right = g.id === 'pareil' ? g.q.opts[i] === g.q.t : (i === 0 ? g.q.a > g.q.b : g.q.b > g.q.a); if (right) pWin(); else pMiss(i); }
+// Paie automatique (option) : chaque lundi, le montant habituel arrive « à ranger » ; le parent donne la vraie pièce.
+function pAutoPay() {
+  if (!ready || !F) return;
+  const w = ymdL(wk(new Date()));
+  for (const k of kids()) {
+    if (!k.petit || !k.pauto || !(k.weekly > 0) || (k.pautoFrom && w < k.pautoFrom)) continue;
+    if (evs(k.id).some(e => e.t === 'pdon' && e.auto && e.w === w)) continue;
+    EV[k.id] = [...evs(k.id), { t: 'pdon', d: iso(), amount: k.weekly, pending: true, auto: true, w }]; saveK(k.id);
+  }
+}
+
 function mainView() {
   ensureCur();
   const k = kidOf(cur);
   if (!k) return splash('Aucun enfant');
-  if (guide === null && ready && !guideOff[cur]) {
+  const petit = !!k.petit && !PARENT_VIEWS.includes(view);
+  if (guide === null && ready && !guideOff[cur] && !k.petit) {
     if (!k.guided && !evs(cur).length && !goalOf(cur) && view === 'home') { guideKind = 'pay'; guidePlan = planOf(); guide = 0; guideHold = null; guideViews = []; }
     else if (!k.bguided && view === 'bourse' && bourseOpen(cur) && !evs(cur).some(e => e.t === 'bourse')) { guideKind = 'bourse'; guide = 0; guideHold = null; guideViews = []; }
   }
   const t = tot(cur);
-  const content = view === 'paie' ? payView(k, t) : view === 'recu' ? giftView(k) : view === 'bourse' ? bourseView(k, t) : view === 'futur' ? futurView(k, t) : view === 'carnet' ? carnetView(k) : view === 'projet' ? projetView(k, t) : view === 'parents' ? parentsView() : view === 'lire' ? lireView() : view === 'art' ? artView() : view === 'apropos' ? aproposView() : view === 'lecons' ? leconsView() : view === 'lecon' ? leconView() : view === 'confidentialite' ? privacyView() : view === 'pepites' ? pepitesView() : view === 'jeux' ? jeuxView(k) : view === 'jeu' ? jeuView(k) : view === 'avis' ? (lock && !pinOk ? lockedView() : avisView()) : view === 'admin' ? (lock && !pinOk ? lockedView() : adminView()) : homeView(k, t);
+  const content = petit ? petitView(k) : view === 'paie' ? payView(k, t) : view === 'recu' ? giftView(k) : view === 'bourse' ? bourseView(k, t) : view === 'futur' ? futurView(k, t) : view === 'carnet' ? carnetView(k) : view === 'projet' ? projetView(k, t) : view === 'parents' ? parentsView() : view === 'lire' ? lireView() : view === 'art' ? artView() : view === 'apropos' ? aproposView() : view === 'lecons' ? leconsView() : view === 'lecon' ? leconView() : view === 'confidentialite' ? privacyView() : view === 'pepites' ? pepitesView() : view === 'jeux' ? jeuxView(k) : view === 'jeu' ? jeuView(k) : view === 'avis' ? (lock && !pinOk ? lockedView() : avisView()) : view === 'admin' ? (lock && !pinOk ? lockedView() : adminView()) : homeView(k, t);
   checkMedals(k); // après le rendu de l'écran : laisse passer l'animation du bocal avant celle des pépites
-  return `${topbar()}${status ? `<div style="padding:0 16px"><div class="status">${esc(status)}</div></div>` : ''}<main class="view${guide !== null ? ' guided' : ''}">${content}</main>${guide !== null && (guideKind === 'bourse' ? view === 'bourse' : ['home', 'paie', 'bourse', 'projet'].includes(view)) ? guideView(k) : ''}${tabbar()}${resetFor ? resetModal() : ''}${!resetFor && !medalQ.length && pushAskShow() ? pushAskModal() : ''}${!resetFor && medalQ.length ? medalModal() : ''}${toast ? `<div class="toast${toast.mood ? ' tmood' : ''}" role="status">${toast.mood ? MASCOT(toast.mood, 'tm', '', 'full', 'tm' + toast.n) : ''}<div class="tmsg">${toast.msg}${toast.sub ? `<small>${toast.sub}</small>` : ''}</div></div>` : ''}`;
+  return `${topbar()}${status ? `<div style="padding:0 16px"><div class="status">${esc(status)}</div></div>` : ''}<main class="view${guide !== null ? ' guided' : ''}">${content}</main>${guide !== null && (guideKind === 'bourse' ? view === 'bourse' : ['home', 'paie', 'bourse', 'projet'].includes(view)) ? guideView(k) : ''}${k.petit ? '' : tabbar()}${resetFor ? resetModal() : ''}${!resetFor && !medalQ.length && pushAskShow() ? pushAskModal() : ''}${!resetFor && medalQ.length ? medalModal() : ''}${toast ? `<div class="toast${toast.mood ? ' tmood' : ''}" role="status">${toast.mood ? MASCOT(toast.mood, 'tm', '', 'full', 'tm' + toast.n) : ''}<div class="tmsg">${toast.msg}${toast.sub ? `<small>${toast.sub}</small>` : ''}</div></div>` : ''}`;
 }
 
 let lastKey = '';
@@ -1707,7 +1884,7 @@ function applyRaises() {
 }
 function updateReady() {
   const r = !!(F && famServer && kids().every(k => KL[k.id]));
-  if (r !== ready) { ready = r; if (r) { status = ''; clearTimeout(offlineTimer); applyRaises(); touchStats(); touchSession(); markBourse(); resetCoins(); checkPush(); } return true; }
+  if (r !== ready) { ready = r; if (r) { status = ''; clearTimeout(offlineTimer); applyRaises(); pAutoPay(); touchStats(); touchSession(); markBourse(); resetCoins(); checkPush(); } return true; }
   return false;
 }
 function syncKids() {
@@ -1831,8 +2008,8 @@ function obValidate() {
       k.name = (k.name || '').trim();
       if (!k.name) { ob.err = 'Indiquez le prénom de chaque enfant.'; return false; }
       if (!validBirth(k.birth)) { ob.err = `Date de naissance à vérifier pour ${k.name} (entre 3 et 17 ans).`; return false; }
-      const w = halfNum(k.weekly || suggest(k.birth));
-      if (!(w >= 1 && w <= 50)) { ob.err = `Argent de poche entre 1 et 50 € pour ${k.name} (par pas de 50 centimes).`; return false; }
+      const w = halfNum(k.weekly || suggest(k.birth)), mn = isSmall(k.birth) ? 0.5 : 1;
+      if (!(w >= mn && w <= 50)) { ob.err = `Argent de poche entre ${f(mn)} et 50 € pour ${k.name} (par pas de 50 centimes).`; return false; }
       k.weekly = w;
     }
   }
@@ -1843,7 +2020,7 @@ async function obFinish() {
   if (!obValidate()) return render();
   busy = true; render();
   try {
-    const fam = { v: 1, parents: ob.parents, kids: ob.kids.map(k => ({ id: k.id, start: iso(), name: k.name, birth: k.birth, weekly: k.weekly, color: k.color, posture: ob.dice })), match: ob.match, giftMatch: ob.giftMatch, raise: true, dice: POST[ob.dice].faces.slice(), diceName: ob.dice, defaultPosture: ob.dice, pin: ob.pin, created: iso(), consent: { d: (() => { try { return localStorage.getItem('pepite-consent'); } catch (e) { return null; } })() || iso(), v: PRIVACY_VERSION }, stats: { created: iso(), seen: iso().slice(0, 10), days: 1, ...(standalone() ? { inst: iso().slice(0, 10) } : {}), ...(srcOf() ? { src: srcOf() } : {}) } };
+    const fam = { v: 1, parents: ob.parents, kids: ob.kids.map(k => ({ id: k.id, start: iso(), name: k.name, birth: k.birth, weekly: k.weekly, color: k.color, posture: ob.dice, ...(isSmall(k.birth) ? { petit: true, guided: true } : {}) })), match: ob.match, giftMatch: ob.giftMatch, raise: true, dice: POST[ob.dice].faces.slice(), diceName: ob.dice, defaultPosture: ob.dice, pin: ob.pin, created: iso(), consent: { d: (() => { try { return localStorage.getItem('pepite-consent'); } catch (e) { return null; } })() || iso(), v: PRIVACY_VERSION }, stats: { created: iso(), seen: iso().slice(0, 10), days: 1, ...(standalone() ? { inst: iso().slice(0, 10) } : {}), ...(srcOf() ? { src: srcOf() } : {}) } };
     await Promise.all(fam.kids.map(k => setDoc(doc(fdb, 'familles', user.uid, 'enfants', k.id), { events: (ob.legacy && ob.legacy[k.id]) || [], goal: null, pause: null })));
     await setDoc(doc(fdb, 'familles', user.uid), fam);
     view = 'home'; cur = fam.kids[0].id;
@@ -1871,6 +2048,18 @@ document.addEventListener('click', ev => {
   if (a !== 'kdel') delArm = null;
   if (a !== 'goaldrop') goalDropArm = false;
   switch (a) {
+    case 'pvoice': { const kk = kidOf(cur); if (kk) pVoice(pPhrase(kk)); return; }
+    case 'pscr': pscr = b.dataset.n; pgame = null; if (pscr === 'pepites') pSay(pPhrase(kidOf(cur))); window.scrollTo(0, 0); break;
+    case 'prange': { const kk = kidOf(cur); if (!kk || !ready) break; const P = ptot(cur); if (!P.wait) break; ptray = coinsOf(P.wait); pDropped = 0; pN = 0; pscr = 'range'; pSay('Appuie sur chaque pièce pour la mettre dans ta tirelire !'); window.scrollTo(0, 0); break; }
+    case 'pdrop': pDrop(+b.dataset.n); break;
+    case 'pgame': pStart(b.dataset.n); break;
+    case 'pput': pPut(); break;
+    case 'pans': pAns(+b.dataset.n); break;
+    case 'ppep': { const m = medals(cur).find(x => x.id === b.dataset.n); if (m) pVoice(m.ok ? `${m.name} ! Tu l’as gagnée.` : `Pour gagner cette pépite : ${m.how}`); return; }
+    case 'pgive': { const x = kidOf(k), n = halfNum(b.dataset.n || form['pg:' + k]); if (!x || !ready) break; if (!(n > 0 && n <= 50)) { say('Montant entre 0,50 € et 50 €.'); break; } EV[k] = [...evs(k), { t: 'pdon', d: iso(), amount: n, pending: true }]; saveK(k); form['pg:' + k] = ''; say(`${f(n)} pour ${esc(x.name)}.`, `${esc(x.name)} les range dans sa tirelire, pièce par pièce, depuis son espace.`); break; }
+    case 'pout': { const x = kidOf(k), n = halfNum(form['pg:' + k]), P = ptot(k); if (!x || !ready) break; if (!(n > 0)) { say('Indiquez le montant dépensé.'); break; } if (n > P.total) { say(`Il n’y a que ${f(P.total)} dans sa tirelire.`); break; } EV[k] = [...evs(k), { t: 'pret', d: iso(), amount: n }]; saveK(k); form['pg:' + k] = ''; say(`${f(n)} retirés de la tirelire ${de(x.name)}.`); break; }
+    case 'pauto': { const x = kidOf(k); if (!x || !ready) break; x.pauto = b.dataset.n === 'true'; if (x.pauto) x.pautoFrom = ymdL(wk(new Date())); saveF(); pAutoPay(); if (x.pauto) say(`Chaque lundi, ${f(x.weekly)} arrivent dans l’espace ${de(x.name)}, à ranger.`, 'Pensez à lui donner la vraie pièce.'); break; }
+    case 'kpetit': { const x = kidOf(k); if (!x || !ready) break; x.petit = b.dataset.n === 'true'; if (x.petit) { x.guided = true; if (!(x.weekly > 0)) x.weekly = 0.5; } else if (x.weekly < 1) x.weekly = 1; saveF(); if (k === cur) { pscr = 'home'; pgame = null; resetCoins(); } break; }
     case 'coinhint': say(`Pour ranger ${bigPay() ? 'ton argent' : 'une pièce'}, utilise les deux boutons juste en dessous : porte-monnaie ou tirelire.`); break;
     case 'gnext': { const k = kidOf(cur); if (k && guide !== null) { guide++; guideHold = null; if (guideViews[guide] && guideViews[guide] !== view) { view = guideViews[guide]; guideShown = -1; window.scrollTo(0, 0); } } break; }
     case 'gprev': { const k = kidOf(cur); if (!k || guide === null || guide < 1) break; const S = guideSteps(k); let j = guide - 1; while (j > 0 && ((S[j].skip && S[j].skip()) || !guideViews[j])) j--; guide = j; guideHold = j; guideShown = -1; if (guideViews[j] && guideViews[j] !== view) { view = guideViews[j]; window.scrollTo(0, 0); } break; }
@@ -1902,7 +2091,7 @@ document.addEventListener('click', ev => {
     case 'obprev': ob.step--; ob.err = ''; window.scrollTo(0, 0); break;
     case 'obfinish': obFinish(); return;
     case 'go': pinFor = null; view = b.dataset.v; if (view === 'parents') markParent(); if (view === 'admin') loadAdmin(); if (view !== 'parents') { delAcct = false; delErr = ''; } if (view === 'avis') { avisSent = false; } if (b.dataset.from) lessonFrom = b.dataset.from; else if (!['lecons', 'lecon'].includes(view)) lessonFrom = null; if (!['parents', 'lire', 'art', 'apropos', 'confidentialite', 'admin', 'avis'].includes(view) && !(lessonFrom === 'parents' && ['lecons', 'lecon'].includes(view))) { pinOk = false; } pinAsk = false; pinBuf = ''; pinBad = false; window.scrollTo(0, 0); break;
-    case 'kid': cur = k; goalEdit = false; resetCoins(); try { localStorage.setItem('pepite-cur', cur); } catch (e) {} break;
+    case 'kid': cur = k; goalEdit = false; resetCoins(); pscr = 'home'; pgame = null; ptray = null; try { localStorage.setItem('pepite-cur', cur); } catch (e) {} break;
     case 'toPig': if (tray.length) depC.push(tray.shift()), sfx('coin'); break;
     case 'toGrow': if (tray.length) invC.push(tray.shift()), sfx('coin'); break;
     case 'backPig': if (depC.length) { sfx('back'); tray.push(depC.pop()); tray.sort((x, y) => y - x); } break;
@@ -2056,7 +2245,7 @@ document.addEventListener('change', ev => {
   const [key, id] = s.split(':'), v = t.value, x = id ? kidOf(id) : null;
   if (key === 'kname' && x && v.trim()) { x.name = v.trim().slice(0, 20); saveF(); }
   else if (key === 'kbirth' && x && validBirth(v)) { x.birth = v; saveF(); }
-  else if (key === 'kweekly' && x) { const n = halfNum(v); if (n >= 1 && n <= 50) { x.weekly = n; saveF(); if (id === cur) resetCoins(); } }
+  else if (key === 'kweekly' && x) { const n = halfNum(v); if (n >= (x.petit ? 0.5 : 1) && n <= 50) { x.weekly = n; saveF(); if (id === cur) resetCoins(); } }
   else if (key === 'parents' && PAR[v]) { F.parents = v; saveF(); }
   else if (key === 'match') { const n = num(v); if (n >= 0 && n <= 100) { F.match = n; saveF(); } }
   else if (key === 'giftMatch') { const n = num(v); if (n >= 0 && n <= 100) { F.giftMatch = n; saveF(); } }

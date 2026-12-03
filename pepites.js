@@ -20,6 +20,16 @@ const GOLD = ['#ffe68a', '#fff4bd', '#ffd24a', '#f7b52a', '#ffcb3a', '#e39a10', 
 const NUGF = ['M14 24 30 15 28 30Z', 'M30 15 46 17 42 32 28 30Z', 'M46 17 58 30 42 32Z', 'M6 40 14 24 28 30 30 44Z', 'M28 30 42 32 30 44Z', 'M58 30 56 46 42 32Z', 'M42 32 56 46 42 55 30 44Z', 'M6 40 30 44 20 54Z', 'M30 44 42 55 20 54Z'];
 
 const D = {
+  galet(c, L) { // galet lisse et brillant, avec l'étoile-reflet de la mascotte
+    const P = 'M8.0,40.6 C5.7,30.5 14.3,21.1 25.3,19.6 C31.5,14.1 45.6,14.9 51.0,21.1 C59.6,24.3 62.7,36.0 58.0,45.3 C54.1,54.7 39.3,57.8 28.4,55.5 C16.7,56.2 9.6,50.0 8.0,40.6 Z';
+    const id = 'gl' + c.slice(1);
+    return `<defs><clipPath id="${id}"><path d="${P}"/></clipPath></defs><path d="${P}" fill="${c}"/><g clip-path="url(#${id})"><circle cx="50" cy="62" r="30" fill="${tone(c, -0.18)}"/><ellipse cx="25" cy="27" rx="15" ry="7" transform="rotate(-18 25 27)" fill="${tone(c, 0.35)}"/></g><path d="${P}" fill="none" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/>${spark(22, 30, 5.5, '#fff', 'none')}<circle cx="44" cy="25" r="1.6" fill="#fff" opacity=".9"/>`;
+  },
+  galetarc(c, L) { // le même galet, en bandes arc-en-ciel
+    const P = 'M8.0,40.6 C5.7,30.5 14.3,21.1 25.3,19.6 C31.5,14.1 45.6,14.9 51.0,21.1 C59.6,24.3 62.7,36.0 58.0,45.3 C54.1,54.7 39.3,57.8 28.4,55.5 C16.7,56.2 9.6,50.0 8.0,40.6 Z';
+    const cols = ['#f2719a', '#f5a03a', '#f5d93a', '#4cc99a', '#4fa8e8', '#9b7be8'];
+    return `<defs><clipPath id="glarc"><path d="${P}"/></clipPath></defs><g clip-path="url(#glarc)">${cols.map((x, i) => `<rect x="0" y="${12 + i * 8}" width="70" height="8.5" fill="${x}" transform="rotate(-12 32 36)"/>`).join('')}<ellipse cx="25" cy="27" rx="15" ry="7" transform="rotate(-18 25 27)" fill="#fff" opacity=".35"/></g><path d="${P}" fill="none" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/>${spark(22, 30, 5.5, '#fff', 'none')}`;
+  },
   chocolat(c, L) { // morceau de tablette, deux carreaux en relief
     const top = [[8, 28], [33, 18], [58, 27], [33, 38]], A = [[8, 28], [20.5, 23], [45.5, 32.5], [33, 38]], B = [[20.5, 23], [33, 18], [58, 27], [45.5, 32.5]];
     const inset = (q, k = 0.24) => { const cx = q.reduce((s, p) => s + p[0], 0) / 4, cy = q.reduce((s, p) => s + p[1], 0) / 4; return q.map(([x, y]) => [x + (cx - x) * k, y + (cy - y) * k]); };
@@ -236,6 +246,15 @@ export const MATS = {
   gain10: { mat: 'de malachite', c: '#2fa36b', line: '#0f4a2e', draw: 'malachite' },
   lecon3: { mat: 'de glace', c: '#bfe9ff', line: '#2f7fb0', draw: 'glace' },
   collec: { mat: 'arc-en-ciel', c: '#9b6bff', line: '#3a2a5a', draw: 'arcenciel' },
+  // Pépites spéciales (espace petit et grands) : des galets lisses aux couleurs de bonbons, comme la mascotte.
+  sp1: { mat: 'de bonbon fraise', c: '#f2719a', line: '#8a2348', draw: 'galet' },
+  sp5: { mat: 'de myrtille', c: '#6577e0', line: '#232f7a', draw: 'galet' },
+  sp10: { mat: 'de menthe', c: '#4cc99a', line: '#1d6b4e', draw: 'galet' },
+  spj1: { mat: 'de caramel', c: '#e8952f', line: '#7a4300', draw: 'galet' },
+  spj10: { mat: 'de lilas', c: '#b48be8', line: '#55308a', draw: 'galet' },
+  spd3: { mat: 'de citron', c: '#f5d93a', line: '#7a6400', draw: 'galet' },
+  spd7: { mat: 'de barbe à papa', c: '#9fd8f5', line: '#2e6e8f', draw: 'galet' },
+  sparc: { mat: 'arc-en-ciel', c: '#f5b323', line: '#7a4b00', draw: 'galetarc' },
 };
 // ——— Pépites 41 à 100 : saisons, mois complets et grands paliers ———
 const blob = (circles, fill, line, w = 3) => circles.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${line}" stroke-width="${w * 2}"/>`).join('') + circles.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`).join('');
