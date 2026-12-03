@@ -727,3 +727,14 @@ svg.masc .mstar{transform-box:fill-box;transform-origin:center;animation:mspark 
 .pslot{width:64px;height:64px;border-radius:16px;border:3px dashed var(--line);display:grid;place-items:center}
 .pslot b{font:700 22px Fredoka,sans-serif;color:var(--line)}
 .pslot .pmoney svg{width:calc(52px * var(--d,1));height:calc(52px * var(--d,1))}.pslot .pmoney.bill svg{width:58px;height:34px}
+
+/* Réordonner les enfants */
+.av,.kgrip{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.av.klift{position:relative;z-index:3;box-shadow:0 8px 18px rgba(31,29,58,.28);transition:none}
+.av.klift::after{content:'↔';position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);font:700 12px Nunito,sans-serif;background:var(--ink,#1F1D3A);color:#fff;border-radius:8px;padding:0 5px;line-height:16px}
+.kgrip{border:0;background:none;color:var(--soft);padding:6px 4px;margin:0 -6px 0 -6px;cursor:grab;display:grid;place-items:center}
+.kidform header{justify-content:flex-start;gap:12px}.kidform header>h3{flex:1}
+.kghint{display:flex;gap:8px;align-items:center;margin:0 0 4px}.kghint .grip{flex:none;color:var(--soft)}
+.kforms.kreorder .kidform>:not(header){display:none}
+.kforms.kreorder .kidform{padding-bottom:4px}
+.kidform.klift{position:relative;z-index:3;box-shadow:0 12px 28px rgba(31,29,58,.22);border-color:var(--c,#d9cfbf);cursor:grabbing}
