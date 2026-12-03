@@ -744,8 +744,12 @@ svg.masc .mstar{transform-box:fill-box;transform-origin:center;animation:mspark 
 .foldbtn{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;cursor:pointer;font:inherit;color:inherit}
 .foldbtn:focus-visible{outline:3px solid var(--c,#38AEEC);outline-offset:4px;border-radius:8px}
 .foldi{flex:none;color:var(--soft);transition:transform .2s}
-.card.fold>:not(h3),.kidform.fold>:not(header){display:none}
+.card.fold>:not(h3):not(.foldsub),.kidform.fold>:not(header){display:none}
 .card.fold .foldi,.kidform.fold .foldi{transform:rotate(-90deg)}
 .card.fold{padding-bottom:14px}
 .kidform.fold{padding-bottom:10px}
 .kforms.kreorder .kidform .foldi{display:none}
+
+.foldsub{margin:2px 0 8px;color:var(--soft);font-size:15px;line-height:1.35}
+.card.fold .foldsub{margin-bottom:0}
+.learncard .art-item{margin:8px 0 0}
