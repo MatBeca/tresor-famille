@@ -720,3 +720,4 @@ svg.masc .mstar{transform-box:fill-box;transform-origin:center;animation:mspark 
 .ptag b{font:700 26px Fredoka,sans-serif;color:#7A4B00;padding:0 6px}
 .pcounter b{font:700 20px Fredoka,sans-serif;margin-left:8px}.pcounter .pbill svg{width:70px;height:41px}
 .pmemo.n10,.pmemo.n12{grid-template-columns:repeat(4,1fr)}
+.pcoin:not(.bill) svg{width:calc(100% * var(--d,1));height:calc(100% * var(--d,1))}.pcoin:not(.bill){display:grid;place-items:center}

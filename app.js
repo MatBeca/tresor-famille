@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '148'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '149'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -183,17 +183,17 @@ function coinsTxt(w) {
 }
 const halfNum = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? Math.round(n * 2) / 2 : NaN; };
 function coinSVG(v) {
-  const half = v < 1, two = v >= 2, gold = { b: '#f0ae1c', l: '#ffd760', d: '#c78300', s: '#6e4400' }, copper = { b: '#d9824f', l: '#f4b68c', d: '#a8592b', s: '#5a2a10' }, o = half ? (v < 0.1 ? copper : gold) : two ? gold : { b: '#d7dde7', l: '#f6f8fb', d: '#a7afbe', s: '#3f4558' };
+  const half = v < 1, two = v >= 2, gold = { b: '#f0ae1c', l: '#ffd760', d: '#c78300', s: '#6e4400' }, copper = { b: '#d9824f', l: '#f4b68c', d: '#a8592b', s: '#5a2a10' }, silver = { b: '#d7dde7', l: '#f6f8fb', d: '#a7afbe', s: '#3f4558' }, o = half ? (v < 0.1 ? copper : gold) : two ? silver : gold; // 1 € : anneau doré, centre argenté ; 2 € : l'inverse
   const ct = Math.round(v * 100), ink = v < 0.1 ? '#5a2a10' : '#6e4400';
   const body = `<circle cx="32" cy="32" r="29" fill="${o.d}"/><circle cx="30.6" cy="30.6" r="27.4" fill="${o.b}"/><path d="M6.5 27A26 26 0 0 1 27 6.5L30.5 15.5 15.5 30.5Z" fill="${o.l}"/><circle cx="32" cy="32" r="29" fill="none" stroke="${o.s}" stroke-width="3"/>`;
-  const c = two ? { d: '#a7afbe', b: '#d7dde7', l: '#f6f8fb', s: '#3f4558', t: '#2b3040', n: '2' } : { d: '#d08a00', b: '#f5b323', l: '#ffe68a', s: '#6e4400', t: '#6e4400', n: '1' };
+  const c = two ? { d: '#d08a00', b: '#f5b323', l: '#ffe68a', s: '#6e4400', t: '#6e4400', n: '2' } : { d: '#a7afbe', b: '#d7dde7', l: '#f6f8fb', s: '#3f4558', t: '#2b3040', n: '1' };
   const core = half ? `<circle cx="32" cy="32" r="21.5" fill="none" stroke="${o.d}" stroke-width="1.8"/><text x="32" y="${ct < 10 ? 40 : 38.5}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="${ct < 10 ? 22 : 18}" fill="${ink}">${ct}<tspan font-size="12" dx="1">c</tspan></text>`
     : `<circle cx="32" cy="32" r="17.5" fill="${c.d}"/><circle cx="31.2" cy="31.2" r="16.3" fill="${c.b}"/><path d="M15.6 29A16 16 0 0 1 29 15.6L31 22.5 22.5 31Z" fill="${c.l}"/><circle cx="32" cy="32" r="17.5" fill="none" stroke="${c.s}" stroke-width="2.4"/><text x="32" y="39.5" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="20" fill="${c.t}">${c.n}<tspan font-size="13" dx="1">€</tspan></text>`;
   return `<svg viewBox="0 0 64 64" aria-hidden="true">${body}${core}<path d="M13.5 21.5 18.5 15.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`;
 }
 // Billets dans le même style que les pièces : à plat, contour épais, facette claire en haut à gauche.
 function billSVG(v) {
-  const o = { 5: { b: '#b9bdb5', d: '#8b918a', l: '#e3e6e0', s: '#3a403a' }, 10: { b: '#ef8f86', d: '#c4645c', l: '#fbd0cb', s: '#5a1f1a' }, 20: { b: '#86aef0', d: '#5a82c4', l: '#d0e0fa', s: '#1d3766' }, 50: { b: '#f3a65a', d: '#c97a2e', l: '#fde0bf', s: '#5a3110' } }[v] || { b: '#c8b6e8', d: '#9a84c4', l: '#ebe2fa', s: '#3a2a5a' };
+  const o = { 5: { b: '#aebba6', d: '#7f8f78', l: '#dfe7d9', s: '#2f3d2b' }, 10: { b: '#ef8f86', d: '#c4645c', l: '#fbd0cb', s: '#5a1f1a' }, 20: { b: '#86aef0', d: '#5a82c4', l: '#d0e0fa', s: '#1d3766' }, 50: { b: '#f3a65a', d: '#c97a2e', l: '#fde0bf', s: '#5a3110' } }[v] || { b: '#c8b6e8', d: '#9a84c4', l: '#ebe2fa', s: '#3a2a5a' };
   return `<svg viewBox="0 0 100 58" aria-hidden="true"><rect x="5" y="7" width="92" height="48" rx="7" fill="${o.d}"/><rect x="2" y="3" width="92" height="48" rx="7" fill="${o.b}"/><path d="M2 22V10Q2 3 9 3H34L18 22Z" fill="${o.l}"/><rect x="8" y="9" width="80" height="36" rx="4" fill="none" stroke="${o.d}" stroke-width="1.8"/><circle cx="27" cy="27" r="10.5" fill="${o.l}" stroke="${o.s}" stroke-width="2.2"/><path d="M27 20.5l1.9 4 4.4.5-3.3 3 .9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="${o.d}"/><text x="65" y="36" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="24" fill="${o.s}">${v}<tspan font-size="15" dx="1.5">€</tspan></text><rect x="2" y="3" width="92" height="48" rx="7" fill="none" stroke="${o.s}" stroke-width="3"/><path d="M9.5 12.5 14 8.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 }
 const coinEl = (v, act) => { const lbl = moneyName(v), cls = `coin${v < 1 ? ' half' : v >= 5 ? ' bill' : v >= 2 ? ' two' : ''}`, svg = v >= 5 ? billSVG(v) : coinSVG(v); return act ? `<button class="${cls}" data-act="${act}" aria-label="${act === 'coinhint' ? cap1(lbl) : `Reprendre : ${lbl}`}" ${ready ? '' : 'disabled'}>${svg}</button>` : `<span class="${cls}" role="img" aria-label="${cap1(lbl)}">${svg}</span>`; };
@@ -1742,7 +1742,7 @@ function pTickOn() {
 }
 // Le bocal montre ce qu'il y a vraiment dedans : billets à plat au fond (à leur couleur), puis les pièces par famille
 // (cuivre pour 1, 2 et 5 centimes, or pour 10, 20 et 50 centimes, bicolores pour 1 € et 2 €). Couvercle à la couleur de l'enfant.
-const BILLC = { 5: ['#b9bdb5', '#3a403a'], 10: ['#ef8f86', '#5a1f1a'], 20: ['#86aef0', '#1d3766'], 50: ['#f3a65a', '#5a3110'] };
+const BILLC = { 5: ['#aebba6', '#2f3d2b'], 10: ['#ef8f86', '#5a1f1a'], 20: ['#86aef0', '#1d3766'], 50: ['#f3a65a', '#5a3110'] };
 function pItems(id) {
   const E = evs(id);
   if (E.some(e => e.t === 'pret')) return pCoins(ptot(id).total);
@@ -1757,7 +1757,7 @@ function petitJar(total, color, items) {
     const r = v >= 1 ? (v >= 2 ? 17 : 16) : v >= 0.1 ? 14 : 11.5;
     if (x + 2 * r > 190) { row++; x = 34 + (row % 2) * 12; y -= 17; if (y < 70) break; }
     const cx = x + r, cy = y;
-    if (v >= 1) { const [o, i] = v >= 2 ? ['#f0ae1c', '#d7dde7'] : ['#d7dde7', '#f0ae1c']; out.push(`<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.6}" fill="${o}" stroke="#3f4558" stroke-width="2.6"/><ellipse cx="${cx}" cy="${cy}" rx="${r * 0.55}" ry="${r * 0.33}" fill="${i}" stroke="#3f4558" stroke-width="1.2"/>`); }
+    if (v >= 1) { const [o, i] = v >= 2 ? ['#d7dde7', '#f0ae1c'] : ['#f0ae1c', '#d7dde7']; out.push(`<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.6}" fill="${o}" stroke="#3f4558" stroke-width="2.6"/><ellipse cx="${cx}" cy="${cy}" rx="${r * 0.55}" ry="${r * 0.33}" fill="${i}" stroke="#3f4558" stroke-width="1.2"/>`); }
     else { const [c, st] = v >= 0.1 ? ['#f0ae1c', '#6e4400'] : ['#d9824f', '#5a2a10']; out.push(`<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.6}" fill="${c}" stroke="${st}" stroke-width="2.6"/><ellipse cx="${cx - r * 0.2}" cy="${cy - r * 0.15}" rx="${r * 0.45}" ry="${r * 0.2}" fill="#fff" opacity=".45"/>`); }
     x += 2 * r + 1;
   }
@@ -1766,6 +1766,7 @@ function petitJar(total, color, items) {
 }
 // Diamètres réels des pièces en euros (mm) : la taille aide à les reconnaître.
 const COIN_MM = { 0.01: 16.25, 0.02: 18.75, 0.05: 21.25, 0.1: 19.75, 0.2: 22.25, 0.5: 24.25, 1: 23.25, 2: 25.75 };
+const pDia = v => (v < 5 && COIN_MM[v] ? ` style="--d:${(COIN_MM[v] / 25.75).toFixed(3)}"` : '');
 const pMoney = v => `<span class="pmoney${v >= 5 ? ' bill' : ''}"${v < 5 ? ` style="--d:${(COIN_MM[v] / 25.75).toFixed(3)}"` : ''}>${v >= 5 ? billSVG(v) : coinSVG(v)}</span>`;
 const pPile = n => `<span class="ppile">${Array.from({ length: n }, (_, i) => `<span style="--i:${i}">${coinSVG(1)}</span>`).join('')}</span>`;
 const pHome = `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9.5h12V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -1853,7 +1854,7 @@ function pGameView(k) {
     const sum = r2(g.q.put.reduce((a, v) => a + v, 0));
     body = `<div class="ptarget"><b>${g.q.n}&nbsp;€</b></div>
 <div class="phero">${mood}<div class="pjarw sm">${petitJar(sum, k.color, g.q.put)}<b class="pamt">${f(sum)}</b></div></div>
-<div class="ptray">${[2, 2, 2, 2, 1, 1, 1, 1].map((v, i) => `<button class="coin pcoin" data-act="pput" data-v="${v}" aria-label="${moneyName(v)}" ${g.ok ? 'disabled' : ''}>${coinSVG(v)}</button>`).join('')}</div>`;
+<div class="ptray">${[2, 2, 2, 2, 1, 1, 1, 1].map((v, i) => `<button class="coin pcoin"${pDia(v)} data-act="pput" data-v="${v}" aria-label="${moneyName(v)}" ${g.ok ? 'disabled' : ''}>${coinSVG(v)}</button>`).join('')}</div>`;
   } else if (g.id === 'compte') {
     const n = g.q.n;
     body = `<div class="ptarget"><b>${n}</b><span class="pdots">${Array.from({ length: n }, (_, i) => `<i class="${i < g.put ? 'on' : ''}"></i>`).join('')}</span></div>
@@ -1870,7 +1871,7 @@ function pGameView(k) {
     const q = g.q, l3 = g.lv === 3, sum = r2(q.paid.reduce((a, v) => a + v, 0)), purse = l3 ? [5, 2, 2, 2, 2, 1, 1, 1, 1] : [1, 1, 1, 1, 2, 2, 2];
     body = `<div class="pshop"><div class="pitem">${itemSVG(q.item)}<span class="ptag">${l3 ? `<b>${q.price}&nbsp;€</b>` : q.tag.map((v, i) => `<span class="${i < q.tag.length - q.left.length ? 'got' : ''}">${coinSVG(v)}</span>`).join('')}</span></div>${mood}</div>
 <div class="pcounter" aria-label="Argent donné">${q.paid.map(v => (v >= 5 ? `<span class="pbill">${billSVG(v)}</span>` : coinSVG(v))).join('')}${l3 && sum ? `<b>${f(sum)}</b>` : ''}</div>
-<div class="ptray">${purse.map((v, i) => `<button class="coin pcoin${v >= 5 ? ' bill' : ''}${g.wrong.includes(i) ? ' no' : ''}" data-act="pbuy" data-n="${i}" data-v="${v}" aria-label="${moneyName(v)}" ${g.ok ? 'disabled' : ''}>${v >= 5 ? billSVG(v) : coinSVG(v)}</button>`).join('')}</div>`;
+<div class="ptray">${purse.map((v, i) => `<button class="coin pcoin${v >= 5 ? ' bill' : ''}${g.wrong.includes(i) ? ' no' : ''}"${pDia(v)} data-act="pbuy" data-n="${i}" data-v="${v}" aria-label="${moneyName(v)}" ${g.ok ? 'disabled' : ''}>${v >= 5 ? billSVG(v) : coinSVG(v)}</button>`).join('')}</div>`;
   } else if (g.id === 'memo') {
     body = `<div class="phero">${mood}</div><div class="pmemo n${g.q.cards.length}">${g.q.cards.map((c, i) => `<button class="pcard${c.up || c.done ? ' up' : ''}${c.done ? ' done' : ''}" data-act="pflip" data-n="${i}" aria-label="Carte ${i + 1}" ${c.done || g.ok ? 'disabled' : ''}>${c.up || c.done ? pMoney(c.v) : `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6 Q22.6 17.4 34 20 Q22.6 22.6 20 34 Q17.4 22.6 6 20 Q17.4 17.4 20 6 Z" fill="#fff" opacity=".9"/></svg>`}</button>`).join('')}</div>`;
   } else {
@@ -1920,7 +1921,7 @@ function petitView(k) {
   if (pscr === 'game' && pgame) return pGameView(k);
   if (pscr === 'range') {
     return `<div class="petit"><div class="ptop"><button class="pround" data-act="pscr" data-n="home" aria-label="Plus tard">${pHome}</button>${voice}</div><div class="phero">${MASCOT('ravie', 'pmasc', '', 'full', 'pm-range', 'coin')}<div class="pjarw">${petitJar(P.total + pDropped, k.color, [...pItems(k.id), ...pDropItems])}<b class="pamt">${f(r2(P.total + pDropped))}</b></div></div>
-<div class="ptray">${(ptray || []).map((v, i) => `<button class="coin pcoin${v >= 5 ? ' bill' : v < 1 ? ' half' : ''}" data-act="pdrop" data-n="${i}" aria-label="Ranger cette pièce">${v >= 5 ? billSVG(v) : coinSVG(v)}</button>`).join('')}</div></div>`;
+<div class="ptray">${(ptray || []).map((v, i) => `<button class="coin pcoin${v >= 5 ? ' bill' : ''}"${pDia(v)} data-act="pdrop" data-n="${i}" aria-label="Ranger cette pièce">${v >= 5 ? billSVG(v) : coinSVG(v)}</button>`).join('')}</div></div>`;
   }
   if (pscr === 'pepites') {
     const L = medals(k.id);
