@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '158'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '159'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -816,7 +816,44 @@ let FOLD; try { FOLD = new Set(JSON.parse(localStorage.getItem('pepite-fold') ||
 const foldKey = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
 const FOLDI = '<svg class="foldi" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const foldCards = html => html.replace(/<section class="card([^"]*)"([^>]*)><h3>([^<]+)<\/h3>/g, (m, cls, at, t) => { const key = foldKey(t), f = FOLD.has(key); return `<section class="card${cls}${f ? ' fold' : ''}"${at}><h3 class="foldh"><button class="foldbtn" data-act="fold" data-n="${key}" aria-expanded="${!f}">${t}${FOLDI}</button></h3>`; });
-function parentsView() { return foldCards(parentsView0()); }
+// Espace parents, présenté comme les Réglages de Pépite Épargne : des rubriques, une ligne par sujet, chaque sujet sur sa page.
+let psub = null, psubY = 0;
+const PROW = (act, n, t, sub, extra = '') => `<button class="prow" data-act="${act}" data-n="${n}"${extra}><span class="prt"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span>${I.chev}</button>`;
+const PSW = (act, n, t, sub, on) => `<button class="prow" role="switch" aria-checked="${on}" data-act="${act}" data-n="${n}"><span class="prt"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span><i class="pswitch" aria-hidden="true"></i></button>`;
+function parentsView() {
+  const html = parentsView0();
+  if (lock && !pinOk) return html;
+  const cards = {}, items = {};
+  let rest = html.replace(/<section class="card([^"]*)"([^>]*)><h3>([^<]+)<\/h3>(?:<p class="foldsub">([^<]*)<\/p>)?([\s\S]*?)<\/section>/g, (m, cls, at, t, sub, body) => {
+    const key = foldKey(t); if (/waitcard|survey/.test(cls)) return m; cards[key] = { t, sub: sub || '', body, cls, at }; return '';
+  }).replace(/<button class="item art-item" data-act="go" data-v="(avis|apropos)">[\s\S]*?<\/button>/g, (m, v) => { items[v] = m; return ''; });
+  const C = cards[psub];
+  if (C) return `<button class="backlink" data-act="psub" data-n="">${I.chev}<span>Espace parents</span></button><h2 class="title">${C.t}</h2>${C.sub ? `<p class="lead">${C.sub}</p>` : ''}<section class="card${C.cls}"${C.at}>${C.body}</section>`;
+  psub = null;
+  const B = bigs(), give = r2(B.reduce((a, k) => a + Math.max(0, tot(k.id).purseDue), 0)), keep = r2(B.reduce((a, k) => a + Math.max(0, tot(k.id).due), 0));
+  const ready2 = kids().filter(k => { const g = goalOf(k.id); return g && tot(k.id).total >= g.budget; }), paused = B.filter(k => pauseOf(k.id)), K = kidOf(cur), pd = perDay();
+  const sub = {
+    'argent-a-donner-et-a-mettre-de-cote': give || keep ? [give ? `${f(give)} à donner` : '', keep ? `${f(keep)} à mettre de côté` : ''].filter(Boolean).join(' · ') : 'Rien à régler pour l’instant',
+    'debloquer-pour-un-projet': ready2.length ? `Projet atteint : ${ready2.map(k => esc(k.name)).join(', ')}` : 'Aucun projet atteint pour l’instant',
+    'mettre-la-paie-en-pause': paused.length ? `En pause : ${paused.map(k => esc(k.name)).join(', ')}` : 'Aucune paie en pause',
+    'corriger-une-erreur': K ? `Annuler la dernière opération ${de(K.name)}` : '',
+    'profils-des-enfants': kids().map(k => esc(k.name)).join(', '),
+    'regles-bonus-et-bourse': `Bonus ${F.match} % sur la paie placée, ${gm()} % sur l’argent reçu`,
+    'jeux': pd ? `${pd} partie${pd > 1 ? 's' : ''} par jour et par jeu` : 'Parties illimitées',
+    'verrouiller-un-appareil': /^\d{4}$/.test(F.pin || '') ? 'Code parents défini' : 'Pas encore de code parents',
+    'notifications': { on: 'Activées sur ce téléphone', off: 'Désactivées sur ce téléphone', denied: 'Bloquées par le navigateur', 'ios-install': 'Installez d’abord l’appli', unsupported: 'Pas disponibles sur ce navigateur' }[pushState] || '',
+    'installer-pepite-sur-ce-telephone': 'Une icône sur l’écran d’accueil',
+    'compte-et-donnees': esc(user.email || ''),
+  };
+  const row = key => cards[key] ? PROW('psub', key, cards[key].t, sub[key] !== undefined ? sub[key] : cards[key].sub) : '';
+  const group = (label, inner) => inner.trim() ? `<h3 class="pgroup">${label}</h3><div class="prows">${inner}</div>` : '';
+  const learn = cards['comprendre-pepite'] ? cards['comprendre-pepite'].body.replace(/<p class="foldsub">[^<]*<\/p>/, '') : '';
+  return rest + group('Au quotidien', ['argent-a-donner-et-a-mettre-de-cote', 'debloquer-pour-un-projet', 'mettre-la-paie-en-pause', 'corriger-une-erreur'].map(row).join(''))
+    + group('La famille', ['profils-des-enfants', 'regles-bonus-et-bourse', 'jeux', 'verrouiller-un-appareil'].map(row).join(''))
+    + group('Comprendre Pépite', learn)
+    + group('Sur ce téléphone', PSW('theme', theme === 'dark' ? 'light' : 'dark', 'Thème sombre', '', theme === 'dark') + PSW('sons', sndOn() ? 'off' : 'on', 'Sons', sndOn() ? 'Activés' : 'Coupés', sndOn()) + row('notifications') + row('installer-pepite-sur-ce-telephone'))
+    + group('Compte', row('compte-et-donnees') + (items.avis || '') + (items.apropos || ''));
+}
 function parentsView0() {
   if (lock && !pinOk) return pinAsk ? pinView() : lockedView();
   const dis = ready ? '' : 'disabled', K = kidOf(cur), last = evs(cur)[evs(cur).length - 1];
@@ -2035,7 +2072,7 @@ function render() {
   else if (!user) { if (!tourAuto && view === 'home') { tourAuto = true; let seen = null; try { seen = localStorage.getItem('pepite-tour'); } catch (e) {} if (!seen) tour = 0; } const pub = view === 'lire' || view === 'art' || view === 'apropos' || view === 'confidentialite'; html = pub ? `<main class="view full">${view === 'lire' ? lireView() : view === 'apropos' ? aproposView() : view === 'confidentialite' ? privacyView() : artView()}</main>` : loginView() + (tour !== null ? tourModal() : ''); key = 'login:' + (pub ? view + ':' + artId : '') + (!pub && tour !== null ? ':tour' + tour : ''); }
   else if (!famLoaded) { html = splash('Ouverture de la banque…'); key = 'splash2'; }
   else if (!F) { if (!ob) { ob = newOb(); tryLegacy(); } if (view === 'art') { key = 'obart:' + artId; html = `<main class="view full">${artView()}</main>`; } else { key = 'ob' + ob.step; html = obView(); } color = ob.step === 2 && ob.kids[0] ? ob.kids[0].color : PAL[1]; }
-  else { html = mainView(); key = 'main:' + view + ':' + (view === 'art' ? artId : view === 'lecon' ? lessonId : '') + ':' + cur + ':' + (lock && !pinOk ? (pinAsk ? 'pin' : 'lk') : '') + (resetFor ? ':modal' : ''); const k = kidOf(cur); if (k) color = k.color; if (view === 'admin') key += ':' + (adminData ? adminData.at : '') + adminErr; }
+  else { html = mainView(); key = 'main:' + view + (view === 'parents' && psub ? '>' + psub : '') + ':' + (view === 'art' ? artId : view === 'lecon' ? lessonId : '') + ':' + cur + ':' + (lock && !pinOk ? (pinAsk ? 'pin' : 'lk') : '') + (resetFor ? ':modal' : ''); const k = kidOf(cur); if (k) color = k.color; if (view === 'admin') key += ':' + (adminData ? adminData.at : '') + adminErr; }
   document.documentElement.style.setProperty('--kid', color); document.documentElement.style.setProperty('--kidon', onColor(color)); document.documentElement.style.setProperty('--own', ownColor(color));
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', color);
   const app = document.getElementById('app');
@@ -2324,7 +2361,7 @@ document.addEventListener('click', ev => {
     case 'obnext': if (obValidate()) { ob.step++; window.scrollTo(0, 0); } break;
     case 'obprev': ob.step--; ob.err = ''; window.scrollTo(0, 0); break;
     case 'obfinish': obFinish(); return;
-    case 'go': pinFor = null; view = b.dataset.v; if (view === 'parents') markParent(); if (view === 'admin') loadAdmin(); if (view !== 'parents') { delAcct = false; delErr = ''; } if (view === 'avis') { avisSent = false; } if (b.dataset.from) lessonFrom = b.dataset.from; else if (!['lecons', 'lecon'].includes(view)) lessonFrom = null; if (!['parents', 'lire', 'art', 'apropos', 'confidentialite', 'admin', 'avis'].includes(view) && !(lessonFrom === 'parents' && ['lecons', 'lecon'].includes(view))) { pinOk = false; } pinAsk = false; pinBuf = ''; pinBad = false; window.scrollTo(0, 0); break;
+    case 'go': pinFor = null; view = b.dataset.v; psub = null; if (view === 'parents') markParent(); if (view === 'admin') loadAdmin(); if (view !== 'parents') { delAcct = false; delErr = ''; } if (view === 'avis') { avisSent = false; } if (b.dataset.from) lessonFrom = b.dataset.from; else if (!['lecons', 'lecon'].includes(view)) lessonFrom = null; if (!['parents', 'lire', 'art', 'apropos', 'confidentialite', 'admin', 'avis'].includes(view) && !(lessonFrom === 'parents' && ['lecons', 'lecon'].includes(view))) { pinOk = false; } pinAsk = false; pinBuf = ''; pinBad = false; window.scrollTo(0, 0); break;
     case 'kid': cur = k; goalEdit = false; resetCoins(); pscr = 'home'; pgame = null; ptray = null; try { localStorage.setItem('pepite-cur', cur); } catch (e) {} break;
     case 'toPig': if (tray.length) depC.push(tray.shift()), sfx('coin'); break;
     case 'toGrow': if (tray.length) invC.push(tray.shift()), sfx('coin'); break;
@@ -2456,6 +2493,7 @@ document.addEventListener('click', ev => {
     case 'kread': { const el = document.querySelector('.lesson'); if (!el) return; try { if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; } const txt = [...el.querySelectorAll('h2, .alead, p:not(.kicker):not(.qfb), h4')].filter(e => !e.closest('.quiz') && !e.closest('figure')).map(e => e.innerText).join('. '); const u = new SpeechSynthesisUtterance(txt); u.lang = 'fr-FR'; u.rate = 0.95; const v = speechSynthesis.getVoices().find(z => /^fr/i.test(z.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {} return; }
     case 'mycolor': { const x = kidOf(cur); if (x && ready && PAL.includes(b.dataset.c)) { x.color = b.dataset.c; saveF(); } break; }
     case 'kcolor': { const x = kidOf(k); if (x && ready) { x.color = b.dataset.c; saveF(); } break; }
+    case 'psub': { const n = b.dataset.n || null; if (n) { psubY = window.scrollY; psub = n; render(); window.scrollTo(0, 0); } else { psub = null; render(); window.scrollTo(0, psubY); } return; }
     case 'fold': { const n = b.dataset.n; if (FOLD.has(n)) FOLD.delete(n); else FOLD.add(n); try { localStorage.setItem('pepite-fold', JSON.stringify([...FOLD])); } catch (e) {} break; }
     case 'kadd': if (ready && kids().length < MAXKIDS) { const id = uid6(); const used = kids().map(z => z.color); F.kids.push({ id, start: iso(), posture: F.defaultPosture || 'equilibre', name: 'Nouvel enfant', birth: '2018-01-01', weekly: 3, color: PAL.find(c => !used.includes(c)) || PAL[0] }); EV[id] = []; KL[id] = true; saveK(id); saveF(); syncKids(); cur = id; say('Enfant ajouté : complétez sa fiche.'); } break;
     case 'kdel': if (ready) { if (delArm !== k) delArm = k; else { F.kids = F.kids.filter(z => z.id !== k); saveF(); queue('del' + k, () => deleteDoc(doc(fdb, 'familles', user.uid, 'enfants', k))); syncKids(); delArm = null; ensureCur(); say('Enfant supprimé.'); } } break;
