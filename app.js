@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '159'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '160'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -817,7 +817,24 @@ const foldKey = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().re
 const FOLDI = '<svg class="foldi" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const foldCards = html => html.replace(/<section class="card([^"]*)"([^>]*)><h3>([^<]+)<\/h3>/g, (m, cls, at, t) => { const key = foldKey(t), f = FOLD.has(key); return `<section class="card${cls}${f ? ' fold' : ''}"${at}><h3 class="foldh"><button class="foldbtn" data-act="fold" data-n="${key}" aria-expanded="${!f}">${t}${FOLDI}</button></h3>`; });
 // Espace parents, présenté comme les Réglages de Pépite Épargne : des rubriques, une ligne par sujet, chaque sujet sur sa page.
-let psub = null, psubY = 0;
+let psub = null, psubY = 0, popSkip = false;
+// Sujets courts : un volet qui monte du bas (comme Pépite Épargne). Sujets longs : une page entière.
+const PSHEET = ['jeux', 'verrouiller-un-appareil', 'mettre-la-paie-en-pause', 'corriger-une-erreur', 'notifications', 'installer-pepite-sur-ce-telephone'];
+function psubOpen(n) { if (!psub) { psubY = window.scrollY; try { history.pushState({ pp: 1 }, ''); } catch (e) {} } psub = n; render(); if (!PSHEET.includes(n)) window.scrollTo(0, 0); }
+function psubClose(viaPop) {
+  if (!psub) return; const wasPage = !PSHEET.includes(psub); psub = null;
+  if (!viaPop && history.state && history.state.pp) { popSkip = true; history.back(); }
+  render(); if (wasPage) window.scrollTo(0, psubY);
+}
+// Geste retour du téléphone : ferme le volet ou revient à la liste, au lieu de quitter l'appli.
+window.addEventListener('popstate', () => { if (popSkip) { popSkip = false; return; } if (psub) psubClose(true); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && psub && PSHEET.includes(psub)) psubClose(); });
+// Glisser le volet vers le bas pour le fermer.
+let shDrag = null;
+document.addEventListener('pointerdown', ev => { const h = ev.target.closest('[data-sheetdrag]'); if (!h || ev.target.closest('button')) return; const sh = h.closest('.psheet'); shDrag = { sh, y: ev.clientY, dy: 0 }; sh.style.transition = 'none'; });
+document.addEventListener('pointermove', ev => { if (!shDrag) return; shDrag.dy = Math.max(0, ev.clientY - shDrag.y); shDrag.sh.style.transform = `translateY(${shDrag.dy}px)`; });
+const shEnd = () => { if (!shDrag) return; const d = shDrag; shDrag = null; d.sh.style.transition = ''; if (d.dy > 90) { d.sh.style.transform = 'translateY(110%)'; setTimeout(() => psubClose(), 160); } else d.sh.style.transform = ''; };
+document.addEventListener('pointerup', shEnd); document.addEventListener('pointercancel', shEnd);
 const PROW = (act, n, t, sub, extra = '') => `<button class="prow" data-act="${act}" data-n="${n}"${extra}><span class="prt"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span>${I.chev}</button>`;
 const PSW = (act, n, t, sub, on) => `<button class="prow" role="switch" aria-checked="${on}" data-act="${act}" data-n="${n}"><span class="prt"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span><i class="pswitch" aria-hidden="true"></i></button>`;
 function parentsView() {
@@ -828,8 +845,8 @@ function parentsView() {
     const key = foldKey(t); if (/waitcard|survey/.test(cls)) return m; cards[key] = { t, sub: sub || '', body, cls, at }; return '';
   }).replace(/<button class="item art-item" data-act="go" data-v="(avis|apropos)">[\s\S]*?<\/button>/g, (m, v) => { items[v] = m; return ''; });
   const C = cards[psub];
-  if (C) return `<button class="backlink" data-act="psub" data-n="">${I.chev}<span>Espace parents</span></button><h2 class="title">${C.t}</h2>${C.sub ? `<p class="lead">${C.sub}</p>` : ''}<section class="card${C.cls}"${C.at}>${C.body}</section>`;
-  psub = null;
+  if (C && !PSHEET.includes(psub)) return `<button class="backlink" data-act="psub" data-n="">${I.chev}<span>Espace parents</span></button><h2 class="title">${C.t}</h2>${C.sub ? `<p class="lead">${C.sub}</p>` : ''}<section class="card${C.cls}"${C.at}>${C.body}</section>`;
+  if (!C) psub = null;
   const B = bigs(), give = r2(B.reduce((a, k) => a + Math.max(0, tot(k.id).purseDue), 0)), keep = r2(B.reduce((a, k) => a + Math.max(0, tot(k.id).due), 0));
   const ready2 = kids().filter(k => { const g = goalOf(k.id); return g && tot(k.id).total >= g.budget; }), paused = B.filter(k => pauseOf(k.id)), K = kidOf(cur), pd = perDay();
   const sub = {
@@ -852,7 +869,8 @@ function parentsView() {
     + group('La famille', ['profils-des-enfants', 'regles-bonus-et-bourse', 'jeux', 'verrouiller-un-appareil'].map(row).join(''))
     + group('Comprendre Pépite', learn)
     + group('Sur ce téléphone', PSW('theme', theme === 'dark' ? 'light' : 'dark', 'Thème sombre', '', theme === 'dark') + PSW('sons', sndOn() ? 'off' : 'on', 'Sons', sndOn() ? 'Activés' : 'Coupés', sndOn()) + row('notifications') + row('installer-pepite-sur-ce-telephone'))
-    + group('Compte', row('compte-et-donnees') + (items.avis || '') + (items.apropos || ''));
+    + group('Compte', row('compte-et-donnees') + (items.avis || '') + (items.apropos || ''))
+    + (C ? `<div class="psheetbg" data-act="psub" data-n="" aria-hidden="true"></div><div class="psheet" role="dialog" aria-modal="true" aria-labelledby="psh-t"><div class="pshead" data-sheetdrag="1"><i class="pshandle" aria-hidden="true"></i><div class="pshtop"><h2 id="psh-t">${C.t}</h2><button class="psclose" data-act="psub" data-n="" aria-label="Fermer">×</button></div>${C.sub ? `<p class="soft small" style="margin:2px 0 0">${C.sub}</p>` : ''}</div><div class="psbody card${C.cls}"${C.at}>${C.body}</div></div>` : '');
 }
 function parentsView0() {
   if (lock && !pinOk) return pinAsk ? pinView() : lockedView();
@@ -2361,7 +2379,7 @@ document.addEventListener('click', ev => {
     case 'obnext': if (obValidate()) { ob.step++; window.scrollTo(0, 0); } break;
     case 'obprev': ob.step--; ob.err = ''; window.scrollTo(0, 0); break;
     case 'obfinish': obFinish(); return;
-    case 'go': pinFor = null; view = b.dataset.v; psub = null; if (view === 'parents') markParent(); if (view === 'admin') loadAdmin(); if (view !== 'parents') { delAcct = false; delErr = ''; } if (view === 'avis') { avisSent = false; } if (b.dataset.from) lessonFrom = b.dataset.from; else if (!['lecons', 'lecon'].includes(view)) lessonFrom = null; if (!['parents', 'lire', 'art', 'apropos', 'confidentialite', 'admin', 'avis'].includes(view) && !(lessonFrom === 'parents' && ['lecons', 'lecon'].includes(view))) { pinOk = false; } pinAsk = false; pinBuf = ''; pinBad = false; window.scrollTo(0, 0); break;
+    case 'go': pinFor = null; if (psub) { psub = null; if (history.state && history.state.pp) { popSkip = true; history.back(); } } view = b.dataset.v; if (view === 'parents') markParent(); if (view === 'admin') loadAdmin(); if (view !== 'parents') { delAcct = false; delErr = ''; } if (view === 'avis') { avisSent = false; } if (b.dataset.from) lessonFrom = b.dataset.from; else if (!['lecons', 'lecon'].includes(view)) lessonFrom = null; if (!['parents', 'lire', 'art', 'apropos', 'confidentialite', 'admin', 'avis'].includes(view) && !(lessonFrom === 'parents' && ['lecons', 'lecon'].includes(view))) { pinOk = false; } pinAsk = false; pinBuf = ''; pinBad = false; window.scrollTo(0, 0); break;
     case 'kid': cur = k; goalEdit = false; resetCoins(); pscr = 'home'; pgame = null; ptray = null; try { localStorage.setItem('pepite-cur', cur); } catch (e) {} break;
     case 'toPig': if (tray.length) depC.push(tray.shift()), sfx('coin'); break;
     case 'toGrow': if (tray.length) invC.push(tray.shift()), sfx('coin'); break;
@@ -2493,7 +2511,7 @@ document.addEventListener('click', ev => {
     case 'kread': { const el = document.querySelector('.lesson'); if (!el) return; try { if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; } const txt = [...el.querySelectorAll('h2, .alead, p:not(.kicker):not(.qfb), h4')].filter(e => !e.closest('.quiz') && !e.closest('figure')).map(e => e.innerText).join('. '); const u = new SpeechSynthesisUtterance(txt); u.lang = 'fr-FR'; u.rate = 0.95; const v = speechSynthesis.getVoices().find(z => /^fr/i.test(z.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {} return; }
     case 'mycolor': { const x = kidOf(cur); if (x && ready && PAL.includes(b.dataset.c)) { x.color = b.dataset.c; saveF(); } break; }
     case 'kcolor': { const x = kidOf(k); if (x && ready) { x.color = b.dataset.c; saveF(); } break; }
-    case 'psub': { const n = b.dataset.n || null; if (n) { psubY = window.scrollY; psub = n; render(); window.scrollTo(0, 0); } else { psub = null; render(); window.scrollTo(0, psubY); } return; }
+    case 'psub': { const n = b.dataset.n || null; if (n) psubOpen(n); else psubClose(); return; }
     case 'fold': { const n = b.dataset.n; if (FOLD.has(n)) FOLD.delete(n); else FOLD.add(n); try { localStorage.setItem('pepite-fold', JSON.stringify([...FOLD])); } catch (e) {} break; }
     case 'kadd': if (ready && kids().length < MAXKIDS) { const id = uid6(); const used = kids().map(z => z.color); F.kids.push({ id, start: iso(), posture: F.defaultPosture || 'equilibre', name: 'Nouvel enfant', birth: '2018-01-01', weekly: 3, color: PAL.find(c => !used.includes(c)) || PAL[0] }); EV[id] = []; KL[id] = true; saveK(id); saveF(); syncKids(); cur = id; say('Enfant ajouté : complétez sa fiche.'); } break;
     case 'kdel': if (ready) { if (delArm !== k) delArm = k; else { F.kids = F.kids.filter(z => z.id !== k); saveF(); queue('del' + k, () => deleteDoc(doc(fdb, 'familles', user.uid, 'enfants', k))); syncKids(); delArm = null; ensureCur(); say('Enfant supprimé.'); } } break;
