@@ -733,8 +733,19 @@ svg.masc .mstar{transform-box:fill-box;transform-origin:center;animation:mspark 
 .av.klift{position:relative;z-index:3;box-shadow:0 8px 18px rgba(31,29,58,.28);transition:none}
 .av.klift::after{content:'↔';position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);font:700 12px Nunito,sans-serif;background:var(--ink,#1F1D3A);color:#fff;border-radius:8px;padding:0 5px;line-height:16px}
 .kgrip{border:0;background:none;color:var(--soft);padding:6px 4px;margin:0 -6px 0 -6px;cursor:grab;display:grid;place-items:center}
-.kidform header{justify-content:flex-start;gap:12px}.kidform header>h3{flex:1}
+.kidform header{justify-content:flex-start;gap:12px}.kidform header>h3{flex:1 1 auto;min-width:max-content}.kidform header>.link{white-space:nowrap;flex:none}.kidform .foldbtn{width:auto;justify-content:flex-start;gap:4px}
 .kghint{display:flex;gap:8px;align-items:center;margin:0 0 4px}.kghint .grip{flex:none;color:var(--soft)}
 .kforms.kreorder .kidform>:not(header){display:none}
 .kforms.kreorder .kidform{padding-bottom:4px}
 .kidform.klift{position:relative;z-index:3;box-shadow:0 12px 28px rgba(31,29,58,.22);border-color:var(--c,#d9cfbf);cursor:grabbing}
+
+/* Cartes repliables (Espace parents) */
+.foldh{margin:0}
+.foldbtn{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;cursor:pointer;font:inherit;color:inherit}
+.foldbtn:focus-visible{outline:3px solid var(--c,#38AEEC);outline-offset:4px;border-radius:8px}
+.foldi{flex:none;color:var(--soft);transition:transform .2s}
+.card.fold>:not(h3),.kidform.fold>:not(header){display:none}
+.card.fold .foldi,.kidform.fold .foldi{transform:rotate(-90deg)}
+.card.fold{padding-bottom:14px}
+.kidform.fold{padding-bottom:10px}
+.kforms.kreorder .kidform .foldi{display:none}
