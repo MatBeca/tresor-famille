@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '160'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '161'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -850,7 +850,7 @@ function parentsView() {
   const B = bigs(), give = r2(B.reduce((a, k) => a + Math.max(0, tot(k.id).purseDue), 0)), keep = r2(B.reduce((a, k) => a + Math.max(0, tot(k.id).due), 0));
   const ready2 = kids().filter(k => { const g = goalOf(k.id); return g && tot(k.id).total >= g.budget; }), paused = B.filter(k => pauseOf(k.id)), K = kidOf(cur), pd = perDay();
   const sub = {
-    'argent-a-donner-et-a-mettre-de-cote': give || keep ? [give ? `${f(give)} à donner` : '', keep ? `${f(keep)} à mettre de côté` : ''].filter(Boolean).join(' · ') : 'Rien à régler pour l’instant',
+    'argent-a-regler': give || keep ? [give ? `${f(give)} à donner` : '', keep ? `${f(keep)} à mettre de côté` : ''].filter(Boolean).join(' · ') : 'Rien à régler pour l’instant',
     'debloquer-pour-un-projet': ready2.length ? `Projet atteint : ${ready2.map(k => esc(k.name)).join(', ')}` : 'Aucun projet atteint pour l’instant',
     'mettre-la-paie-en-pause': paused.length ? `En pause : ${paused.map(k => esc(k.name)).join(', ')}` : 'Aucune paie en pause',
     'corriger-une-erreur': K ? `Annuler la dernière opération ${de(K.name)}` : '',
@@ -865,7 +865,7 @@ function parentsView() {
   const row = key => cards[key] ? PROW('psub', key, cards[key].t, sub[key] !== undefined ? sub[key] : cards[key].sub) : '';
   const group = (label, inner) => inner.trim() ? `<h3 class="pgroup">${label}</h3><div class="prows">${inner}</div>` : '';
   const learn = cards['comprendre-pepite'] ? cards['comprendre-pepite'].body.replace(/<p class="foldsub">[^<]*<\/p>/, '') : '';
-  return rest + group('Au quotidien', ['argent-a-donner-et-a-mettre-de-cote', 'debloquer-pour-un-projet', 'mettre-la-paie-en-pause', 'corriger-une-erreur'].map(row).join(''))
+  return rest + group('Au quotidien', ['argent-a-regler', 'debloquer-pour-un-projet', 'mettre-la-paie-en-pause', 'corriger-une-erreur'].map(row).join(''))
     + group('La famille', ['profils-des-enfants', 'regles-bonus-et-bourse', 'jeux', 'verrouiller-un-appareil'].map(row).join(''))
     + group('Comprendre Pépite', learn)
     + group('Sur ce téléphone', PSW('theme', theme === 'dark' ? 'light' : 'dark', 'Thème sombre', '', theme === 'dark') + PSW('sons', sndOn() ? 'off' : 'on', 'Sons', sndOn() ? 'Activés' : 'Coupés', sndOn()) + row('notifications') + row('installer-pepite-sur-ce-telephone'))
@@ -885,7 +885,7 @@ function parentsView0() {
 <button class="item art-item parentkid" data-act="go" data-v="lecons" data-from="parents"><span class="ic artn">${I.book}</span><span><small>Côté enfant · 6 leçons et quiz</small><b>Ce que lit votre enfant, pour en parler ensemble</b></span><span class="end">${I.chev}</span></button></section>
 <button class="item art-item" data-act="go" data-v="avis"><span class="ic artn">${I.gift}</span><span><small>Ton avis compte</small><b>Donner mon avis sur Pépite</b></span><span class="end">${I.chev}</span></button>
 ${lock ? `<div class="msg">Cet appareil est verrouillé sur ${esc(K.name)}.<div class="row" style="margin-top:8px"><button class="btn sm" data-act="unlockdev">Déverrouiller l’appareil</button></div></div>` : ''}
-<section class="card"><h3>Argent à donner et à mettre de côté</h3><p class="foldsub">Ce que vous devez à chaque enfant en vrai : son porte-monnaie et sa tirelire.</p>
+<section class="card"><h3>Argent à régler</h3><p class="foldsub">Ce que vous devez à chaque enfant en vrai : son porte-monnaie et sa tirelire.</p>
 <p class="soft small" style="margin:0">Pépite tient les comptes, et vous réglez quand vous voulez : chaque semaine, une fois par mois… Deux compteurs par enfant :</p>
 <ul class="plain small" style="margin-bottom:6px"><li><b>Porte-monnaie à donner</b> : l’argent de poche qu’il a choisi de dépenser. Donnez-le-lui, puis touchez « C’est donné ».</li><li><b>Tirelire à mettre de côté</b> : l’argent placé, à garder en lieu sûr (Livret A à son nom, compte épargne, boîte fermée) pour qu’il soit là le jour d’un projet. Puis touchez « C’est rangé ».</li></ul>
 ${kids().map(k => { if (k.petit) return petitParent(k); const T = tot(k.id); return `<div style="padding:12px 0;border-bottom:1px solid var(--line)"><b>${esc(k.name)}</b>
