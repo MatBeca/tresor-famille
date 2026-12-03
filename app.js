@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '152'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '153'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -207,7 +207,7 @@ const BACKLOG = 4;
 const normWk = ms => wk(new Date(ms + 12 * 3600e3));
 function startWeek(id) {
   const k = kidOf(id); if (k && k.start) return wk(k.start);
-  const first = evs(id).find(e => e.t === 'paie'); return first ? wk(first.w || first.d) : wk(new Date());
+  const first = evs(id).find(e => e.t === 'paie' || (e.t === 'pdon' && e.auto)); return first ? wk(first.w || first.d) : wk(new Date());
 }
 function pausedWeeks(id) {
   const iv = []; let open = null;
@@ -225,7 +225,7 @@ function owed(id) {
   return out;
 }
 // Série : semaines de paie consécutives jusqu'à cette semaine (ou la précédente si celle-ci n'est pas encore rangée). Les semaines en pause ne cassent pas la série.
-function paidWeeks(id) { return new Set(evs(id).filter(e => e.t === 'paie').map(e => normWk(e.w ? wk(e.w) : wk(e.d)))); }
+function paidWeeks(id) { return new Set(evs(id).filter(e => e.t === 'paie' || (e.t === 'pdon' && e.auto && !e.pending)).map(e => normWk(e.w ? wk(e.w) : wk(e.d)))); }
 function streakOf(id) {
   const set = paidWeeks(id); if (!set.size) return 0;
   const isPaused = pausedWeeks(id), back = w => normWk(w - 7 * 864e5);
@@ -1364,9 +1364,8 @@ const SEASONS = [
   ['noel', 'Joyeux Noël', 'la semaine de Noël', y => new Date(y, 11, 25)],
 ];
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const SPE7 = ['sp1', 'sp5', 'sp10', 'spj1', 'spj10', 'spd3', 'spd7'];
 const COLLEC = ['collec', 'collec40', 'collec60', 'collec80', 'legende'];
-const MEDAL_GROUPS = [['debut', 'Tes débuts'], ['regul', 'Régularité'], ['tirelire', 'Ta tirelire'], ['bourse', 'La bourse'], ['savoir', 'Savoir et projets'], ['saison', 'Fêtes et saisons'], ['mois', 'Mois complets'], ['jeux', 'Jeux'], ['spe', 'Pépites spéciales'], ['mini', 'Pépites des petits'], ['collec', 'Collection']];
+const MEDAL_GROUPS = [['debut', 'Tes débuts'], ['regul', 'Régularité'], ['tirelire', 'Ta tirelire'], ['bourse', 'La bourse'], ['savoir', 'Savoir et projets'], ['saison', 'Fêtes et saisons'], ['mois', 'Mois complets'], ['jeux', 'Jeux'], ['collec', 'Collection']];
 const MEDALS = [
   M('debut', 'paie1', 'Premier pas', 'Ranger ta toute première paie.', c => c.paid >= 1),
   M('debut', 'projet0', 'Un rêve en tête', 'Choisir le projet pour lequel tu mets de côté.', c => c.goal),
@@ -1421,27 +1420,6 @@ const MEDALS = [
   M('jeux', 'g_jour3', 'Joueur régulier', 'Jouer 3 jours d’affilée.', c => c.gdays >= 3),
   M('jeux', 'g_jour7', 'Une semaine de jeux', 'Jouer 7 jours d’affilée.', c => c.gdays >= 7),
   ...[[10, 'g_p10', 'Dix parties'], [25, 'g_p25', 'Vingt-cinq parties'], [50, 'g_p50', 'Cinquante parties'], [100, 'g_p100', 'Cent parties !']].map(([n, id, name]) => M('jeux', id, name, `Lancer ${n} parties de jeux en tout.`, c => c.gplays >= n)),
-  // Pépites spéciales : les mêmes défis pour les petits (espace petit) et pour les grands.
-  M('spe', 'sp1', 'Première pièce', 'Mettre une première pièce dans ta tirelire.', c => c.money > 0),
-  M('spe', 'sp5', 'Petit tas', 'Avoir 5 € dans ta tirelire.', c => c.money >= 5),
-  M('spe', 'sp10', 'Beau tas', 'Avoir 10 € dans ta tirelire.', c => c.money >= 10),
-  M('spe', 'spj1', 'Premier jeu', 'Jouer à un premier jeu.', c => c.gplays >= 1),
-  M('spe', 'spj10', 'Petit joueur', 'Jouer dix parties.', c => c.gplays >= 10),
-  M('spe', 'spd3', 'Trois jours', 'Jouer trois jours différents.', c => c.gdn >= 3),
-  M('spe', 'spd7', 'Sept jours', 'Jouer sept jours différents.', c => c.gdn >= 7),
-  M('spe', 'sparc', 'Arc-en-ciel', 'Gagner les sept autres pépites spéciales.', c => c.spAll),
-  // Pépites des petits : seulement dans l'espace petit.
-  M('mini', 'pm1', 'Petit compteur', 'Finir le jeu Compte les pièces.', c => c.pwin('compte')),
-  M('mini', 'pm2', 'Œil de lynx', 'Finir le jeu Trouve la même.', c => c.pwin('pareil')),
-  M('mini', 'pm3', 'Grand tas', 'Finir le jeu Le plus de pièces.', c => c.pwin('plus')),
-  M('mini', 'pm4', 'Trieur', 'Finir le jeu Range la monnaie.', c => c.pwin('tri')),
-  M('mini', 'pm5', 'Petit marchand', 'Finir le jeu du marchand.', c => c.pwin('marchand')),
-  M('mini', 'pm6', 'Mémoire d’éléphant', 'Finir le jeu des paires.', c => c.pwin('memo')),
-  M('mini', 'pm7', 'Touche-à-tout', 'Finir les six jeux.', c => Object.keys(PGAMES).every(g => c.pwin(g))),
-  M('mini', 'pm8', 'Ma paie', 'Ranger ta paie quatre fois.', c => c.paies >= 4),
-  M('mini', 'pm9', 'Tirelire pleine', 'Avoir 20 € dans ta tirelire.', c => c.money >= 20),
-  M('mini', 'pm10', 'Deux semaines', 'Jouer quatorze jours différents.', c => c.gdn >= 14),
-  M('mini', 'pm11', 'Grand joueur', 'Jouer trente parties.', c => c.gplays >= 30),
   M('collec', 'collec', 'Collectionneur', 'Gagner 20 autres pépites.', c => c.n >= 20),
   M('collec', 'collec40', 'Grand collectionneur', 'Gagner 40 autres pépites.', c => c.n >= 40),
   M('collec', 'collec60', 'Chasseur de pépites', 'Gagner 60 autres pépites.', c => c.n >= 60),
@@ -1450,6 +1428,11 @@ const MEDALS = [
 ];
 
 MEDALS.forEach(m => Object.assign(m, MATS[m.id]));
+// Espace petit : le même catalogue que les grands, limité aux pépites qu'un petit peut vraiment gagner
+// (pas de bourse, de bonus, de leçons ni de projets ; paies et paliers à sa mesure, jusqu'à ses 6 ans environ).
+const PETIT_IDS = new Set(['paie1', 'recu1', 's2', 's3', 's5', 's10', 's15', 's26', 's39', 's52', 's78', 's104', 'p10', 'p25', 'p50', 'p75', 'p100', 'recu5', 'recu10', 'recu20', 'cap', 'cap2', 'cap3',
+  ...SEASONS.filter(x => !x[4]).map(x => x[0]), 'unan', ...MOIS.map((_, i) => 'm' + i), 'g_p10', 'g_p25', 'g_p50', 'g_p100', 'g_jour3', 'g_jour7', 'g_acharne', 'collec', 'collec40', 'collec60', 'legende']);
+const medalOk = (k, m) => !k.petit || PETIT_IDS.has(m.id);
 const matNug = (m, cls = 'mnug') => `<svg class="${cls}" viewBox="2 8 60 52" aria-hidden="true">${matSVG(m)}</svg>`;
 const pepOf = m => `pépite\u00a0${m.mat.replace(' ', '\u00a0')}`;
 function medals(id) {
@@ -1471,14 +1454,15 @@ function medals(id) {
   const gs = (kidOf(id) || {}).gs || {};
   Object.assign(c, { sea, months, run: best, proj: E.filter(e => e.t === 'projet').length, gw: Object.fromEntries(Object.keys(GAMES).map(g => [g, (gs[g] || {}).w || 0])), gg: Object.fromEntries(Object.keys(GAMES).map(g => [g, !!(gs[g] || {}).g])), gx: (kidOf(id) || {}).gx || {}, gplays: Object.values(gs).reduce((a, g) => a + (g.p || 0), 0), gdays: dayRun((kidOf(id) || {}).gd || []), pire: B.some(e => e.face === 1) });
   // Une pépite gagnée reste gagnée, même si sa condition n'est plus vraie (projet supprimé, tirelire redescendue…).
-  c.money = k.petit ? ptot(id).total : r2(T.peak); c.gdn = (k.gd || []).length;
-  c.pwin = g => !!(k.petit && k.gs && k.gs['p_' + g] && k.gs['p_' + g].w > 0); c.paies = E.filter(e => e.t === 'pdon' && e.auto && !e.pending).length;
-  c.nAll = MEDALS.filter(m => !COLLEC.includes(m.id) && m.g !== 'mini').length;
+  if (k.petit) { // ses entrées d'argent : la paie (auto) et l'argent mis avec un parent
+    const D = E.filter(e => e.t === 'pdon' && !e.pending); let t = 0, pk = 0;
+    for (const e of E) { if (e.t === 'pdon' && !e.pending) t += e.amount; else if (e.t === 'pret') t -= e.amount; pk = Math.max(pk, t); }
+    Object.assign(c, { peak: r2(pk), recu: D.filter(e => !e.auto).length });
+  }
   const kk = kidOf(id), got = new Set(kk && Array.isArray(kk.ms) ? kk.ms : []), has = m => !!(kk && kk.test) || got.has(m.id) || !!m.test(c);
-  c.spAll = SPE7.every(i => has(MEDALS.find(m => m.id === i)));
-  c.n = MEDALS.filter(m => !COLLEC.includes(m.id) && m.g !== 'mini' && has(m)).length;
-  const L = MEDALS.map(m => ({ ...m, ok: has(m) }));
-  return k.petit ? L.filter(m => m.g === 'spe' || m.g === 'mini') : L.filter(m => m.g !== 'mini');
+  const V = MEDALS.filter(m => medalOk(k, m)), base = V.filter(m => !COLLEC.includes(m.id));
+  c.nAll = base.length; c.n = base.filter(has).length;
+  return V.map(m => ({ ...m, ok: has(m) }));
 }
 const medalSet = id => new Set(medals(id).filter(m => m.ok).map(m => m.id));
 // Après une action de l'enfant : annonce la pépite gagnée (et prévient les parents pour les séries).
@@ -1696,7 +1680,7 @@ function guideSpeak() {
 }
 // ---------- Espace petit (3 à 5 ans) ----------
 // Une tirelire de vrai argent, donné par un parent et rangé pièce par pièce (aucun argent fictif),
-// trois petits jeux sans échec, des pépites spéciales partagées avec les grands, et 5 minutes par jour, pas une de plus.
+// trois petits jeux sans échec, les mêmes pépites que les grands (celles qu'un petit peut gagner), et 5 minutes par jour, pas une de plus.
 const PETIT_MAX = 300;
 const PARENT_VIEWS = ['parents', 'lire', 'art', 'apropos', 'confidentialite', 'avis', 'admin', 'lecons', 'lecon'];
 const NB = ['zéro', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six'];
@@ -1724,7 +1708,7 @@ function pPhrase(k) {
   const P = ptot(k.id);
   if (pscr === 'dodo') return `Pépite fait dodo. On se retrouve demain, ${k.name} !`;
   if (pscr === 'range') return 'Appuie sur chaque pièce pour la mettre dans ta tirelire.';
-  if (pscr === 'pepites') return 'Voici tes pépites spéciales. Appuie sur une pépite pour savoir comment la gagner.';
+  if (pscr === 'pepites') return 'Voici tes pépites. Appuie sur une pépite pour savoir comment la gagner.';
   if (pscr === 'game' && pgame) return pgame.end ? 'Bravo ! Tu as fini le jeu.' : PGAMES[pgame.id].ask(pgame.q, pgame.lv);
   if (P.wait && evs(k.id).some(e => e.t === 'pdon' && e.pending && e.auto)) return `Coucou ${k.name} ! Ta paie est arrivée : ${eurSpoken(P.wait)}. Appuie sur les pièces pour les ranger dans ta tirelire !`;
   return P.wait ? `Coucou ${k.name} ! Tu as reçu ${eurSpoken(P.wait)}. Appuie sur les pièces pour les ranger dans ta tirelire !` : `Coucou ${k.name} ! Dans ta tirelire, il y a ${eurSpoken(P.total)}. On joue ?`;
@@ -1817,6 +1801,7 @@ const pOpen = (k, id) => !!k.test || !PGAMES[id].unlock || medals(k.id).some(m =
 function pStart(id, lvWanted) {
   const k = kidOf(cur); if (!k || !ready || !PGAMES[id] || pLeft(k) <= 0) return;
   const d = todayK(), gs = k.gs || (k.gs = {}), st = gs['p_' + id] || (gs['p_' + id] = { p: 0, w: 0 }); st.p++;
+  if (!k.gp || k.gp.d !== d) k.gp = { d }; k.gp['p_' + id] = (k.gp['p_' + id] || 0) + 1; if (k.gp['p_' + id] >= 3) (k.gx || (k.gx = {})).acharne = 1;
   const gd = k.gd || (k.gd = []); if (!gd.includes(d)) { gd.push(d); while (gd.length > 120) gd.shift(); }
   if (F.stats && F.stats.wk && !F.noStats) { const r = F.stats.wk[ymdL(wk(new Date()))]; if (r) r[3] = (r[3] || 0) + 1; }
   const lv = Math.max(1, Math.min(pLvMax(k, id), lvWanted || pLvMax(k, id)));
@@ -1933,7 +1918,7 @@ function petitView(k) {
 <div class="ptray">${(ptray || []).map((v, i) => `<button class="coin pcoin${v >= 5 ? ' bill' : ''}"${pDia(v)} data-act="pdrop" data-n="${i}" aria-label="Ranger cette pièce">${v >= 5 ? billSVG(v) : coinSVG(v)}</button>`).join('')}</div></div>`;
   }
   if (pscr === 'pepites') {
-    const L = medals(k.id);
+    const L0 = medals(k.id), L = [...L0.filter(m => m.ok), ...L0.filter(m => !m.ok)]; // les gagnées d'abord
     return `<div class="petit"><div class="ptop">${back}<span class="pstars">${L.filter(m => m.ok).length} / ${L.length}</span>${voice}</div>
 <div class="ppeps">${L.map(m => `<button class="ppep${m.ok ? ' on' : ''}" data-act="ppep" data-n="${m.id}" aria-label="${esc(m.name)}">${m.ok ? matNug(m) : `<svg class="mnug" viewBox="2 8 60 52" aria-hidden="true">${mystSVG()}</svg>`}</button>`).join('')}</div></div>`;
   }
