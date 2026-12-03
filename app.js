@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '145'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '146'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -1734,7 +1734,8 @@ const pSpk = `<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"
 const pIcon = id => id === 'compte' ? `<span class="pic">${coinSVG(1)}<b>1 2 3</b></span>` : id === 'pareil' ? `<span class="pic">${coinSVG(2)}<b>=</b>${coinSVG(2)}</span>` : `<span class="pic">${pPile(2)}<b>&lt;</b>${pPile(4)}</span>`;
 function pQuestion(id, r, order) {
   if (id === 'compte') return { n: (order || [1, 2, 3, 4, 5])[r] };
-  if (id === 'pareil') { const all = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50], t = all[Math.floor(Math.random() * all.length)], others = all.filter(v => v !== t).sort(() => Math.random() - 0.5).slice(0, 2); return { t, opts: [t, ...others].sort(() => Math.random() - 0.5) }; }
+  // Toute la monnaie à chaque manche, mélangée : l'enfant voit toutes les pièces et tous les billets qui existent.
+  if (id === 'pareil') { const all = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50], t = all[Math.floor(Math.random() * all.length)]; return { t, opts: [...all].sort(() => Math.random() - 0.5) }; }
   const gap = r < 2 ? 3 : r < 4 ? 2 : 1; let a = 1 + Math.floor(Math.random() * (6 - gap)); let b = a + gap; if (Math.random() < 0.5) [a, b] = [b, a]; return { a, b };
 }
 const pOpen = (k, id) => !!k.test || !PGAMES[id].unlock || medals(k.id).some(m => m.id === PGAMES[id].unlock && m.ok);
@@ -1773,7 +1774,7 @@ function pGameView(k) {
   } else if (g.id === 'pareil') {
     body = `<div class="phero">${mood}<div class="pshow"><span class="pshowtag"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/></svg></span>${pMoney(g.q.t)}</div></div>
 <div class="ppick" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 4v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<div class="popts pchoices">${g.q.opts.map((v, i) => `<button class="popt${g.wrong.includes(i) ? ' no' : ''}${g.ok && v === g.q.t ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="Choix ${i + 1}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}>${pMoney(v)}</button>`).join('')}</div>`;
+<div class="popts pchoices pgrid">${g.q.opts.map((v, i) => `<button class="popt${v >= 5 ? ' b' : ''}${g.wrong.includes(i) ? ' no' : ''}${g.ok && v === g.q.t ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="Choix ${i + 1}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}>${pMoney(v)}</button>`).join('')}</div>`;
   } else {
     const big = g.q.a > g.q.b ? 0 : 1;
     body = `<div class="phero">${mood}</div>
