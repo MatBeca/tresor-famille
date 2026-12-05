@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '164'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '165'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -75,9 +75,64 @@ const PROPS = {
 const WIDE = ['wave', 'point', 'chalk', 'coin', 'flag', 'heart'];
 const DEFPOSE = { amoureuse: 'heart', 'cest-pepite': 'flag', etonnee: 'mouth', peur: 'bite', pensive: 'chalk', 'clin-doeil': 'point', fiere: 'wave' };
 const ARM = (pose = 'rest') => { if (pose === 'none') return ''; const [x, y, r, k] = POSES[pose] || POSES.rest; return `<g class="marm p-${pose}">${PROPS[pose] || ''}<g transform="translate(${x} ${y}) rotate(${r}) scale(${k}) translate(-52.5 -146)">${MINI}</g></g>`; };
-const MASCOT = (expr = 'contente', cls = '', label = '', vb = 'full', id = '', pose) => {
+/* ---------- Décorations de saison (laïques) : autour du bocal et sur la pépite, jamais dans le bocal ---------- */
+const DINK = '#22203a';
+const dFlake = (x, y, r) => `<g stroke="#7f9cd0" stroke-width="2.4" stroke-linecap="round">${[0, 60, 120].map(a => `<line x1="${x}" y1="${y - r}" x2="${x}" y2="${y + r}" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g>`;
+const dFlower = (x, y, c) => `${[0, 72, 144, 216, 288].map(a => `<ellipse cx="${x}" cy="${y - 8}" rx="5.5" ry="8" fill="${c}" stroke="${DINK}" stroke-width="2" transform="rotate(${a} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="5" fill="#f5b323" stroke="${DINK}" stroke-width="2"/>`;
+const dLeaf = (x, y, a, c) => `<path d="M${x} ${y} q10 -14 22 -4 q-6 16 -22 4z" fill="${c}" stroke="${DINK}" stroke-width="2" stroke-linejoin="round" transform="rotate(${a} ${x} ${y})"/>`;
+const dConf = (x, y, a, c) => `<rect x="${x}" y="${y}" width="7" height="12" rx="2" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`;
+const dBulb = (x, y, c) => `<circle cx="${x}" cy="${y}" r="10" fill="${c}" opacity=".25"/><ellipse cx="${x}" cy="${y}" rx="5" ry="7" fill="${c}" stroke="${DINK}" stroke-width="2"/>`;
+const dBalloon = (x, y, c) => `<path d="M${x} ${y + 18} q-6 30 4 60" fill="none" stroke="${DINK}" stroke-width="2"/><ellipse cx="${x}" cy="${y}" rx="15" ry="18" fill="${c}" stroke="${DINK}" stroke-width="3"/><path d="M${x - 6} ${y - 8} q4 -6 8 -4" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+const dBat = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" fill="${DINK}" d="M0 0 q-10 -10 -24 -4 q8 2 8 10 q8 -6 16 -6 q8 0 16 6 q0 -8 8 -10 q-14 -6 -24 4z"/>`;
+// lid : sur le couvercle (repère : haut du couvercle à y = 20) ; foot : au pied (bas du bocal à y = 270) ; air : autour.
+const DECO = {
+  fetes: { acc: 'bonnet', lid: `<path d="M36 18 Q73 40 110 22 Q147 40 184 18" fill="none" stroke="#2c6e3f" stroke-width="3.5"/>${[[50, 26, '#f5b323'], [72, 32, '#e8455a'], [94, 28, '#3d7ef0'], [126, 28, '#13a05a'], [148, 32, '#f5b323'], [170, 26, '#e8455a']].map(([x, y, c]) => dBulb(x, y, c)).join('')}`, air: dFlake(-6, 110, 9) + dFlake(226, 96, 7) + dFlake(2, 200, 6) },
+  nouvelan: { acc: 'haut', air: [[-8, 40, 20, '#e8455a'], [222, 30, -30, '#3d7ef0'], [-4, 150, 40, '#f5b323'], [222, 130, -10, '#13a05a'], [6, 0, 60, '#8f5ce6'], [208, 0, 15, '#f5b323'], [-10, 236, -20, '#3d7ef0']].map(a => dConf(...a)).join('') },
+  hiver: { acc: 'bonnetB', lid: `<path d="M38 26 Q50 2 80 12 Q110 -2 140 12 Q170 4 182 26 Q186 18 180 40 L40 40 Z" fill="#fff" stroke="${DINK}" stroke-width="4" stroke-linejoin="round"/>`, foot: `<path d="M-2 282 Q40 258 110 268 Q180 258 222 282 Z" fill="#fff" stroke="${DINK}" stroke-width="4" stroke-linejoin="round"/>`, air: dFlake(-6, 110, 9) + dFlake(226, 80, 8) + dFlake(2, 190, 6) },
+  printemps: { acc: 'fleur', foot: `<path d="M0 280 h220" stroke="#13a05a" stroke-width="5" stroke-linecap="round"/>${dFlower(176, 276, '#ff8fb3')}${dFlower(198, 268, '#fff')}${dFlower(214, 280, '#ffd866')}`, air: `<g transform="translate(212 36)"><ellipse cx="-8" cy="0" rx="10" ry="7" fill="#8f5ce6" stroke="${DINK}" stroke-width="2"/><ellipse cx="8" cy="0" rx="10" ry="7" fill="#8f5ce6" stroke="${DINK}" stroke-width="2"/><rect x="-1.5" y="-8" width="3" height="16" fill="${DINK}"/></g>` },
+  ete: { acc: 'lunettes', foot: `<path d="M-4 284 Q110 262 224 284 Z" fill="#ffe3a3" stroke="${DINK}" stroke-width="3"/>`, air: `<g transform="translate(214 12)"><circle r="18" fill="#f5b323" stroke="${DINK}" stroke-width="4"/>${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<line x1="0" y1="-25" x2="0" y2="-32" stroke="#f5b323" stroke-width="5" stroke-linecap="round" transform="rotate(${a})"/>`).join('')}</g>` },
+  rentree: { acc: 'casquette', foot: `<g transform="translate(210 0) rotate(14 4 268)"><rect x="-6" y="170" width="15" height="96" fill="#f5b323" stroke="${DINK}" stroke-width="3"/><path d="M-6 170 L1.5 150 L9 170 Z" fill="#ffd9a8" stroke="${DINK}" stroke-width="3" stroke-linejoin="round"/><path d="M-0.5 156 l2 -7 2 7z" fill="${DINK}"/><rect x="-6" y="256" width="15" height="11" fill="#e8455a" stroke="${DINK}" stroke-width="3"/></g>`, air: `<text x="14" y="30" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="22" fill="#3d7ef0">ABC</text>` },
+  automne: { acc: 'feuille', foot: dLeaf(170, 282, -10, '#e8742a') + dLeaf(196, 276, -20, '#c9541c') + dLeaf(208, 286, 10, '#f5b323'), air: dLeaf(-12, 80, 20, '#e8742a') + dLeaf(214, 40, -30, '#c9541c') + dLeaf(-4, 170, 60, '#f5b323') + dLeaf(210, 140, 40, '#f5b323') },
+  halloween: { acc: 'sorciere', foot: `<g transform="translate(206 258)"><ellipse cx="0" cy="0" rx="24" ry="19" fill="#f08a24" stroke="${DINK}" stroke-width="4"/><path d="M-8 -18 Q0 -9 8 -18" stroke="${DINK}" stroke-width="3" fill="none"/><path d="M0 -18 q2 -10 8 -12" stroke="#2c6e3f" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M-11 -3 l5 -6 5 6z M3 -3 l5 -6 5 6z" fill="${DINK}"/><path d="M-9 7 q9 8 18 0" stroke="${DINK}" stroke-width="3" fill="none"/></g>`, air: dBat(214, 30, 1) + dBat(4, 70, 0.7) },
+  anniv: { acc: 'fete', lid: `<rect x="102" y="-14" width="16" height="36" rx="3" fill="#fff" stroke="${DINK}" stroke-width="3.5"/><path d="M102 0 l16 -6 M102 12 l16 -6" stroke="#e8455a" stroke-width="3"/><path d="M110 -18 q-8 -10 0 -22 q8 12 0 22z" fill="#f5b323" stroke="#c98a00" stroke-width="2"/>`, air: dBalloon(-4, 40, '#e8455a') + dBalloon(214, 56, '#3d7ef0') + dBalloon(10, 8, '#13a05a') },
+};
+// Accessoires de la mascotte (repère de la mascotte)
+const MACC = {
+  bonnet: `<path d="M74 70 C74 30 150 22 156 66 Z" fill="#e8455a" stroke="#7A4B00" stroke-width="6" stroke-linejoin="round"/><rect x="68" y="60" width="94" height="16" rx="8" fill="#fff" stroke="#7A4B00" stroke-width="5"/><circle cx="118" cy="26" r="10" fill="#fff" stroke="#7A4B00" stroke-width="5"/>`,
+  bonnetB: `<path d="M74 70 C74 30 150 22 156 66 Z" fill="#3d7ef0" stroke="#7A4B00" stroke-width="6" stroke-linejoin="round"/><rect x="68" y="60" width="94" height="16" rx="8" fill="#fff" stroke="#7A4B00" stroke-width="5"/><circle cx="118" cy="26" r="10" fill="#fff" stroke="#7A4B00" stroke-width="5"/>`,
+  haut: `<rect x="72" y="58" width="88" height="10" rx="5" fill="#22203a" stroke="#7A4B00" stroke-width="4"/><rect x="90" y="16" width="52" height="46" rx="5" fill="#22203a" stroke="#7A4B00" stroke-width="4"/><rect x="90" y="46" width="52" height="8" fill="#f5b323"/>`,
+  fete: `<path d="M94 66 L120 4 L146 66 Z" fill="#8f5ce6" stroke="#7A4B00" stroke-width="5" stroke-linejoin="round"/><path d="M104 44 L136 44 M110 28 L130 28" stroke="#fff" stroke-width="5"/><circle cx="120" cy="6" r="8" fill="#f5b323" stroke="#7A4B00" stroke-width="4"/>`,
+  fleur: `<g transform="translate(-4 4)">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="136" cy="44" rx="9" ry="13" fill="#ff8fb3" stroke="#7A4B00" stroke-width="3.5" transform="rotate(${a} 136 56)"/>`).join('')}<circle cx="136" cy="56" r="8" fill="#fff3b0" stroke="#7A4B00" stroke-width="3.5"/></g>`,
+  lunettes: `<g fill="#22203a" stroke="#7A4B00" stroke-width="3"><rect x="70" y="100" width="34" height="22" rx="9"/><rect x="110" y="100" width="34" height="22" rx="9"/></g><path d="M104 106 h6" stroke="#22203a" stroke-width="5"/><path d="M76 105 h10 M116 105 h10" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`,
+  casquette: `<path d="M78 68 C80 36 146 32 150 64 Z" fill="#13a05a" stroke="#7A4B00" stroke-width="5" stroke-linejoin="round"/><path d="M146 62 C160 58 176 62 180 68 L148 70 Z" fill="#0d7a44" stroke="#7A4B00" stroke-width="5" stroke-linejoin="round"/><circle cx="114" cy="38" r="4" fill="#0d7a44"/>`,
+  feuille: `<path d="M110 58 q14 -30 40 -20 q-8 30 -40 20z" fill="#e8742a" stroke="#7A4B00" stroke-width="4" stroke-linejoin="round"/><path d="M112 56 q14 -8 30 -16" stroke="#7A4B00" stroke-width="2.5" fill="none"/>`,
+  sorciere: `<ellipse cx="116" cy="64" rx="52" ry="10" fill="#4b2a7a" stroke="#7A4B00" stroke-width="5"/><path d="M90 62 C96 34 112 18 150 0 C132 20 136 40 142 62 Z" fill="#4b2a7a" stroke="#7A4B00" stroke-width="5" stroke-linejoin="round"/><rect x="92" y="52" width="50" height="8" fill="#f5b323"/>`,
+};
+// Une seule décoration à la fois : anniversaire, puis fête, puis saison. Les parents peuvent les couper (Espace parents).
+const DECO_FORCE = (location.search.match(/[?&]deco=(\w+)/) || [])[1]; // aperçu : ?deco=hiver
+function decoOf(k, d = new Date()) {
+  if (DECO_FORCE && DECO[DECO_FORCE]) return DECO_FORCE;
+  if (!F || F.deco === false) return null;
+  const m = d.getMonth() + 1, day = d.getDate(), md = m * 100 + day;
+  if (k && validBirth(k.birth)) {
+    const b = new Date(k.birth), t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    for (const y of [d.getFullYear() - 1, d.getFullYear(), d.getFullYear() + 1]) { const bd = new Date(y, b.getMonth(), b.getDate()); if (Math.abs(bd - t0) <= 3 * 864e5) return 'anniv'; }
+  }
+  if (md >= 1231 || md <= 103) return 'nouvelan';
+  if (m === 12) return 'fetes';
+  if (md >= 1020 && md <= 1031) return 'halloween';
+  if (md >= 825 && md <= 915) return 'rentree';
+  if (md >= 916 && md <= 1130) return 'automne';
+  if (md >= 601) return 'ete';
+  if (md >= 320) return 'printemps';
+  return 'hiver';
+}
+// Décor autour d'un bocal ; lt = haut du couvercle, bt = bas du bocal dans le dessin.
+const decoSVG = (key, lt = 20, bt = 270) => { const D = DECO[key]; if (!D) return ''; return `<g class="deco" aria-hidden="true">${D.air || ''}${D.foot ? `<g transform="translate(0 ${bt - 270})">${D.foot}</g>` : ''}${D.lid ? `<g transform="translate(0 ${lt - 20})">${D.lid}</g>` : ''}</g>`; };
+const decoAcc = key => (DECO[key] && MACC[DECO[key].acc]) || '';
+const MASCOT = (expr = 'contente', cls = '', label = '', vb = 'full', id = '', pose, acc = '') => {
   const [ex, p0] = String(expr).split(':'), pose1 = pose || p0 || DEFPOSE[ex] || 'rest', v = WIDE.includes(pose1) && (vb === 'tight' || vb === 'full') ? 'wide' : vb;
-  return `<svg class="masc${cls ? ' ' + cls : ''}"${id ? ` id="${id}"` : ''} viewBox="${MVB[v] || v}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${MASC[ex] || MASC.contente}${ARM(pose1)}</svg>`;
+  return `<svg class="masc${cls ? ' ' + cls : ''}"${id ? ` id="${id}"` : ''} viewBox="${MVB[v] || v}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${MASC[ex] || MASC.contente}${acc}${ARM(pose1)}</svg>`;
 };
 if (/[?&]mascdebug/.test(location.search)) window.__MASCOT = MASCOT; // planche de contrôle
 const LOGO = MASCOT('contente', 'logo', '', 'tight');
@@ -324,7 +379,7 @@ function jarLevel(t, g) {
   return jarAnim && jarAnim.kid === cur && Date.now() < jarAnim.until ? jarAnim : null;
 }
 const capPill = (v, cls) => `<g class="jl ${cls}"><rect x="72" y="60" width="76" height="21" rx="10.5" style="fill:var(--card);stroke:var(--ink)" stroke-width="3"/><text x="110" y="75.5" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="13.5" style="fill:var(--ink)">${eur0(v)}</text></g>`;
-function jar(t, g, A = null) {
+function jar(t, g, A = null, deco = null) {
   const cap = g ? Math.max(g.budget, t.total) : capOf(Math.max(t.jpeak, t.total));
   const pos = t.own + t.bonus + Math.max(0, t.gains), k = pos > 0 ? Math.max(0, t.total) / pos : 0, H = 196;
   const h = [t.own * k / cap * H, t.bonus * k / cap * H, Math.max(0, t.gains) * k / cap * H];
@@ -334,7 +389,7 @@ function jar(t, g, A = null) {
   const yb = y + h[2]; // bas de la couche « gagné tout seul »
   const reached = !!g && t.total >= g.budget;
   const star = (x, yy, r) => `<path d="M${x} ${yy - r}l${r * 0.28} ${r * 0.72} ${r * 0.72} ${r * 0.28}-${r * 0.72} ${r * 0.28}-${r * 0.28} ${r * 0.72}-${r * 0.28}-${r * 0.72}-${r * 0.72}-${r * 0.28} ${r * 0.72}-${r * 0.28}z" fill="#fff3b0" stroke="#6e4400" stroke-width="2" stroke-linejoin="round"/>`;
-  const svg = `<svg class="jar${A ? ' jup' : ''}" viewBox="0 0 220 290" role="img" aria-label="${reached ? 'Tirelire pleine : c’est pépite !' : `Tirelire remplie à ${Math.round((266 - y) / H * 100)} %${g ? '' : ` d’un bocal de ${eur0(cap)}`}`}">
+  const svg = `<svg class="jar${A ? ' jup' : ''}${deco ? ' jdeco' : ''}" viewBox="0 0 220 290" role="img" aria-label="${reached ? 'Tirelire pleine : c’est pépite !' : `Tirelire remplie à ${Math.round((266 - y) / H * 100)} %${g ? '' : ` d’un bocal de ${eur0(cap)}`}`}">
 <defs><clipPath id="jc"><rect x="22" y="56" width="176" height="214" rx="40"/></clipPath>
 <pattern id="pc" width="26" height="18" patternUnits="userSpaceOnUse"><circle cx="13" cy="9" r="7" fill="#fff" fill-opacity=".2"/></pattern>
 <pattern id="pn" width="30" height="20" patternUnits="userSpaceOnUse"><path d="M5 12 7 7 12 5 18 6 21 10 20 14 14 16 8 15z" fill="#f5b323" stroke="#6e4400" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 9 11 7" stroke="#fff6cf" stroke-width="1.4" stroke-linecap="round"/></pattern></defs>
@@ -347,7 +402,7 @@ function jar(t, g, A = null) {
 <rect x="40" y="20" width="140" height="38" rx="13" style="fill:var(--kid);stroke:var(--ink)" stroke-width="6"/>
 <rect x="74" y="29" width="72" height="11" rx="5.5" style="fill:var(--ink)"/>
 <rect x="50" y="44" width="34" height="6" rx="3" fill="#fff" fill-opacity=".4"/>
-${reached ? star(14, 120, 13) + star(206, 170, 11) + star(196, 96, 7) + star(26, 214, 8) : ''}${A ? [[14, 110, 13], [206, 150, 11], [198, 80, 8], [24, 220, 9], [110, 8, 9]].map(([x, yy, r]) => `<g class="jspark">${star(x, yy, r)}</g>`).join('') : ''}</svg>`;
+${deco ? decoSVG(deco) : ''}${reached ? star(14, 120, 13) + star(206, 170, 11) + star(196, 96, 7) + star(26, 214, 8) : ''}${A ? [[14, 110, 13], [206, 150, 11], [198, 80, 8], [24, 220, 9], [110, 8, 9]].map(([x, yy, r]) => `<g class="jspark">${star(x, yy, r)}</g>`).join('') : ''}</svg>`;
   return { cap, svg };
 }
 
@@ -423,11 +478,11 @@ function tabbar() {
   return `<nav class="tabbar" aria-label="Navigation"><div>${tabs.map(([v, l, ic]) => `<button class="tab" data-act="go" data-v="${v}" ${view === v ? 'aria-current="page"' : ''}>${ic}${l}</button>`).join('')}</div></nav>`;
 }
 
-function growNug(prog) {
+function growNug(prog, acc = '') {
   const st = prog >= 100 ? 4 : prog >= 75 ? 3 : prog >= 50 ? 2 : prog >= 25 ? 1 : 0, sc = [0.42, 0.55, 0.7, 0.85, 1][st];
   const lbl = st === 4 ? 'Ta pépite est complète : c’est pépite !' : `Ta pépite : taille ${st + 1} sur 5`;
   const ex = ['contente', 'contente', 'ravie', 'fiere', 'cest-pepite'][st], tx = (108 * (1 - sc)).toFixed(1), ty = (162 * (1 - sc)).toFixed(1);
-  return `<svg class="gnug masc${st === 4 ? ' full' : ''}" viewBox="${MVB.full}" role="img" aria-label="${lbl}"><g transform="translate(${tx} ${ty}) scale(${sc})">${MASC[ex]}${ARM(st === 4 ? 'flag' : 'rest')}</g></svg>`;
+  return `<svg class="gnug masc${st === 4 ? ' full' : ''}" viewBox="${MVB.full}" role="img" aria-label="${lbl}"><g transform="translate(${tx} ${ty}) scale(${sc})">${MASC[ex]}${acc}${ARM(st === 4 ? 'flag' : 'rest')}</g></svg>`;
 }
 // ---------- Jeux : un espace pour apprendre en jouant, 3 parties par jour et par jeu ----------
 let party = null;
@@ -540,12 +595,17 @@ function pepCard() {
   const ic = last ? matNug(last, 'pnug') : `<svg class="pnug" viewBox="2 8 60 52" aria-hidden="true">${mystSVG()}</svg>`;
   return `<button class="todo pep" data-act="go" data-v="pepites"${last ? ` style="--m:${last.c}"` : ''}><span class="ic">${ic}</span><span>${last ? `<small>Ta dernière pépite</small><b>${last.name}</b>` : '<b>Mes pépites</b>'}<small>${last ? `${won.length} / ${ms.length} pépites débloquées` : 'Range ta première paie pour gagner ta première pépite'}</small></span><span class="end">${I.chev}</span></button>`;
 }
+// La pépite posée sur la barre : elle avance avec l'argent et grandit à chaque quart.
+function ptrack(prog, cap, acc) {
+  const q = [0.25, 0.5, 0.75, 1].map(x => cap * x), lab = v => (v >= 1000 ? Math.round(v).toLocaleString('fr-FR') : String(Math.round(v * 100) / 100).replace('.', ','));
+  return `<div class="ptrack"><div class="prog">${[25, 50, 75].map(x => `<b style="left:${x}%"></b>`).join('')}<i style="width:${prog.toFixed(1)}%"></i></div><span class="rider" style="left:${Math.min(92, Math.max(8, prog)).toFixed(1)}%">${growNug(prog, acc)}</span></div><div class="pmarks" aria-hidden="true">${q.map((v, i) => `<span style="left:${(i + 1) * 25}%">${lab(v)}${i === 3 ? ' €' : ''}</span>`).join('')}</div>`;
+}
 function homeView(k, t) {
-  const g = goalOf(cur), J = jar(t, g, jarLevel(t, g)), due = owed(cur).length, paid = due === 0, rolled = sameWeek(t.bourse && t.bourse.d);
+  const dk = decoOf(k), g = goalOf(cur), J = jar(t, g, jarLevel(t, g), dk), due = owed(cur).length, paid = due === 0, rolled = sameWeek(t.bourse && t.bourse.d);
   const prog = Math.min(100, Math.max(0, t.total / (g ? g.budget : J.cap) * 100)), up = jarAnim && jarAnim.kid === cur && Date.now() < jarAnim.msgUntil;
   const hint = g ? (t.total >= g.budget ? `Objectif « ${esc(g.name)} » atteint !` : `Encore ${f(g.budget - t.total)} pour « ${esc(g.name)} »`) : (up ? `Ton bocal a grandi : il va maintenant jusqu’à ${eur0(J.cap)}. Il paraît moins rempli, mais tu n’as rien perdu !` : `Encore ${f(J.cap - t.total)} pour le palier de ${eur0(J.cap)}`);
   return `<section class="hero"><div><p class="hi">Salut ${esc(k.name)} !</p><p class="lbl">${g && t.total >= g.budget ? 'C’est pépite ! Ta tirelire est pleine' : 'Ta tirelire'}</p><div class="amount">${f(t.total)}</div>
-<div class="progrow"><div class="prog">${g ? '<b style="left:25%"></b><b style="left:50%"></b><b style="left:75%"></b>' : ''}<i style="width:${prog.toFixed(1)}%"></i></div>${growNug(prog)}</div><p class="small">${hint}</p></div>${J.svg}</section>
+${ptrack(prog, g ? g.budget : J.cap, decoAcc(dk))}<p class="small">${hint}</p></div>${J.svg}</section>
 ${!paid && !pauseOf(cur) ? `<button class="todo" data-act="go" data-v="paie"><span class="ic">${I.coin}</span><span><b>Ta paie t’attend !</b><small>${due > 1 ? `${due} paies à ranger` : streakOf(cur) >= 2 ? `Range-la pour garder ta série de ${streakOf(cur)} semaines` : 'Range tes pièces de la semaine'}</small></span><span class="end">${I.chev}</span></button>` : bourseOpen(cur) && postOf(cur) !== 'none' && !rolled && t.rolls.length ? `<button class="todo" data-act="go" data-v="bourse"><span class="ic">${I.die}</span><span><b>Ton dé de la semaine t’attend</b><small>Va-t-il faire monter ta tirelire ?</small></span><span class="end">${I.chev}</span></button>` : ''}
 <div class="tiles"><div class="tile"><small><i style="background:var(--own)"></i>Mon argent</small><b>${f(t.own)}</b></div>
 <div class="tile"><small><i style="background:var(--gold)"></i>Bonus ${P().de}</small><b>${f(t.bonus)}</b></div>
@@ -866,7 +926,7 @@ function parentsView() {
   const group = (label, inner) => inner.trim() ? `<h3 class="pgroup">${label}</h3><div class="prows">${inner}</div>` : '';
   const learn = cards['comprendre-pepite'] ? cards['comprendre-pepite'].body.replace(/<p class="foldsub">[^<]*<\/p>/, '') : '';
   return rest + group('Au quotidien', ['argent-a-regler', 'debloquer-pour-un-projet', 'mettre-la-paie-en-pause', 'corriger-une-erreur'].map(row).join(''))
-    + group('La famille', ['profils-des-enfants', 'regles-bonus-et-bourse', 'jeux', 'verrouiller-un-appareil'].map(row).join(''))
+    + group('La famille', ['profils-des-enfants', 'regles-bonus-et-bourse', 'jeux', 'verrouiller-un-appareil'].map(row).join('') + PSW('deco', F.deco === false ? 'on' : 'off', 'Décorations de saison', 'Autour de la tirelire, selon la période', F.deco !== false))
     + group('Comprendre Pépite', learn)
     + group('Sur ce téléphone', PSW('theme', theme === 'dark' ? 'light' : 'dark', 'Thème sombre', '', theme === 'dark') + PSW('sons', sndOn() ? 'off' : 'on', 'Sons', sndOn() ? 'Activés' : 'Coupés', sndOn()) + row('notifications') + row('installer-pepite-sur-ce-telephone'))
     + group('Compte', row('compte-et-donnees') + (items.avis || '') + (items.apropos || ''))
@@ -1798,7 +1858,7 @@ function pItems(id) {
   if (E.some(e => e.t === 'pret')) return pCoins(ptot(id).total);
   return E.filter(e => e.t === 'pdon' && !e.pending).flatMap(e => Array.isArray(e.items) ? e.items : pCoins(e.amount));
 }
-function petitJar(total, color, items) {
+function petitJar(total, color, items, deco = null) {
   const L = (items || pCoins(total)).slice().sort((a, b) => b - a), bills = L.filter(v => v >= 5).slice(0, 12), coins = L.filter(v => v < 5).slice(0, 40), out = [];
   let y = 262;
   bills.forEach((v, i) => { const [c, s] = BILLC[v] || BILLC[50], x = i % 2 ? 108 : 32, yy = 238 - Math.floor(i / 2) * 15; out.push(`<g transform="rotate(${i % 2 ? 4 : -4} ${x + 40} ${yy + 16})"><rect x="${x}" y="${yy}" width="80" height="32" rx="5" fill="${c}" stroke="${s}" stroke-width="3"/><circle cx="${x + 17}" cy="${yy + 16}" r="7" fill="none" stroke="${s}" stroke-width="2.2"/><text x="${x + 54}" y="${yy + 23}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="19" fill="${s}">${v}</text></g>`); y = Math.min(y, yy - 6); });
@@ -1812,7 +1872,7 @@ function petitJar(total, color, items) {
     x += 2 * r + 1;
   }
   const lid = color || '#E0960C';
-  return `<svg class="pjar" viewBox="0 0 220 290" aria-hidden="true"><rect x="22" y="44" width="176" height="232" rx="44" fill="#fff" fill-opacity=".7"/>${out.join('')}<rect x="22" y="44" width="176" height="232" rx="44" fill="none" stroke="#7A4B00" stroke-width="5"/><rect x="44" y="16" width="132" height="32" rx="10" fill="${lid}" stroke="#7A4B00" stroke-width="5"/><rect x="92" y="26" width="36" height="8" rx="4" fill="#7A4B00" opacity=".75"/><path d="M42 84 Q38 150 48 214" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".85"/></svg>`;
+  return `<svg class="pjar${deco ? ' jdeco' : ''}" viewBox="0 0 220 290" aria-hidden="true"><rect x="22" y="44" width="176" height="232" rx="44" fill="#fff" fill-opacity=".7"/>${out.join('')}<rect x="22" y="44" width="176" height="232" rx="44" fill="none" stroke="#7A4B00" stroke-width="5"/><rect x="44" y="16" width="132" height="32" rx="10" fill="${lid}" stroke="#7A4B00" stroke-width="5"/><rect x="92" y="26" width="36" height="8" rx="4" fill="#7A4B00" opacity=".75"/><path d="M42 84 Q38 150 48 214" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".85"/>${deco ? decoSVG(deco, 16, 276) : ''}</svg>`;
 }
 const pDia = v => (v < 5 && COIN_MM[v] ? ` style="--d:${(COIN_MM[v] / 25.75).toFixed(3)}"` : '');
 const pMoney = v => `<span class="pmoney${v >= 5 ? ' bill' : ''}"${v < 5 ? ` style="--d:${(COIN_MM[v] / 25.75).toFixed(3)}"` : ''}>${v >= 5 ? billSVG(v) : coinSVG(v)}</span>`;
@@ -1991,7 +2051,7 @@ function petitView(k) {
 ${P.wait ? `<button class="pbig pgo" data-act="prange">${coinSVG(1)}<span>Range tes pièces</span></button>` : ''}</div>`;
   }
   return `<div class="petit"><div class="ptop">${pAddBtn}${voice}</div>
-<div class="phero">${MASCOT(P.wait ? 'ravie' : 'contente', 'pmasc', '', 'full', 'pm-home', P.wait ? 'coin' : 'wave')}<div class="pjarw">${petitJar(P.total, k.color, pItems(k.id))}<b class="pamt">${f(P.total)}</b></div></div>
+<div class="phero">${MASCOT(P.wait ? 'ravie' : 'contente', 'pmasc', '', 'full', 'pm-home', P.wait ? 'coin' : 'wave', decoAcc(decoOf(k)))}<div class="pjarw">${petitJar(P.total, k.color, pItems(k.id), decoOf(k))}<b class="pamt">${f(P.total)}</b></div></div>
 ${P.wait ? `<button class="pbig pgo" data-act="prange">${coinSVG(1)}<span>${evs(k.id).some(e => e.t === 'pdon' && e.pending && e.auto) ? 'Range ta paie' : 'Range tes pièces'}</span></button>` : ''}
 <div class="ptiles">${Object.keys(PGAMES).map(id => { const o = pOpen(k, id); return `<button class="ptile${o ? '' : ' shut'}" data-act="pgame" data-n="${id}" aria-label="${PGAMES[id].name}${o ? '' : ' (fermé)'}">${pIcon(id)}<span class="ptl">${[1, 2, 3].map(n => `<i class="${n <= pDone(k, id) ? 'on' : ''}"></i>`).join('')}</span>${o ? '' : `<span class="plock"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span><span class="pkey">${matNug(MEDALS.find(m => m.id === PGAMES[id].unlock))}</span>`}</button>`; }).join('')}<button class="ptile pep" data-act="pscr" data-n="pepites" aria-label="Mes pépites">${medals(k.id).filter(m => m.ok).slice(-1).map(m => matNug(m)).join('') || `<svg class="mnug" viewBox="2 8 60 52" aria-hidden="true">${mystSVG()}</svg>`}</button></div>
 ${time}</div>`;
@@ -2437,6 +2497,7 @@ document.addEventListener('click', ev => {
     }
     case 'goaldrop': if (ready) { if (!goalDropArm) goalDropArm = true; else { GOAL[cur] = null; saveK(cur); goalDropArm = false; say('Projet abandonné.', 'Tu peux en choisir un autre quand tu veux.'); } } break;
     case 'goalunlock': if (ready) { const g = goalOf(k), T = tot(k); if (g && T.total >= g.budget) { const amount = r2(g.budget), fromLivret = r2(Math.max(0, amount - Math.max(0, T.due))); EV[k] = [...evs(k), { t: 'projet', d: iso(), label: g.name, amount, fromLivret, goal: true }]; GOAL[k] = null; saveK(k); say(`« ${esc(g.name)} » débloqué : ${f(amount)} pour ${esc(kidOf(k).name)}.`, fromLivret > 0 ? `Reprenez ${f(fromLivret)} dans l’argent mis de côté.` : '', 'cest-pepite'); } } break;
+    case 'deco': if (F && ready) { F.deco = b.dataset.n === 'on'; saveF(); } break;
     case 'theme': theme = b.dataset.n; try { localStorage.setItem('pepite-theme', theme); } catch (e) {} applyTheme(); break;
     case 'pdur': form.pdur = b.dataset.n; break;
     case 'ppause': if (ready) { const n = +form.pdur, until = n ? new Date(wk(new Date()) + n * 7 * 864e5).toISOString() : null, reason = (form['preason:' + k] || '').trim().slice(0, 80); PAUSE[k] = { since: iso(), until, reason }; EV[k] = [...evs(k), { t: 'pause', d: iso(), until, reason }]; saveK(k); form['preason:' + k] = ''; say(`Paie ${de(kidOf(k).name)} en pause ${untilTxt(PAUSE[k])}.`); } break;

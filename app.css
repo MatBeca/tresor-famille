@@ -791,3 +791,14 @@ html:has(.psheet){overflow:hidden}
 .todo{border-bottom-width:5px;border-bottom-color:color-mix(in srgb,var(--kid) 78%,#000);transition:transform .06s,border-bottom-width .06s}
 .todo.pep{border-bottom-color:color-mix(in srgb,var(--gold) 78%,#000)}
 .todo:active{transform:translateY(3px);border-bottom-width:2px;margin-bottom:3px}
+
+/* Pépite posée sur la barre (curseur) */
+.ptrack{position:relative;margin-top:44px}
+.ptrack .prog{height:14px;margin:0;border:2px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.ptrack .prog b{background:var(--kidt)}
+.ptrack .rider{position:absolute;bottom:9px;transform:translateX(-50%);transition:left .5s;pointer-events:none}
+.ptrack .gnug{width:52px;height:43px;overflow:visible;display:block}
+.pmarks{position:relative;height:13px;font:800 11px/1 Nunito,sans-serif;color:var(--soft);margin-top:5px}
+.pmarks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}.pmarks span:last-child{transform:translateX(-100%)}
+/* Décorations : elles débordent du bocal */
+.jar.jdeco,.pjar.jdeco{overflow:visible}
