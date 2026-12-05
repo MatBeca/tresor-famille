@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '169'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '170'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -62,7 +62,7 @@ const PIPS = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[28, 28], [50, 50], [
 /* Mascotte Pépite : galet doré avec un visage et un reflet en étoile (charte du 28/11/2026). */
 const MVB = { full: '22 24 172 140', tight: '31 45 152 118', wide: '8 16 186 148' };
 // Contour de découpe commun : injecté ici pour ne pas dépendre d'un index.html resté en cache.
-if (!document.getElementById('pcpm')) document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><clipPath id="pcp"><path d="${BODY}"/></clipPath><clipPath id="pcpm"><path d="${MINI_D}"/></clipPath></defs></svg>`);
+if (!document.getElementById('pcpm')) document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><clipPath id="pcp"><path d="${BODY}"/></clipPath><clipPath id="pcpm"><path d="${MINI_D}"/></clipPath><clipPath id="pjc"><rect x="25" y="47" width="170" height="226" rx="41"/></clipPath></defs></svg>`);
 /* La mini pépite sert de main : position, rotation et échelle par geste (centre au repos : 52,5 ; 146). */
 const POSES = { rest: [52.5, 146, 0, 1], wave: [38, 92, 30, 1.05], point: [42, 126, -30, 1], chalk: [40, 124, -40, 1], coin: [42, 150, 0, 1], flag: [38, 100, 10, 1], heart: [50, 146, 0, 1], bite: [116, 144, -25, 1], mouth: [106, 140, 0, 1.1] };
 const PROPS = {
@@ -1885,20 +1885,25 @@ function pItems(id) {
   return E.filter(e => e.t === 'pdon' && !e.pending).flatMap(e => Array.isArray(e.items) ? e.items : pCoins(e.amount));
 }
 function petitJar(total, color, items, deco = null) {
-  const L = (items || pCoins(total)).slice().sort((a, b) => b - a), bills = L.filter(v => v >= 5).slice(0, 12), coins = L.filter(v => v < 5).slice(0, 40), out = [];
-  let y = 262;
-  bills.forEach((v, i) => { const [c, s] = BILLC[v] || BILLC[50], x = i % 2 ? 108 : 32, yy = 238 - Math.floor(i / 2) * 15; out.push(`<g transform="rotate(${i % 2 ? 4 : -4} ${x + 40} ${yy + 16})"><rect x="${x}" y="${yy}" width="80" height="32" rx="5" fill="${c}" stroke="${s}" stroke-width="3"/><circle cx="${x + 17}" cy="${yy + 16}" r="7" fill="none" stroke="${s}" stroke-width="2.2"/><text x="${x + 54}" y="${yy + 23}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="19" fill="${s}">${v}</text></g>`); y = Math.min(y, yy - 6); });
-  let x = 34, row = 0;
-  for (const v of coins) {
-    const r = 17 * coinD(v);
-    if (x + 2 * r > 190) { row++; x = 34 + (row % 2) * 12; y -= 17; if (y < 70) break; }
-    const cx = x + r, cy = y;
-    if (v >= 1) { const [o, i] = v >= 2 ? ['#d7dde7', '#f0ae1c'] : ['#f0ae1c', '#d7dde7']; out.push(`<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.6}" fill="${o}" stroke="#3f4558" stroke-width="2.6"/><ellipse cx="${cx}" cy="${cy}" rx="${r * 0.55}" ry="${r * 0.33}" fill="${i}" stroke="#3f4558" stroke-width="1.2"/>`); }
-    else { const [c, st] = v >= 0.1 ? ['#f0ae1c', '#6e4400'] : ['#d9824f', '#5a2a10']; out.push(`<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.6}" fill="${c}" stroke="${st}" stroke-width="2.6"/><ellipse cx="${cx - r * 0.2}" cy="${cy - r * 0.15}" rx="${r * 0.45}" ry="${r * 0.2}" fill="#fff" opacity=".45"/>`); }
-    x += 2 * r + 1;
+  // La monnaie rangée, vue de face comme partout ailleurs : billets à plat au fond, puis les pièces en tas, rangée par rangée.
+  // Chaque rangée tient dans la forme du bocal (coins arrondis du bas compris), et un masque garantit que rien ne dépasse.
+  const L = (items || pCoins(total)).slice().sort((a, b) => b - a), bills = L.filter(v => v >= 5).slice(0, 8), coins = L.filter(v => v < 5).slice(0, 40), out = [];
+  const X0 = 28, X1 = 192, BOT = 270, CY = 232, CR = 40, CL = 68, CRX = 152; // intérieur du bocal
+  const span = yb => { if (yb <= CY) return [X0, X1]; const dx = Math.sqrt(Math.max(0, CR * CR - (yb - CY) ** 2)); return [CL - dx, CRX + dx]; };
+  let floor = BOT;
+  bills.forEach((v, i) => { const [c, s] = BILLC[v] || BILLC[50], col = i % 2, row = Math.floor(i / 2), x = col ? 106 : 50, yy = 238 - row * 14; out.push(`<svg x="${x}" y="${yy}" width="64" height="37" viewBox="0 0 100 58" overflow="visible"><g transform="rotate(${col ? 4 : -4} 50 29)">${billSVG(v).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g></svg>`); floor = Math.min(floor, yy + 8); });
+  let i = 0;
+  while (i < coins.length && floor > 100) {
+    const d = 40 * coinD(coins[i]), yb = floor, [a, b] = span(yb - d * 0.15), row = [];
+    let w = 0;
+    while (i < coins.length) { const dd = 40 * coinD(coins[i]), step = row.length ? dd * 0.86 : dd; if (w + step > b - a) break; row.push([coins[i], dd]); w += step; i++; }
+    if (!row.length) break;
+    let x = (a + b) / 2 - w / 2, hmax = 0;
+    row.forEach(([v, dd], j) => { if (j) x += dd * 0.86 - dd; const tilt = ((i * 7 + j * 13) % 11) - 5, cy = yb - dd / 2 - ((j * 5 + i) % 3); out.push(`<svg x="${(x).toFixed(1)}" y="${(cy - dd / 2).toFixed(1)}" width="${dd.toFixed(1)}" height="${dd.toFixed(1)}" viewBox="0 0 64 64" overflow="visible"><g transform="rotate(${tilt} 32 32)">${coinSVG(v).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g></svg>`); x += dd; hmax = Math.max(hmax, dd); });
+    floor -= hmax * 0.62;
   }
   const lid = color || '#E0960C';
-  return `<svg class="pjar${deco ? ' jdeco' : ''}" viewBox="0 0 220 290" aria-hidden="true"><rect x="22" y="44" width="176" height="232" rx="44" fill="#fff" fill-opacity=".7"/>${out.join('')}<rect x="22" y="44" width="176" height="232" rx="44" fill="none" stroke="#7A4B00" stroke-width="5"/><rect x="44" y="16" width="132" height="32" rx="10" fill="${lid}" stroke="#7A4B00" stroke-width="5"/><rect x="92" y="26" width="36" height="8" rx="4" fill="#7A4B00" opacity=".75"/><path d="M42 84 Q38 150 48 214" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".85"/>${deco ? decoSVG(deco, 16, 276) : ''}</svg>`;
+  return `<svg class="pjar${deco ? ' jdeco' : ''}" viewBox="0 0 220 290" aria-hidden="true"><rect x="22" y="44" width="176" height="232" rx="44" fill="#fff" fill-opacity=".7"/><g clip-path="url(#pjc)">${out.join('')}</g><rect x="22" y="44" width="176" height="232" rx="44" fill="none" stroke="#7A4B00" stroke-width="5"/><rect x="44" y="16" width="132" height="32" rx="10" fill="${lid}" stroke="#7A4B00" stroke-width="5"/><rect x="92" y="26" width="36" height="8" rx="4" fill="#7A4B00" opacity=".75"/><path d="M42 84 Q38 150 48 214" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".85"/>${deco ? decoSVG(deco, 16, 276) : ''}</svg>`;
 }
 const pDia = v => (v < 5 && COIN_MM[v] ? ` style="--d:${(COIN_MM[v] / 25.75).toFixed(3)}"` : '');
 const pMoney = v => `<span class="pmoney${v >= 5 ? ' bill' : ''}"${v < 5 ? ` style="--d:${(COIN_MM[v] / 25.75).toFixed(3)}"` : ''}>${v >= 5 ? billSVG(v) : coinSVG(v)}</span>`;
