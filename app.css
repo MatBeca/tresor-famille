@@ -802,3 +802,25 @@ html:has(.psheet){overflow:hidden}
 .pmarks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}.pmarks span:last-child{transform:translateX(-100%)}
 /* Décorations : elles débordent du bocal */
 .jar.jdeco,.pjar.jdeco{overflow:visible}
+
+/* Jeu « Le budget de la fête » */
+.gbudget{padding:14px}
+.gbtot{display:flex;align-items:baseline;gap:8px;font-weight:800;color:var(--soft)}.gbtot b{font:700 26px Fredoka,sans-serif;color:var(--ink)}.gbtot.over b{color:#d0363f}
+.gbbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 12px}.gbbar i{display:block;height:100%;background:var(--kid);border-radius:99px;transition:width .25s}
+.gbtot.over+.gbbar i{background:#d0363f}
+.gblist{display:grid;gap:8px}
+.gbit{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer}
+.gbit.on{border-color:#13a05a;background:color-mix(in srgb,#13a05a 10%,var(--card))}
+.gbit.miss{border-color:#d0363f;background:color-mix(in srgb,#d0363f 10%,var(--card))}
+.gbic{font-size:26px;flex:none}.gbn{flex:1;display:grid;gap:1px}.gbn b{font-size:16px}.gbn small{color:var(--soft);font-size:13px}
+.gbneed{color:#a86a00!important;font-weight:800}
+.gbp{font:700 17px Fredoka,sans-serif;flex:none}
+.gbck{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-weight:900;color:#fff;flex:none}.gbit.on .gbck{background:#13a05a;border-color:#13a05a}
+
+/* Jeu petit « Le goûter » */
+.pgpurse{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;background:var(--card);border:3px solid #E0960C;border-radius:22px;padding:8px 14px;min-height:64px}
+.pgpurse .pcc{width:calc(54px * var(--d,.903))}.pgpurse .pbill{width:96px}.pgpurse b{font:700 26px Fredoka,sans-serif}
+.pgpl{color:#E0960C;display:grid}
+.pgouter{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.pgouter.n3{grid-template-columns:repeat(3,1fr)}
+.pgit{display:grid;justify-items:center;gap:6px;padding:10px 6px}.pgit>svg{width:64px;height:64px}
+.pgit .ptag{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}.pgit .ptag span{width:calc(30px * var(--d,.903));display:block}

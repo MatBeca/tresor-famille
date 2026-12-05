@@ -7,8 +7,8 @@ import { firebaseConfig, CONTACT, ADMIN } from './config.js';
 import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
-import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '167'; // à garder égal au cache du service worker (sw.js)
+import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD, budSum } from './games.js';
+const VERSION = '168'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -538,6 +538,12 @@ function jeuView(k) {
 ${A ? '' : `<div class="gpool">${ln ? `<button class="gpick${pk === 'n' ? ' on' : ''}" data-act="jxpick" data-n="n" aria-label="Œufs simples : ${ln}">${egg(0).repeat(ln)}<small>1 pt</small></button>` : ''}${lg ? `<button class="gpick${pk === 'g' ? ' on' : ''}" data-act="jxpick" data-n="g" aria-label="Œufs d’or : ${lg}">${egg(1).repeat(lg)}<small>${GOLD} pts</small></button>` : ''}${left ? '' : '<span class="soft small">Tous rangés !</span>'}</div>`}
 <div class="gbaskets">${r.dist.map((n, i) => { const g = r.gdist[i], full = n + g >= r.caps[i]; return `<button class="gbasket${h[i] ? ' stolen' : ''}" data-act="jxegg" data-n="${i}" ${A || !left || full ? 'disabled' : ''} aria-label="Panier ${i + 1}">${h[i] ? '<span class="gfox" aria-hidden="true">🦊</span>' : ''}<span class="gbic" aria-hidden="true">🧺</span>${r.caps[i] < 99 ? `<small class="gcap">${r.caps[i]} œuf${r.caps[i] > 1 ? 's' : ''} max</small>` : ''}<span class="geggs">${egg(1).repeat(g)}${egg(0).repeat(n)}${n + g ? '' : '&nbsp;'}</span>${r.gold && n + g ? `<small class="gval">${n + GOLD * g} pt${n + GOLD * g > 1 ? 's' : ''}</small>` : ''}</button>`; }).join('')}</div>
 ${A ? '' : `<div class="row gbtns"><button class="btn ghost" data-act="jxeggreset" ${left === r.eggs + r.gold ? 'disabled' : ''} aria-label="Recommencer">↺</button><button class="btn" style="flex:1" data-act="jxpay" ${left ? 'disabled' : ''}>C’est parti !</button></div>`}`;
+  } else if (r.kind === 'budget') {
+    const t = budSum(r), over = t > r.budget;
+    body = `<section class="card gq"><div class="gitem" aria-hidden="true">${r.ic}</div><p>${r.q}</p></section>
+<section class="card gbudget"><div class="gbtot${over ? ' over' : ''}"><span>Dépensé</span><b>${eu(Math.round(t * 100))}</b><span>sur ${eu(r.budget * 100)}</span></div><div class="gbbar"><i style="width:${Math.min(100, t / r.budget * 100).toFixed(1)}%"></i></div>
+<div class="gblist">${r.items.map((x, i) => { const on = r.cart.includes(i), bad = A && x.need && !on; return `<button class="gbit${on ? ' on' : ''}${bad ? ' miss' : ''}" data-act="jxbud" data-n="${i}" ${A ? 'disabled' : ''} aria-pressed="${on}"><span class="gbic" aria-hidden="true">${x.ic}</span><span class="gbn"><b>${x.n}</b>${x.need ? '<small class="gbneed">Indispensable</small>' : ''}${x.per ? `<small>${eu(Math.round(x.per * 100))} × ${r.guests} invités</small>` : ''}</span><b class="gbp">${eu(Math.round(x.price * 100))}</b><span class="gbck" aria-hidden="true">${on ? '✓' : ''}</span></button>`; }).join('')}</div></section>
+${A ? '' : `<button class="btn full" data-act="jxpay" ${r.cart.length ? '' : 'disabled'}>Valider mon budget</button>`}`;
   } else if (r.kind === 'pay' || r.kind === 'change') {
     body = `<section class="card gq"><div class="gitem" aria-hidden="true">${r.ic}</div><p>${r.q}</p>${r.kind === 'change' ? `<div class="ggiven"><small class="soft">Le client te donne</small><span class="gm bill">${billSVG(r.given / 100)}</span></div>` : ''}</section>
 <section class="card gcounter"><p class="small soft" style="margin:0 0 6px">Sur le comptoir : <b>${eu(traySum(r))}</b></p><div class="gtray">${r.tray.map((c, i) => coinH(c, 'jxtake', i, A)).join('') || '<span class="soft small">Touche les pièces pour les poser ici.</span>'}</div></section>
@@ -571,6 +577,8 @@ function gAnswer(a) {
   if (P.id === 'envie' && a && a.startsWith('envie') && a !== r.answer) P.flag = 1; // un achat coup de cœur
   if (P.id === 'guimauve' && a === 'now' && r.answer === 'later') P.flag = 1; // n'a pas attendu alors que ça valait le coup
   if (P.id === 'paniers' && r.kind === 'basket' && !(r.res && r.res.ok)) P.flag = 1; // une manche mal rangée
+  if (P.id === 'arnaque' && r.scam && a === 'ok') P.flag = 1; // tombé dans le piège
+  if (r.kind === 'budget' && ok && budSum(r) === r.budget) P.pile = 1; // budget pile poil
   const good = ['Bravo !', 'Exact !', 'Bien vu !', 'Parfait !'];
   P.ans = { ok, a, msg: ok ? good[Math.floor(Math.random() * good.length)] : 'Pas tout à fait…' };
   sfx(ok ? 'good' : 'bad');
@@ -587,8 +595,10 @@ function gNext() {
     if (P.score === ROUNDS) gx.parfait = 1;
     if (!win) gx.perdu = 1;
     if (P.score === 0) gx.boulette = 1;
-    if (win && !P.flag) { const sp = { envie: 'zerocdc', guimauve: 'patience', paniers: 'reparti' }[P.id]; if (sp) gx[sp] = 1; }
-    if (win) { const st = (k.gs || (k.gs = {}))[P.id] || (k.gs[P.id] = { p: 1, w: 0 }); st.w++; if (P.lv === 'g') st.g = 1; }
+    if (win && !P.flag) { const sp = { envie: 'zerocdc', guimauve: 'patience', paniers: 'reparti', arnaque: 'detective' }[P.id]; if (sp) gx[sp] = 1; }
+    if (P.score === ROUNDS) { const sp = { promo: 'pasdupe', credit: 'sansdette', prix: 'justeprix' }[P.id]; if (sp) gx[sp] = 1; }
+    if (P.pile) gx.pile = 1;
+    if (win) { const st = (k.gs || (k.gs = {}))[P.id] || (k.gs[P.id] = { p: 1, w: 0 }); st.w++; if (P.lv === 'g' || P.lv === 'a') st.g = 1; if (P.lv === 'a') st.a = 1; }
     saveF();
   }
   sfx(win ? 'pay' : 'flat');
@@ -865,7 +875,7 @@ function surveyCard() {
 <div class="row"><button class="btn sm" data-act="svsend" ${form.svnps === undefined || !form.svwtp ? 'disabled' : ''}>Envoyer</button><button class="btn ghost sm" data-act="svlater">Plus tard</button></div></section>`;
 }
 // Outil du créateur (Espace parents, protégé par le code) : retirer une pépite gagnée par un geste ponctuel, qu'on pourra regagner normalement.
-const GX_PEP = { projet: 'objectif', g_envieS: 'zerocdc', g_panS: 'reparti', g_guimS: 'patience', g_trois: 'trois', g_parfait: 'parfait', g_perdu: 'perdu', g_boulette: 'boulette', g_acharne: 'acharne', g_marathon: 'marathon' };
+const GX_PEP = { projet: 'objectif', g_envieS: 'zerocdc', g_panS: 'reparti', g_guimS: 'patience', g_prixS: 'justeprix', g_feteS: 'pile', g_promoS: 'pasdupe', g_arnS: 'detective', g_credS: 'sansdette', g_trois: 'trois', g_parfait: 'parfait', g_perdu: 'perdu', g_boulette: 'boulette', g_acharne: 'acharne', g_marathon: 'marathon' };
 function pepAdmin(k) {
   const won = medals(k.id).filter(m => m.ok && GX_PEP[m.id]);
   return won.length ? `<p class="small" style="margin:0 0 8px"><span class="soft">Retirer une pépite :</span> ${won.map(m => `<button class="link" data-act="pepdel" data-k="${k.id}" data-n="${m.id}">${pepArm === k.id + m.id ? `Confirmer « ${m.name} »` : `« ${m.name} »`}</button>`).join(' ')}</p>` : '';
@@ -1528,20 +1538,36 @@ const MEDALS = [
   M('saison', 'unan', 'Un an avec Pépite', 'Ranger ta paie de la semaine où tu fêtes un an avec Pépite.', c => c.sea.has('unan')),
   ...MOIS.map((mo, i) => M('mois', 'm' + i, `${mo[0].toUpperCase() + mo.slice(1)} au complet`, `Ranger toutes tes paies du mois de ${mo}.`, c => c.months.has(i))),
   M('jeux', 'g_marche1', 'Petit marchand', 'Gagner une partie du Marché.', c => c.gw.marche >= 1),
-  M('jeux', 'g_marche3', 'Roi du marché', 'Gagner une partie du Marché au niveau Grands.', c => c.gg.marche),
+  M('jeux', 'g_marche3', 'Roi du marché', 'Gagner une partie du Marché au niveau Grands ou Ados.', c => c.gg.marche),
   M('jeux', 'g_kilo1', 'Œil de lynx', 'Gagner une partie du Prix au kilo.', c => c.gw.kilo >= 1),
-  M('jeux', 'g_kilo3', 'Expert des étiquettes', 'Gagner le Prix au kilo au niveau Grands.', c => c.gg.kilo),
+  M('jeux', 'g_kilo3', 'Expert des étiquettes', 'Gagner le Prix au kilo au niveau Grands ou Ados.', c => c.gg.kilo),
   M('jeux', 'g_course1', 'Sur la ligne de départ', 'Gagner une partie de la Course des tirelires.', c => c.gw.course >= 1),
-  M('jeux', 'g_course3', 'Champion de la course', 'Gagner la Course des tirelires au niveau Grands.', c => c.gg.course),
+  M('jeux', 'g_course3', 'Champion de la course', 'Gagner la Course des tirelires au niveau Grands ou Ados.', c => c.gg.course),
   M('jeux', 'g_envie1', 'Acheteur malin', 'Gagner une partie de Envie ou besoin ?', c => c.gw.envie >= 1),
-  M('jeux', 'g_envie3', 'Pro des courses', 'Gagner Envie ou besoin ? au niveau Grands.', c => c.gg.envie),
+  M('jeux', 'g_envie3', 'Pro des courses', 'Gagner Envie ou besoin ? au niveau Grands ou Ados.', c => c.gg.envie),
   M('jeux', 'g_envieS', 'Zéro coup de cœur', 'Gagner une partie de Envie ou besoin ? sans jamais choisir une envie à la place d’un besoin.', c => c.gx.zerocdc),
   M('jeux', 'g_pan1', 'Gardien des œufs', 'Gagner une partie des Paniers.', c => c.gw.paniers >= 1),
-  M('jeux', 'g_pan3', 'Maître des paniers', 'Gagner les Paniers au niveau Grands.', c => c.gg.paniers),
+  M('jeux', 'g_pan3', 'Maître des paniers', 'Gagner les Paniers au niveau Grands ou Ados.', c => c.gg.paniers),
   M('jeux', 'g_panS', 'Bien réparti', 'Réussir les 5 manches d’une partie des Paniers.', c => c.gx.reparti),
   M('jeux', 'g_guim1', 'Patient', 'Gagner une partie du Défi de la guimauve.', c => c.gw.guimauve >= 1),
-  M('jeux', 'g_guim3', 'Maître du temps', 'Gagner le Défi de la guimauve au niveau Grands.', c => c.gg.guimauve),
+  M('jeux', 'g_guim3', 'Maître du temps', 'Gagner le Défi de la guimauve au niveau Grands ou Ados.', c => c.gg.guimauve),
   M('jeux', 'g_guimS', 'Patience d’or', 'Gagner une partie du Défi de la guimauve en attendant à chaque fois que ça valait le coup.', c => c.gx.patience),
+  M('jeux', 'g_prix1', 'Bon œil', 'Gagner une partie de Combien ça coûte ?', c => c.gw.prix >= 1),
+  M('jeux', 'g_prix3', 'Connaisseur', 'Gagner Combien ça coûte ? au niveau Grands ou Ados.', c => c.gg.prix),
+  M('jeux', 'g_prixS', 'Le juste prix', 'Trouver les 5 prix d’une partie de Combien ça coûte ?', c => c.gx.justeprix),
+  M('jeux', 'g_fete1', 'Fêtard prévoyant', 'Gagner une partie du Budget de la fête.', c => c.gw.fete >= 1),
+  M('jeux', 'g_fete3', 'Grand organisateur', 'Gagner le Budget de la fête au niveau Grands ou Ados.', c => c.gg.fete),
+  M('jeux', 'g_feteS', 'Pile poil', 'Dépenser exactement tout le budget de la fête, sans oublier l’indispensable.', c => c.gx.pile),
+  M('jeux', 'g_promo1', 'Chasseur de promos', 'Gagner une partie de Promo ou piège ?', c => c.gw.promo >= 1),
+  M('jeux', 'g_promo3', 'Roi des soldes', 'Gagner Promo ou piège ? au niveau Grands ou Ados.', c => c.gg.promo),
+  M('jeux', 'g_promoS', 'Pas dupe', 'Réussir les 5 manches d’une partie de Promo ou piège ?', c => c.gx.pasdupe),
+  M('jeux', 'g_arn1', 'Vigilant', 'Gagner une partie de Vrai ou arnaque ?', c => c.gw.arnaque >= 1),
+  M('jeux', 'g_arn3', 'Incorruptible', 'Gagner Vrai ou arnaque ? au niveau Grands ou Ados.', c => c.gg.arnaque),
+  M('jeux', 'g_arnS', 'Détective', 'Gagner une partie de Vrai ou arnaque ? sans tomber dans un seul piège.', c => c.gx.detective),
+  M('jeux', 'g_cred1', 'Bon payeur', 'Gagner une partie du Crédit.', c => c.gw.credit >= 1),
+  M('jeux', 'g_cred3', 'Banquier', 'Gagner le Crédit au niveau Grands ou Ados.', c => c.gg.credit),
+  M('jeux', 'g_credS', 'Zéro dette', 'Réussir les 5 manches d’une partie du Crédit.', c => c.gx.sansdette),
+  M('jeux', 'g_ados', 'Pro de l’argent', 'Gagner une partie au niveau Ados.', c => c.ga),
   M('jeux', 'g_trois', 'Trois d’affilée', 'Donner 3 bonnes réponses de suite dans une partie.', c => c.gx.trois),
   M('jeux', 'g_parfait', 'Sans faute', 'Finir une partie avec 5 bonnes réponses sur 5.', c => c.gx.parfait),
   M('jeux', 'g_perdu', 'Perdre, c’est apprendre', 'Perdre une partie… et comprendre ses erreurs.', c => c.gx.perdu),
@@ -1583,7 +1609,7 @@ function medals(id) {
   }
   let run = 0, best = 0; for (const e of B) { run = e.gain > 0 ? run + 1 : 0; best = Math.max(best, run); }
   const gs = (kidOf(id) || {}).gs || {};
-  Object.assign(c, { sea, months, run: best, proj: E.filter(e => e.t === 'projet').length, gw: Object.fromEntries(Object.keys(GAMES).map(g => [g, (gs[g] || {}).w || 0])), gg: Object.fromEntries(Object.keys(GAMES).map(g => [g, !!(gs[g] || {}).g])), gx: (kidOf(id) || {}).gx || {}, gplays: Object.values(gs).reduce((a, g) => a + (g.p || 0), 0), gdays: dayRun((kidOf(id) || {}).gd || []), pire: B.some(e => e.face === 1) });
+  Object.assign(c, { sea, months, run: best, proj: E.filter(e => e.t === 'projet').length, gw: Object.fromEntries(Object.keys(GAMES).map(g => [g, (gs[g] || {}).w || 0])), gg: Object.fromEntries(Object.keys(GAMES).map(g => [g, !!(gs[g] || {}).g])), ga: Object.keys(GAMES).some(g => !!(gs[g] || {}).a), gx: (kidOf(id) || {}).gx || {}, gplays: Object.values(gs).reduce((a, g) => a + (g.p || 0), 0), gdays: dayRun((kidOf(id) || {}).gd || []), pire: B.some(e => e.face === 1) });
   // Une pépite gagnée reste gagnée, même si sa condition n'est plus vraie (projet supprimé, tirelire redescendue…).
   if (k.petit) { // ses entrées d'argent : la paie (auto) et l'argent mis avec un parent
     const D = E.filter(e => e.t === 'pdon' && !e.pending); let t = 0, pk = 0;
@@ -1822,7 +1848,9 @@ const PGAMES = {
   tri: { name: 'Range la monnaie', unlock: null, rounds: lv => (lv === 3 ? 5 : 2), ask: (q, lv) => lv === 3 ? 'Range du plus petit au plus grand ! Commence par celle qui vaut le moins.' : lv === 1 ? 'Centimes, euros ou billet ? Range chaque monnaie dans sa boîte.' : 'Range chaque monnaie dans la bonne boîte !' },
   marchand: { name: 'Le marchand', unlock: null, ask: (q, lv) => lv === 3 ? `Ça coûte ${eurSpoken(q.price)}. Paie le marchand !` : 'Paie le marchand ! Donne les pièces de l’étiquette.' },
   memo: { name: 'Les paires', unlock: null, rounds: 1, ask: () => 'Retourne les cartes et trouve les paires !' },
+  gouter: { name: 'Le goûter', unlock: null, ask: (q, lv) => lv === 3 ? `Tu as un billet de 5 euros. ${cap1(GNAME[q.item])} coûte ${eurSpoken(q.price)}. Combien il te reste ?` : `Tu as ${eurSpoken(q.purse)}. Qu’est-ce que tu peux t’acheter pour ton goûter ?` },
 };
+const GNAME = { pomme: 'la pomme', banane: 'la banane', glace: 'la glace', bonbon: 'le bonbon', croissant: 'le croissant', jus: 'le jus de fruits', cookie: 'le cookie', ballon: 'le ballon' };
 // Niveaux : 1 = la première version, 2 = la version enrichie, 3 = plus difficile. Finir un niveau ouvre le suivant.
 const pDone = (k, id) => ((k.pdone || {})[id] || 0);
 const pLvMax = (k, id) => Math.min(3, pDone(k, id) + 1);
@@ -1888,7 +1916,7 @@ const pPile = n => `<span class="ppile">${Array.from({ length: n }, (_, i) => `<
 const pHome = `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9.5h12V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const pSpk = `<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 const pEye = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/></svg>`;
-const pIcon = id => id === 'tri' ? `<span class="pic">${coinSVG(1)}<b>?</b>${billSVG(5)}</span>` : id === 'marchand' ? `<span class="pic">${itemSVG('pomme')}${coinSVG(1)}</span>` : id === 'memo' ? `<span class="pic pmemoic"><i></i><i></i></span>` : id === 'compte' ? `<span class="pic">${coinSVG(1)}<b>1 2 3</b></span>` : id === 'pareil' ? `<span class="pic">${coinSVG(2)}<b>=</b>${coinSVG(2)}</span>` : `<span class="pic">${pPile(2)}<b>&lt;</b>${pPile(4)}</span>`;
+const pIcon = id => id === 'gouter' ? `<span class="pic">${itemSVG('croissant')}${coinSVG(1)}</span>` : id === 'tri' ? `<span class="pic">${coinSVG(1)}<b>?</b>${billSVG(5)}</span>` : id === 'marchand' ? `<span class="pic">${itemSVG('pomme')}${coinSVG(1)}</span>` : id === 'memo' ? `<span class="pic pmemoic"><i></i><i></i></span>` : id === 'compte' ? `<span class="pic">${coinSVG(1)}<b>1 2 3</b></span>` : id === 'pareil' ? `<span class="pic">${coinSVG(2)}<b>=</b>${coinSVG(2)}</span>` : `<span class="pic">${pPile(2)}<b>&lt;</b>${pPile(4)}</span>`;
 const ALLM = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50];
 const pShuf = a => [...a].sort(() => Math.random() - 0.5);
 const pRounds = (id, lv) => { const r = PGAMES[id].rounds; return (typeof r === 'function' ? r(lv) : r) || 5; };
@@ -1898,6 +1926,9 @@ const ITEMS = {
   banane: '<path d="M12 22c4 18 22 28 40 18 3-2 2-6-1-5-14 6-27-2-31-15-1-3-9-3-8 2z" fill="#F5D93A" stroke="#7A6400" stroke-width="3" stroke-linejoin="round"/><path d="M12 22l-3-4" stroke="#5a4a10" stroke-width="3" stroke-linecap="round"/>',
   ballon: '<circle cx="32" cy="33" r="20" fill="#2F6FEB" stroke="#1d3766" stroke-width="3"/><path d="M13 30c10 5 28 5 38 0M32 13c-6 8-6 32 0 40" stroke="#fff" stroke-width="4" fill="none"/>',
   glace: '<path d="M21 32l11 24 11-24z" fill="#E8B06A" stroke="#7A4B00" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="25" r="12" fill="#F6A6C1" stroke="#9b3b6a" stroke-width="3"/><circle cx="28" cy="21" r="2.5" fill="#fff" opacity=".7"/>',
+  croissant: '<path d="M8 40c2-14 14-24 24-24s22 10 24 24c-5 4-11 3-14-1-3 4-8 5-10 5s-7-1-10-5c-3 4-9 5-14 1z" fill="#E8A94A" stroke="#7A4B00" stroke-width="3" stroke-linejoin="round"/><path d="M22 22c2 6 2 14 0 19M32 17v24M42 22c-2 6-2 14 0 19" stroke="#B9741E" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+  jus: '<rect x="18" y="14" width="28" height="40" rx="4" fill="#FF9F2E" stroke="#7A3F00" stroke-width="3"/><path d="M18 22h28" stroke="#7A3F00" stroke-width="3"/><path d="M38 14V6h6" stroke="#2F6FEB" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="32" cy="38" r="7" fill="#FFD23F" stroke="#7A3F00" stroke-width="2.5"/>',
+  cookie: '<circle cx="32" cy="32" r="20" fill="#D9A15A" stroke="#6b4318" stroke-width="3"/><circle cx="25" cy="26" r="3.2" fill="#4a2a10"/><circle cx="38" cy="29" r="3.2" fill="#4a2a10"/><circle cx="30" cy="39" r="3.2" fill="#4a2a10"/><circle cx="40" cy="40" r="2.6" fill="#4a2a10"/>',
   bonbon: '<path d="M10 22l10 10-10 10zM54 22L44 32l10 10z" fill="#9B7BE8" stroke="#3a2a5a" stroke-width="3" stroke-linejoin="round"/><ellipse cx="32" cy="32" rx="14" ry="11" fill="#9B7BE8" stroke="#3a2a5a" stroke-width="3"/><path d="M24 28c4-3 10-3 14 0" stroke="#fff" stroke-width="2.5" fill="none" opacity=".7"/>',
 };
 const itemSVG = id => `<svg viewBox="0 0 64 64" aria-hidden="true">${ITEMS[id]}</svg>`;
@@ -1926,6 +1957,15 @@ function pQuestion(id, r, g) {
     return { item: Object.keys(ITEMS)[Math.floor(Math.random() * 5)], tag, left: [...tag], paid: [] };
   }
   // Une grille par partie : 8 cartes au niveau 1, 12 au niveau 2, 16 au niveau 3.
+  if (id === 'gouter') { // 1 : pièces de 1 € ; 2 : pièces de 1 € et 2 € ; 3 : la monnaie qui reste sur 5 €
+    const G = ['pomme', 'banane', 'glace', 'bonbon', 'croissant', 'jus', 'cookie'];
+    if (lv === 3) { const price = 1 + Math.floor(Math.random() * 4), rest = 5 - price; return { item: G[Math.floor(Math.random() * G.length)], price, rest, opts: [1, 2, 3, 4] }; }
+    const purse = lv === 1 ? 1 + Math.floor(Math.random() * 3) : 3 + Math.floor(Math.random() * 4), n = lv === 1 ? 3 : 4, items = pShuf(G).slice(0, n);
+    const ok = 1 + Math.floor(Math.random() * purse), dear = () => purse + 1 + Math.floor(Math.random() * (lv === 1 ? 2 : 3));
+    const prices = pShuf([ok, ...Array.from({ length: n - 1 }, dear)]);
+    const coins = v => lv === 1 ? Array(v).fill(1) : [...Array(Math.floor(v / 2)).fill(2), ...(v % 2 ? [1] : [])];
+    return { purse, pc: coins(purse), items: items.map((it, i) => ({ it, price: prices[i], tag: coins(prices[i]) })) };
+  }
   if (id === 'memo') { const n = { 1: 4, 2: 6, 3: 8 }[lv] || 4, vals = pShuf(ALLM).slice(0, n); return { cards: pShuf([...vals, ...vals]).map(v => ({ v, up: false, done: false })), open: [] }; }
 }
 const pOpen = (k, id) => !!k.test || !PGAMES[id].unlock || medals(k.id).some(m => m.id === PGAMES[id].unlock && m.ok);
@@ -1997,6 +2037,15 @@ function pGameView(k) {
     body = `<div class="pshop"><div class="pitem">${itemSVG(q.item)}<span class="ptag">${l3 ? `<b>${q.price}&nbsp;€</b>` : q.tag.map((v, i) => `<span class="${i < q.tag.length - q.left.length ? 'got' : ''}"${pDia(v)}>${coinSVG(v)}</span>`).join('')}</span></div>${mood}</div>
 <div class="pcounter" aria-label="Argent donné">${q.paid.map(v => (v >= 5 ? `<span class="pbill">${billSVG(v)}</span>` : `<span class="pcc"${pDia(v)}>${coinSVG(v)}</span>`)).join('')}${l3 && sum ? `<b>${f(sum)}</b>` : ''}</div>
 <div class="ptray">${purse.map((v, i) => `<button class="coin pcoin${v >= 5 ? ' bill' : ''}${g.wrong.includes(i) ? ' no' : ''}"${pDia(v)} data-act="pbuy" data-n="${i}" data-v="${v}" aria-label="${moneyName(v)}" ${g.ok ? 'disabled' : ''}>${v >= 5 ? billSVG(v) : coinSVG(v)}</button>`).join('')}</div>`;
+  } else if (g.id === 'gouter' && g.lv === 3) {
+    const q = g.q;
+    body = `<div class="pshop"><div class="pitem">${itemSVG(q.item)}<span class="ptag"><b>${q.price}&nbsp;€</b></span></div>${mood}</div>
+<div class="pgpurse"><span class="pbill">${billSVG(5)}</span><b>−&nbsp;${q.price}&nbsp;€ = ?</b></div>
+<div class="popts pchoices pgrid">${q.opts.map((v, i) => `<button class="popt${g.wrong.includes(i) ? ' no' : ''}${g.ok && v === q.rest ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="${v} euro${v > 1 ? 's' : ''}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}>${pPile(v)}</button>`).join('')}</div>`;
+  } else if (g.id === 'gouter') {
+    const q = g.q;
+    body = `<div class="phero">${mood}<div class="pgpurse"><span class="pgpl" aria-hidden="true">👛</span>${q.pc.map(v => `<span class="pcc"${pDia(v)}>${coinSVG(v)}</span>`).join('')}</div></div>${arrow}
+<div class="popts pgouter n${q.items.length}">${q.items.map((x, i) => `<button class="popt pgit${g.wrong.includes(i) ? ' no' : ''}${g.ok && x.price <= q.purse ? ' yes' : ''}" data-act="pans" data-n="${i}" aria-label="${GNAME[x.it]}" ${g.ok || g.wrong.includes(i) ? 'disabled' : ''}>${itemSVG(x.it)}<span class="ptag">${x.tag.map(v => `<span${pDia(v)}>${coinSVG(v)}</span>`).join('')}</span></button>`).join('')}</div>`;
   } else if (g.id === 'memo') {
     body = `<div class="phero">${mood}</div><div class="pmemo n${g.q.cards.length}">${g.q.cards.map((c, i) => `<button class="pcard${c.up || c.done ? ' up' : ''}${c.done ? ' done' : ''}" data-act="pflip" data-n="${i}" aria-label="Carte ${i + 1}" ${c.done || g.ok ? 'disabled' : ''}>${c.up || c.done ? pMoney(c.v) : `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6 Q22.6 17.4 34 20 Q22.6 22.6 20 34 Q17.4 22.6 6 20 Q17.4 17.4 20 6 Z" fill="#fff" opacity=".9"/></svg>`}</button>`).join('')}</div>`;
   } else {
@@ -2086,6 +2135,7 @@ function pAns(i) {
   const g = pgame; if (!g || g.ok || g.end) return;
   let right;
   if (g.id === 'pareil') right = g.q.opts[i] === g.q.t;
+  else if (g.id === 'gouter') { right = g.lv === 3 ? g.q.opts[i] === g.q.rest : g.q.items[i].price <= g.q.purse; if (!right) { pMiss(i); pSay(g.lv === 3 ? 'Compte bien : 5, moins le prix.' : 'C’est trop cher : regarde tes pièces !'); return; } }
   else if (g.id === 'tri' && g.lv === 3) {
     const q = g.q, left = q.items.map((v, j) => j).filter(j => !q.done.includes(j)), min = Math.min(...left.map(j => q.items[j]));
     if (q.items[i] !== min) { pMiss(i); pSay('Non, celle-ci vaut plus. Cherche celle qui vaut le moins !'); setTimeout(() => { if (pgame === g) { g.wrong = g.wrong.filter(x => x !== i); render(); } }, 700); return; }
@@ -2546,6 +2596,7 @@ document.addEventListener('click', ev => {
     case 'jxcoin': if (party && !party.ans && !party.done) { const r = party.rounds[party.i]; if (r.tray && r.tray.length < 16) { r.tray.push(+b.dataset.n); sfx('coin'); } } break;
     case 'jxtake': if (party && !party.ans && !party.done) { const r = party.rounds[party.i]; if (r.tray) { r.tray.splice(+b.dataset.n, 1); sfx('back'); } } break;
     case 'jxpay': gAnswer(null); break;
+    case 'jxbud': if (party && !party.ans && !party.done) { const r = party.rounds[party.i], i = +b.dataset.n; if (r.kind === 'budget' && r.items[i]) { const j = r.cart.indexOf(i); if (j >= 0) r.cart.splice(j, 1); else r.cart.push(i); sfx(j >= 0 ? 'back' : 'coin'); } } break;
     case 'jxegg': if (party && !party.ans && !party.done) { const r = party.rounds[party.i], i = +b.dataset.n; if (r.kind === 'basket' && r.dist[i] !== undefined && r.dist[i] + r.gdist[i] < r.caps[i]) {
       const ln = r.eggs - r.dist.reduce((a, v) => a + v, 0), lg = r.gold - r.gdist.reduce((a, v) => a + v, 0), pk = r.pick === 'g' && lg ? 'g' : ln ? 'n' : lg ? 'g' : '';
       if (pk === 'n') { r.dist[i]++; sfx('coin'); } else if (pk === 'g') { r.gdist[i]++; sfx('coin'); } if (pk === 'g' && lg === 1) r.pick = 'n'; } } break;

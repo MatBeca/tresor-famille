@@ -728,3 +728,38 @@ Object.assign(MATS, {
 export const matSVG = m => D[m.draw](m.c, m.line);
 // Pépite pas encore gagnée : une pépite grise avec un point d'interrogation.
 export const mystSVG = () => NUGF.map((d, i) => `<path d="${d}" fill="${['#e9e6e1', '#f3f1ed', '#e2ded8', '#d9d4cd', '#e0dcd5', '#cfc9c1', '#c7c0b7', '#d6d1ca', '#bfb8ae'][i]}" stroke="#a29a8e" stroke-width="1.1" stroke-linejoin="round"/>`).join('') + edge([[6, 40], [14, 24], [30, 15], [46, 17], [58, 30], [56, 46], [42, 55], [20, 54]], '#a29a8e') + '<text x="32" y="43" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="21" fill="#7d7468" stroke="#fff" stroke-width="3" paint-order="stroke">?</text>';
+
+// Pépites des jeux ajoutés en décembre 2026 (Combien ça coûte ?, Budget de la fête, Promo ou piège ?, Vrai ou arnaque ?, Le crédit).
+Object.assign(D, {
+  loupe(c, L) { // loupe de détective
+    return `<path d="M38 38L52 52" stroke="${L}" stroke-width="9" stroke-linecap="round"/><path d="M38 38L52 52" stroke="${tone(c, -0.2)}" stroke-width="4.5" stroke-linecap="round"/><circle cx="27" cy="27" r="16" fill="${tone(c, 0.15)}" stroke="${L}" stroke-width="3.4"/><circle cx="27" cy="27" r="10.5" fill="#eaf6ff" stroke="${L}" stroke-width="2"/><path d="M20 23Q22 18 27 18" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  },
+  cadenas(c, L) { // cadenas fermé
+    return `<path d="M21 30V22Q21 11 32 11Q43 11 43 22V30" fill="none" stroke="${L}" stroke-width="8"/><path d="M21 30V22Q21 11 32 11Q43 11 43 22V30" fill="none" stroke="${tone(c, 0.25)}" stroke-width="3.5"/><rect x="14" y="29" width="36" height="26" rx="6" fill="${c}" stroke="${L}" stroke-width="3"/><rect x="18" y="33" width="10" height="4" rx="2" fill="#fff" opacity=".5"/><circle cx="32" cy="41" r="4" fill="${L}"/><path d="M32 43V49" stroke="${L}" stroke-width="3.4" stroke-linecap="round"/>`;
+  },
+  etiquette(c, L) { // étiquette de prix
+    return `<path d="M10 32L30 12H50V32L30 52Z" fill="${c}" stroke="${L}" stroke-width="3" stroke-linejoin="round"/><circle cx="42" cy="20" r="4" fill="#fff" stroke="${L}" stroke-width="2.4"/><path d="M42 16Q46 6 56 8" stroke="${L}" stroke-width="2" fill="none"/><text x="29" y="38" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="15" fill="${L}" transform="rotate(-45 29 34)">%</text>`;
+  },
+  calculette(c, L) { // calculatrice
+    const k = (x, y) => `<rect x="${x}" y="${y}" width="8" height="7" rx="2" fill="${tone(c, 0.35)}" stroke="${L}" stroke-width="1.6"/>`;
+    return `<rect x="15" y="8" width="34" height="48" rx="6" fill="${c}" stroke="${L}" stroke-width="3"/><rect x="20" y="13" width="24" height="10" rx="2" fill="#dff3e4" stroke="${L}" stroke-width="2"/><path d="M36 18H41" stroke="${L}" stroke-width="2"/>${[0, 1, 2].map(r => [0, 1, 2].map(cc => k(20 + cc * 9, 27 + r * 9)).join('')).join('')}`;
+  },
+});
+Object.assign(MATS, {
+  g_prix1: { mat: 'de papier kraft', c: '#d9b07a', line: '#5a3a14', draw: 'etiquette' },
+  g_prix3: { mat: 'de rubis', c: '#e0435a', line: '#5a0f1c', draw: 'couronne' },
+  g_prixS: { mat: 'd’or fin', c: '#f5c542', line: '#6e4a00', draw: 'trophee' },
+  g_fete1: { mat: 'de génoise', c: '#f6d6a0', line: '#6e4a20', draw: 'gateau' },
+  g_fete3: { mat: 'de satin', c: '#c6a4f0', line: '#3e2470', draw: 'cadeau' },
+  g_feteS: { mat: 'de feu d’artifice', c: '#ff8fb3', line: '#7a1f40', draw: 'feuartifice' },
+  g_promo1: { mat: 'de carton', c: '#f0d9b0', line: '#5a4320', draw: 'etiquette' },
+  g_promo3: { mat: 'de cuir', c: '#b07040', line: '#3a2010', draw: 'bourse' },
+  g_promoS: { mat: 'd’émeraude', c: '#2fbf7a', line: '#0b4a2a', draw: 'etiquette' },
+  g_arn1: { mat: 'de laiton', c: '#d9b54a', line: '#5a4310', draw: 'loupe' },
+  g_arn3: { mat: 'd’acier', c: '#aeb8c6', line: '#2e3846', draw: 'cadenas' },
+  g_arnS: { mat: 'd’argent', c: '#dfe6ee', line: '#3d4a58', draw: 'loupe' },
+  g_cred1: { mat: 'de plastique', c: '#8ec5ff', line: '#1d3f6e', draw: 'calculette' },
+  g_cred3: { mat: 'd’or blanc', c: '#eef0f4', line: '#4a5260', draw: 'lingots' },
+  g_credS: { mat: 'd’or', c: '#f5b323', line: '#6e4400', draw: 'cadenas' },
+  g_ados: { mat: 'de diamant noir', c: '#5b5f73', line: '#14151c', draw: 'diamant' },
+});
