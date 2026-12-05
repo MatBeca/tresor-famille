@@ -729,7 +729,7 @@ export const matSVG = m => D[m.draw](m.c, m.line);
 // Pépite pas encore gagnée : une pépite grise avec un point d'interrogation.
 export const mystSVG = () => NUGF.map((d, i) => `<path d="${d}" fill="${['#e9e6e1', '#f3f1ed', '#e2ded8', '#d9d4cd', '#e0dcd5', '#cfc9c1', '#c7c0b7', '#d6d1ca', '#bfb8ae'][i]}" stroke="#a29a8e" stroke-width="1.1" stroke-linejoin="round"/>`).join('') + edge([[6, 40], [14, 24], [30, 15], [46, 17], [58, 30], [56, 46], [42, 55], [20, 54]], '#a29a8e') + '<text x="32" y="43" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="21" fill="#7d7468" stroke="#fff" stroke-width="3" paint-order="stroke">?</text>';
 
-// Pépites des jeux ajoutés en décembre 2026 (Combien ça coûte ?, Budget de la fête, Promo ou piège ?, Vrai ou arnaque ?, Le crédit).
+// Pépites des jeux ajoutés en décembre 2026 (Combien ça coûte ?, Promo ou piège ?, Vrai ou arnaque ?, Le crédit).
 Object.assign(D, {
   loupe(c, L) { // loupe de détective
     return `<path d="M38 38L52 52" stroke="${L}" stroke-width="9" stroke-linecap="round"/><path d="M38 38L52 52" stroke="${tone(c, -0.2)}" stroke-width="4.5" stroke-linecap="round"/><circle cx="27" cy="27" r="16" fill="${tone(c, 0.15)}" stroke="${L}" stroke-width="3.4"/><circle cx="27" cy="27" r="10.5" fill="#eaf6ff" stroke="${L}" stroke-width="2"/><path d="M20 23Q22 18 27 18" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`;
@@ -749,9 +749,6 @@ Object.assign(MATS, {
   g_prix1: { mat: 'de papier kraft', c: '#d9b07a', line: '#5a3a14', draw: 'etiquette' },
   g_prix3: { mat: 'de rubis', c: '#e0435a', line: '#5a0f1c', draw: 'couronne' },
   g_prixS: { mat: 'd’or fin', c: '#f5c542', line: '#6e4a00', draw: 'trophee' },
-  g_fete1: { mat: 'de génoise', c: '#f6d6a0', line: '#6e4a20', draw: 'gateau' },
-  g_fete3: { mat: 'de satin', c: '#c6a4f0', line: '#3e2470', draw: 'cadeau' },
-  g_feteS: { mat: 'de feu d’artifice', c: '#ff8fb3', line: '#7a1f40', draw: 'feuartifice' },
   g_promo1: { mat: 'de carton', c: '#f0d9b0', line: '#5a4320', draw: 'etiquette' },
   g_promo3: { mat: 'de cuir', c: '#b07040', line: '#3a2010', draw: 'bourse' },
   g_promoS: { mat: 'd’émeraude', c: '#2fbf7a', line: '#0b4a2a', draw: 'etiquette' },

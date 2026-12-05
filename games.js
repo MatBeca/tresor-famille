@@ -1,5 +1,6 @@
 // Jeux de Pépite : génération des manches (logique pure, sans affichage).
 // Montants en centimes pour éviter les erreurs d'arrondi. Quatre niveaux : p (6-7 ans), m (8-9 ans), g (10-12 ans), a (ados, 13 ans et plus).
+// Un jeu avec lvs n'apparaît qu'aux niveaux listés (Vrai ou arnaque ? et Le crédit : ados seulement).
 export const LEVELS = [['p', 'Petits', '6-7 ans'], ['m', 'Moyens', '8-9 ans'], ['g', 'Grands', '10-12 ans'], ['a', 'Ados', '13 ans et +']];
 export const levelOfAge = a => (a === '' || a == null) ? 'm' : a <= 7 ? 'p' : a <= 9 ? 'm' : a <= 12 ? 'g' : 'a';
 import { PRIX } from './prix.js';
@@ -240,38 +241,8 @@ export function resolveBasket(r) {
 
 // ---------- Vrai ou arnaque ? ----------
 // [scénario, arnaque ?, explication]
-const ARN = {
-  p: [
-    ['Un inconnu dans la rue te demande le code de la carte bancaire de tes parents.', 1, 'Un code de carte, ça ne se donne jamais, à personne. Même pas à quelqu’un de gentil.'],
-    ['Mamie te donne 10 € pour ton anniversaire.', 0, 'C’est un vrai cadeau, de quelqu’un que tu connais. Pas de piège ici !'],
-    ['Dans un jeu, un message dit : « Clique ici et gagne 1 000 pièces gratuites ! »', 1, 'Les cadeaux trop beaux qui demandent de cliquer cachent souvent un piège. Demande à un adulte.'],
-    ['Tes parents t’achètent un livre à la librairie du quartier.', 0, 'Un vrai magasin, un vrai prix, tes parents avec toi : tout va bien.'],
-    ['Quelqu’un que tu ne connais pas propose de te prêter de l’argent si tu ne dis rien à tes parents.', 1, 'Un secret avec un inconnu, c’est toujours un signal d’alerte. Parles-en tout de suite à un adulte.'],
-    ['À la boulangerie, la boulangère te rend la monnaie et te dit merci.', 0, 'Rien d’anormal : c’est comme ça qu’on achète. Tu peux quand même vérifier ta monnaie !'],
-    ['Un message dit que tu as gagné un vélo, mais il faut d’abord envoyer 5 €.', 1, 'Quand on gagne vraiment, on n’a rien à payer. Payer pour recevoir un cadeau, c’est une arnaque.'],
-    ['Ton copain te propose d’échanger deux cartes de la même valeur.', 0, 'Un échange équitable entre copains, c’est normal. Il faut juste que vous soyez d’accord tous les deux.'],
-  ],
-  m: [
-    ['Un jeu gratuit propose un « coffre mystère » à 4,99 € : tu ne sais pas ce qu’il y a dedans.', 1, 'Payer sans savoir ce qu’on achète, c’est un piège à argent. Ces coffres sont faits pour qu’on en rachète encore et encore.'],
-    ['Un message : « Ton compte de jeu va être supprimé, donne ton mot de passe pour le garder. »', 1, 'Personne de sérieux ne demande ton mot de passe. C’est une technique pour voler ton compte.'],
-    ['Sur le site officiel d’une boutique, tu vois le prix normal et un petit cadenas à côté de l’adresse.', 0, 'Site connu, prix normal, connexion sécurisée : rien de suspect. Fais quand même l’achat avec tes parents.'],
-    ['Une vidéo promet de te donner un téléphone si tu partages la vidéo à 20 amis.', 1, 'Ce genre de concours sert à se faire de la pub, ou à récupérer des informations. Personne ne recevra de téléphone.'],
-    ['Ton oncle t’envoie un SMS pour te dire qu’il passera dimanche avec ton cadeau.', 0, 'Un message d’un proche, sans lien bizarre ni demande d’argent : tout va bien.'],
-    ['Un site vend des consoles neuves à −90 %, mais seulement aujourd’hui.', 1, 'Trop beau pour être vrai, et en plus on te presse : deux signes d’arnaque en même temps.'],
-    ['Un « ami » de jeu en ligne que tu n’as jamais vu te demande une carte cadeau pour te débloquer un niveau.', 1, 'Les cartes cadeaux sont la monnaie préférée des arnaqueurs : impossible de récupérer l’argent.'],
-    ['À la caisse du supermarché, ton ticket affiche bien les articles que vous avez achetés.', 0, 'Le ticket correspond aux achats : tout est normal. C’est d’ailleurs une bonne habitude de le vérifier.'],
-  ],
-  g: [
-    ['Un mail de « ta banque » avec des fautes d’orthographe te demande de cliquer pour « vérifier ton compte ».', 1, 'Ta banque ne te demande jamais de te connecter depuis un lien reçu par mail. Les fautes sont un indice de plus.'],
-    ['Un influenceur promet de doubler ton argent en une semaine si tu lui envoies 50 €.', 1, 'Personne ne peut doubler ton argent en une semaine sans risque. Les promesses de gains rapides sont le piège numéro 1.'],
-    ['Tu achètes un jeu sur la boutique officielle de ta console, avec l’accord de tes parents.', 0, 'Boutique officielle, prix affiché, parents d’accord : c’est un achat normal.'],
-    ['Sur un site de petites annonces, un vendeur veut que tu paies par carte cadeau avant de voir l’objet.', 1, 'Paiement impossible à annuler et objet jamais vu : c’est le scénario classique de l’arnaque.'],
-    ['Un SMS : « Votre colis est bloqué, payez 1,99 € de frais ici. » Mais tu n’attends aucun colis.', 1, 'Le faux colis bloqué est une arnaque très courante. Le but : récupérer les numéros de carte.'],
-    ['Ton club de sport demande la cotisation de l’année, comme chaque rentrée.', 0, 'Une dépense prévue, demandée par un club que tu connais : pas de piège.'],
-    ['Un jeu propose de « gagner de l’argent réel » si tu invites des amis qui paient à leur tour.', 1, 'Gagner grâce à l’argent des amis que tu recrutes : c’est un système pyramidal. Ce sont les derniers arrivés qui perdent.'],
-    ['Un site propose des avis 5 étoiles, tous écrits le même jour avec les mêmes phrases.', 1, 'Des avis tous pareils et tous du même jour sont souvent faux. Méfie-toi du produit.'],
-  ],
-  a: [
+// Réservé aux ados : les arnaques des plus jeunes (coffres mystère, faux concours) sont trop évidentes.
+const ARN = [
     ['Sur un réseau social, on te propose 500 € par semaine juste pour « prêter » ton compte bancaire.', 1, 'C’est du blanchiment d’argent : tu deviens « mule ». C’est illégal, et c’est toi qui risques des poursuites.'],
     ['Un « conseiller bancaire » t’appelle pour annuler une fraude et te demande le code reçu par SMS.', 1, 'Ce code sert à valider un paiement. Ta vraie banque ne te le demandera jamais. Raccroche et rappelle le numéro officiel.'],
     ['Une nouvelle cryptomonnaie « va faire ×100 », achète vite avant tout le monde !', 1, 'Pression pour acheter vite et promesse de gains énormes : c’est le schéma des arnaques « pump and dump ».'],
@@ -280,10 +251,16 @@ const ARN = {
     ['Ton employeur d’été te verse ton salaire sur ton compte, avec une fiche de paie.', 0, 'Un salaire avec une fiche de paie, c’est exactement comme ça que ça doit se passer.'],
     ['Un site de billets de concert complet vend des places à 3 fois le prix, à payer par virement.', 1, 'Billets introuvables, prix gonflé, virement : trois signaux. Passe par la billetterie officielle ou sa plateforme de revente.'],
     ['Une appli de paiement te demande de confirmer, avec ton empreinte, un achat que tu viens de faire toi-même.', 0, 'C’est la double vérification : elle protège ton compte. Méfie-toi seulement si tu n’as rien acheté.'],
-  ],
-};
+  ['Un mail de « ta banque » avec des fautes d’orthographe te demande de cliquer pour « vérifier ton compte ».', 1, 'Ta banque ne te demande jamais de te connecter depuis un lien reçu par mail. Les fautes sont un indice de plus.'],
+  ['Un SMS : « Votre colis est bloqué, payez 1,99 € de frais ici. » Mais tu n’attends aucun colis.', 1, 'Le faux colis bloqué est une arnaque très courante. Le but : récupérer les numéros de carte.'],
+  ['Dans l’appli officielle de ta banque, une notification te rappelle que ta carte expire le mois prochain.', 0, 'Un message dans l’appli officielle, sans lien à suivre ni code à donner : c’est une simple information.'],
+  ['Ton lycée organise un voyage scolaire et le paiement se fait auprès du service d’intendance.', 0, 'Une dépense demandée par ton établissement, par son circuit habituel : rien de suspect.'],
+  
+];
+let arnDeck = []; // on pioche sans remise : pas deux fois le même scénario dans une partie
 function arnRound(lv, i = 0) {
-  const L = ARN[lv] || ARN.g, [txt, bad, why] = L[R(0, L.length - 1)];
+  if (!i || !arnDeck.length) arnDeck = shuffle(ARN);
+  const [txt, bad, why] = arnDeck.pop();
   return { kind: 'deal', ic: bad ? '🕵️' : '🕵️', q: txt, opts: [['ok', 'Pas de souci'], ['arnaque', 'C’est un piège !']], answer: bad ? 'arnaque' : 'ok', why, scam: !!bad };
 }
 
@@ -314,39 +291,9 @@ function promoRound(lv) {
   return mcq('📦', `Site A : ${eu(p)} + ${eu(f)} de livraison. Site B : ${eu(q)} livraison comprise, mais tu dois aller en point relais. Lequel est le moins cher ?`, [q < p + f ? 'b' : 'a', q < p + f ? 'Le site B' : 'Le site A'], [q < p + f ? 'Le site A' : 'Le site B', 'Pareil'], `Site A : ${eu(p + f)} au total. Site B : ${eu(q)}. Compare toujours les prix livrés.`);
 }
 
-// ---------- Le budget de la fête ----------
-const FESS = [['🎂', 'Le gâteau'], ['🧃', 'Les boissons'], ['✉️', 'Les invitations'], ['🍕', 'Les pizzas']];
-const FOPT = [['🎈', 'Des ballons'], ['🍬', 'Des bonbons'], ['🎊', 'Des guirlandes'], ['🎁', 'Des petits cadeaux'], ['🪅', 'Une piñata'], ['🎵', 'Une enceinte louée'], ['🎨', 'Du maquillage'], ['🕯️', 'Des bougies magiques'], ['📸', 'Un photomaton'], ['🍿', 'Du pop-corn']];
-function feteRound(lv) {
-  const cfg = { p: [2, 2, 1, 10], m: [2, 4, 1, 20], g: [3, 5, 0.5, 30], a: [3, 6, 0.5, 50] }[lv] || [2, 4, 1, 20];
-  const [ne, no, step, B] = cfg, guests = lv === 'g' || lv === 'a' ? R(6, 10) : 0;
-  for (let tries = 0; tries < 200; tries++) {
-    const ess = shuffle(FESS).slice(0, ne).map(([ic, n], i) => { const per = guests && i === 0 ? 0 : guests && Math.random() < 0.5 ? R(2, 5) * 0.5 * (lv === 'a' ? 1 : 0.5) : 0; return { ic, n, need: 1, per, price: per ? Math.round(per * guests * 100) / 100 : R(2, Math.max(3, B / 4 / step)) * step }; });
-    const opt = shuffle(FOPT).slice(0, no).map(([ic, n]) => ({ ic, n, need: 0, price: R(1, Math.max(2, B / 3 / step)) * step }));
-    const base = ess.reduce((a, x) => a + x.price, 0), all = base + opt.reduce((a, x) => a + x.price, 0);
-    if (base > B * 0.8 || all <= B + step) continue; // il faut de la place, mais pas pour tout
-    const items = shuffle([...ess, ...opt]);
-    return { kind: 'budget', ic: '🎉', budget: B, guests, items, cart: [], q: `Organise le goûter d’anniversaire avec ${B} €${guests ? ` pour ${guests} invités` : ''}. Prends tout ce qui est indispensable, et ce que tu veux en plus, sans dépasser !` };
-  }
-  return feteRound('m');
-}
-export const budSum = r => Math.round(r.cart.reduce((a, i) => a + r.items[i].price, 0) * 100) / 100;
-
 // ---------- Le crédit ----------
-function creditRound(lv) {
-  if (lv === 'p') {
-    if (Math.random() < 0.5) { const n = R(2, 6); return mcq('🤝', `Ta sœur te prête ${n} € pour une glace. Combien dois-tu lui rendre ?`, [n, `${n} €`], [`${n - 1} €`, 'Rien, c’est un cadeau'], `Un prêt, ça se rend : ${n} €. Sinon, ce serait un cadeau, et ce n’était pas le cas.`); }
-    const n = R(3, 6); return mcq('🤝', `Ton copain te prête ${n} € mais veut 1 € en plus pour le service. Combien lui rends-tu ?`, [n + 1, `${n + 1} €`], [`${n} €`, `${n - 1} €`], `${n} € prêtés + 1 € de « service » = ${n + 1} €. Ce euro en plus, c’est l’intérêt : emprunter coûte de l’argent.`);
-  }
-  if (lv === 'm') {
-    if (Math.random() < 0.5) { const w = R(2, 5), m = R(2, 4), d = w * m; return mcq('📅', `Tu dois ${d} € à ton frère et tu lui rends ${m} € chaque semaine. Combien de semaines pour tout rembourser ?`, [w, `${w} semaines`], [`${w + 1} semaines`, `${d + 1} semaines`], `${d} € ÷ ${m} € = ${w} semaines. Pendant ce temps, ${m} € de ta paie partent chaque semaine : emprunter, c’est dépenser son argent futur.`); }
-    const p = pick([4, 5, 6]), d = pick([10, 12, 15]); return mcq('👛', `Ta paie est de ${p} € par semaine. Tu empruntes ${d} € pour un jeu et tu rembourses 2 € par semaine. Combien te reste-t-il chaque semaine pendant le remboursement ?`, [p - 2, `${p - 2} €`], [`${p} €`, `${p - d < 0 ? 0 : p - d} €`], `${p} − 2 = ${p - 2} € par semaine, pendant ${Math.ceil(d / 2)} semaines. Le jeu, tu l’as tout de suite… mais tu le paies longtemps.`);
-  }
-  if (lv === 'g') {
-    const t = R(0, 1);
-    if (t === 0) { const c = pick([100, 200, 500]), r = pick([5, 10, 20]), i = c * r / 100; return mcq('🏦', `Tu empruntes ${c} € à ${r} % d’intérêts pour un an. Combien rends-tu au bout d’un an ?`, [c + i, `${c + i} €`], [`${c} €`, `${c + 2 * i} €`], `${r} % de ${c} €, c’est ${i} €. Tu rends ${c} + ${i} = ${c + i} €. Les intérêts, c’est le prix de l’argent emprunté.`); }
-    const a = pick([5, 8]), b = pick([12, 15, 20]); return { kind: 'deal', ic: '⚖️', q: `Tu dois emprunter 100 € pour un an. Quelle offre choisir ?`, opts: shuffle([['a', `Banque A : ${a} % par an`], ['b', `Magasin B : ${b} % par an, mais « réponse immédiate ! »`]]), answer: 'a', why: `Banque A : ${a} € d’intérêts. Magasin B : ${b} €. La rapidité est un argument de vente, pas une raison de payer plus.` };
-  }
+// Réservé aux ados : coût d’un crédit, crédit renouvelable, comparaison de prêts.
+function creditRound() {
   const t = R(0, 2);
   if (t === 0) { const P = pick([300, 600, 900]), n = 12, m = Math.round(P * 1.12 / n), tot = m * n; return mcq('📱', `Un téléphone à ${P} € comptant, ou ${n} × ${m} € avec un crédit. Quel est le coût du crédit ?`, [tot - P, `${tot - P} €`], [`${m} €`, '0 €, c’est le même téléphone'], `${n} × ${m} = ${tot} €. Le crédit coûte ${tot - P} € de plus. C’est ce que la loi appelle le « coût total du crédit », toujours indiqué dans l’offre.`); }
   if (t === 1) { const c = pick([500, 1000, 2000]), r = pick([18, 20, 22]), i = c * r / 100; return mcq('💳', `Un crédit renouvelable de ${c} € à ${r} % par an, dont tu ne rembourses rien la première année. Combien d’intérêts paies-tu ?`, [i, `${i} €`], [`${r} €`, `${c / 10} €`], `${r} % de ${c} € = ${i} € pour un an. À ces taux, une dette qui traîne grossit vite : c’est le crédit le plus cher.`); }
@@ -383,13 +330,12 @@ export const GAMES = {
   paniers: { name: 'Les Paniers', ic: '🧺', idea: 'Range tes œufs avant que le renard passe !', round: panierRound, unlock: 'bourse' },
   guimauve: { name: 'Le Défi de la guimauve', ic: '🍡', idea: 'Maintenant, ou plus tard mais plus ? Sais-tu attendre quand ça vaut le coup ?', round: guimRound, unlock: 's10' },
   prix: { name: 'Combien ça coûte ?', ic: '💰', idea: 'De la baguette à l’appartement : devine le prix des choses de la vie.', round: prixRound },
-  fete: { name: 'Le budget de la fête', ic: '🎉', idea: 'Organise un goûter d’anniversaire sans dépasser ton budget.', round: feteRound, unlock: 'recu1' },
   promo: { name: 'Promo ou piège ?', ic: '🏷️', idea: '−50 %, 3 pour 2, payez en 4 fois : la vraie bonne affaire, ou pas ?', round: promoRound, unlock: 'p10' },
-  arnaque: { name: 'Vrai ou arnaque ?', ic: '🕵️', idea: 'Coffres mystère, faux concours, faux SMS : repère les pièges.', round: arnRound, unlock: 's15' },
-  credit: { name: 'Le crédit', ic: '🤝', idea: 'Emprunter, ça coûte combien ? Apprends à le calculer avant de signer.', round: creditRound, unlock: 'p25' },
+  arnaque: { name: 'Vrai ou arnaque ?', ic: '🕵️', idea: 'Faux conseiller, comptes « mules », cryptos miracles : repère les pièges.', round: arnRound, unlock: 's15', lvs: ['a'] },
+  credit: { name: 'Le crédit', ic: '🤝', idea: 'Emprunter, ça coûte combien ? Apprends à le calculer avant de signer.', round: creditRound, unlock: 'p25', lvs: ['a'] },
 };
 export const newParty = (id, lv) => ({ id, lv, i: 0, score: 0, rounds: Array.from({ length: ROUNDS }, (_, i) => GAMES[id].round(lv, i)), ans: null, done: false });
 export const traySum = r => r.tray.reduce((a, c) => a + c, 0);
 export const target = r => r.kind === 'pay' ? r.price : r.kind === 'change' ? r.given - r.price : null;
-export const isRight = (r, a) => r.kind === 'budget' ? budSum(r) <= r.budget && r.items.every((x, i) => !x.need || r.cart.includes(i)) : r.kind === 'basket' ? resolveBasket(r).ok : (r.kind === 'pay' || r.kind === 'change') ? traySum(r) === target(r) : a === r.answer;
-export const explain = r => r.kind === 'budget' ? (() => { const miss = r.items.filter((x, i) => x.need && !r.cart.includes(i)).map(x => x.n.toLowerCase()), t = budSum(r); return miss.length ? `Il manque l’indispensable : ${miss.join(', ')}. On commence toujours par là, et on ajoute le reste s’il reste de l’argent.` : t > r.budget ? `Ça fait ${eu(Math.round(t * 100))}, soit ${eu(Math.round((t - r.budget) * 100))} de trop. Enlève un extra.` : t === r.budget ? `Pile ${eu(r.budget * 100)} : budget utilisé jusqu’au dernier centime, et l’indispensable est là !` : `Total : ${eu(Math.round(t * 100))}. L’indispensable est là et il te reste ${eu(Math.round((r.budget - t) * 100))}.`; })() : r.kind === 'basket' ? `${r.res.msg}${r.res.why ? ' ' + r.res.why : ''}` : r.kind === 'pay' ? `Il fallait ${eu(r.price)}.` : r.kind === 'change' ? `${eu(r.given)} − ${eu(r.price)} = ${eu(r.given - r.price)} à rendre.` : r.why;
+export const isRight = (r, a) => r.kind === 'basket' ? resolveBasket(r).ok : (r.kind === 'pay' || r.kind === 'change') ? traySum(r) === target(r) : a === r.answer;
+export const explain = r => r.kind === 'basket' ? `${r.res.msg}${r.res.why ? ' ' + r.res.why : ''}` : r.kind === 'pay' ? `Il fallait ${eu(r.price)}.` : r.kind === 'change' ? `${eu(r.given)} − ${eu(r.price)} = ${eu(r.given - r.price)} à rendre.` : r.why;

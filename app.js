@@ -7,8 +7,8 @@ import { firebaseConfig, CONTACT, ADMIN } from './config.js';
 import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
-import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD, budSum } from './games.js';
-const VERSION = '168'; // à garder égal au cache du service worker (sw.js)
+import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
+const VERSION = '169'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -491,13 +491,14 @@ function growNug(prog, acc = '') {
 let party = null;
 const todayK = () => ymdL(Date.now());
 const gLevel = k => k.glv || levelOfAge(validBirth(k.birth) ? ageAt(k.birth, new Date()) : '');
+const gameLv = (k, id) => !GAMES[id].lvs || GAMES[id].lvs.includes(gLevel(k)); // jeu proposé au niveau choisi
 const gameOpen = (k, id) => !!k.test || !GAMES[id].unlock || medals(k.id).some(m => m.id === GAMES[id].unlock && m.ok);
 // Parties par jour et par jeu : réglage des parents (0 = illimité), 3 par défaut. Les parents peuvent aussi redonner des parties pour la journée.
 const perDay = () => F && Number.isInteger(F.gpd) ? F.gpd : PER_DAY;
 const gLeft = (k, id) => { if (k.test || perDay() === 0) return 99; const t = k.gp && k.gp.d === todayK() ? k.gp : {}; return Math.max(0, perDay() + (t.bonus || 0) - (t[id] || 0)); };
 const unlimited = k => k.test || perDay() === 0;
 function gameCard(k) {
-  const ids = Object.keys(GAMES).filter(id => gameOpen(k, id)), left = ids.reduce((a, id) => a + gLeft(k, id), 0);
+  const ids = Object.keys(GAMES).filter(id => gameLv(k, id) && gameOpen(k, id)), left = ids.reduce((a, id) => a + gLeft(k, id), 0);
   return `<button class="todo gamecard" data-act="go" data-v="jeux"><span class="ic" aria-hidden="true">🎮</span><span><b>Jeux</b><small>${k.test ? 'Mode test : parties illimitées' : perDay() === 0 ? 'Parties illimitées' : left ? `${left} partie${left > 1 ? 's' : ''} à jouer aujourd’hui` : 'Reviens demain pour rejouer !'}</small></span><span class="end">${I.chev}</span></button>`;
 }
 function jeuxView(k) {
@@ -505,7 +506,7 @@ function jeuxView(k) {
   return `<button class="backlink" data-act="go" data-v="home">${I.chev}<span>Ma tirelire</span></button><p class="kicker">Jouer pour apprendre</p><h2 class="title">Jeux</h2>
 <p class="lead">De petits jeux pour devenir un as de l’argent. ${unlimited(k) ? 'Tes parents t’ont donné des parties illimitées.' : `${perDay()} partie${perDay() > 1 ? 's' : ''} par jour et par jeu.`}</p>
 <section class="card"><h3>Ton niveau</h3><div class="pills">${LEVELS.map(([v, l, a]) => `<button class="pill" data-act="jxlevel" data-n="${v}" aria-pressed="${lv === v}">${l} <small>${a}</small></button>`).join('')}</div></section>
-${Object.entries(GAMES).sort(([a], [b]) => gameOpen(k, b) - gameOpen(k, a)).map(([id, g]) => { // jeux ouverts d'abord
+${Object.entries(GAMES).filter(([id]) => gameLv(k, id)).sort(([a], [b]) => gameOpen(k, b) - gameOpen(k, a)).map(([id, g]) => { // jeux ouverts d'abord
     const open = gameOpen(k, id), left = gLeft(k, id), st = (k.gs || {})[id] || {}, how = (MEDALS.find(m => m.id === g.unlock) || {}).how || '';
     return `<section class="card gcard${open ? '' : ' locked'}"><div class="gic" aria-hidden="true">${open ? g.ic : '🔒'}</div><div><h3>${g.name}${open && !st.p ? ' <span class="gnew">Nouveau</span>' : ''}</h3><p class="small soft" style="margin:2px 0 8px">${g.idea}</p>${open
       ? `${st.w ? `<p class="small" style="margin:0 0 8px">${st.w} partie${st.w > 1 ? 's' : ''} gagnée${st.w > 1 ? 's' : ''}</p>` : ''}<button class="btn sm" data-act="jxstart" data-n="${id}" ${left ? '' : 'disabled'}>${unlimited(k) ? 'Jouer' : left ? `Jouer · ${left} partie${left > 1 ? 's' : ''} aujourd’hui` : 'Reviens demain !'}</button>`
@@ -538,12 +539,6 @@ function jeuView(k) {
 ${A ? '' : `<div class="gpool">${ln ? `<button class="gpick${pk === 'n' ? ' on' : ''}" data-act="jxpick" data-n="n" aria-label="Œufs simples : ${ln}">${egg(0).repeat(ln)}<small>1 pt</small></button>` : ''}${lg ? `<button class="gpick${pk === 'g' ? ' on' : ''}" data-act="jxpick" data-n="g" aria-label="Œufs d’or : ${lg}">${egg(1).repeat(lg)}<small>${GOLD} pts</small></button>` : ''}${left ? '' : '<span class="soft small">Tous rangés !</span>'}</div>`}
 <div class="gbaskets">${r.dist.map((n, i) => { const g = r.gdist[i], full = n + g >= r.caps[i]; return `<button class="gbasket${h[i] ? ' stolen' : ''}" data-act="jxegg" data-n="${i}" ${A || !left || full ? 'disabled' : ''} aria-label="Panier ${i + 1}">${h[i] ? '<span class="gfox" aria-hidden="true">🦊</span>' : ''}<span class="gbic" aria-hidden="true">🧺</span>${r.caps[i] < 99 ? `<small class="gcap">${r.caps[i]} œuf${r.caps[i] > 1 ? 's' : ''} max</small>` : ''}<span class="geggs">${egg(1).repeat(g)}${egg(0).repeat(n)}${n + g ? '' : '&nbsp;'}</span>${r.gold && n + g ? `<small class="gval">${n + GOLD * g} pt${n + GOLD * g > 1 ? 's' : ''}</small>` : ''}</button>`; }).join('')}</div>
 ${A ? '' : `<div class="row gbtns"><button class="btn ghost" data-act="jxeggreset" ${left === r.eggs + r.gold ? 'disabled' : ''} aria-label="Recommencer">↺</button><button class="btn" style="flex:1" data-act="jxpay" ${left ? 'disabled' : ''}>C’est parti !</button></div>`}`;
-  } else if (r.kind === 'budget') {
-    const t = budSum(r), over = t > r.budget;
-    body = `<section class="card gq"><div class="gitem" aria-hidden="true">${r.ic}</div><p>${r.q}</p></section>
-<section class="card gbudget"><div class="gbtot${over ? ' over' : ''}"><span>Dépensé</span><b>${eu(Math.round(t * 100))}</b><span>sur ${eu(r.budget * 100)}</span></div><div class="gbbar"><i style="width:${Math.min(100, t / r.budget * 100).toFixed(1)}%"></i></div>
-<div class="gblist">${r.items.map((x, i) => { const on = r.cart.includes(i), bad = A && x.need && !on; return `<button class="gbit${on ? ' on' : ''}${bad ? ' miss' : ''}" data-act="jxbud" data-n="${i}" ${A ? 'disabled' : ''} aria-pressed="${on}"><span class="gbic" aria-hidden="true">${x.ic}</span><span class="gbn"><b>${x.n}</b>${x.need ? '<small class="gbneed">Indispensable</small>' : ''}${x.per ? `<small>${eu(Math.round(x.per * 100))} × ${r.guests} invités</small>` : ''}</span><b class="gbp">${eu(Math.round(x.price * 100))}</b><span class="gbck" aria-hidden="true">${on ? '✓' : ''}</span></button>`; }).join('')}</div></section>
-${A ? '' : `<button class="btn full" data-act="jxpay" ${r.cart.length ? '' : 'disabled'}>Valider mon budget</button>`}`;
   } else if (r.kind === 'pay' || r.kind === 'change') {
     body = `<section class="card gq"><div class="gitem" aria-hidden="true">${r.ic}</div><p>${r.q}</p>${r.kind === 'change' ? `<div class="ggiven"><small class="soft">Le client te donne</small><span class="gm bill">${billSVG(r.given / 100)}</span></div>` : ''}</section>
 <section class="card gcounter"><p class="small soft" style="margin:0 0 6px">Sur le comptoir : <b>${eu(traySum(r))}</b></p><div class="gtray">${r.tray.map((c, i) => coinH(c, 'jxtake', i, A)).join('') || '<span class="soft small">Touche les pièces pour les poser ici.</span>'}</div></section>
@@ -558,7 +553,7 @@ ${A ? '' : `<div class="gcoins">${r.coins.map(c => coinH(c, 'jxcoin', c)).join('
 const dayRun = days => { const t = [...new Set(days)].sort().map(d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5); let b = t.length ? 1 : 0, r = b; for (let i = 1; i < t.length; i++) { r = t[i] - t[i - 1] === 1 ? r + 1 : 1; b = Math.max(b, r); } return b; };
 function gStart(id) {
   const k = kidOf(cur);
-  if (!k || !ready || !GAMES[id] || !gameOpen(k, id) || !gLeft(k, id)) return;
+  if (!k || !ready || !GAMES[id] || !gameLv(k, id) || !gameOpen(k, id) || !gLeft(k, id)) return;
   const d = todayK(); if (!k.gp || k.gp.d !== d) k.gp = { d };
   k.gp[id] = (k.gp[id] || 0) + 1;
   const gs = k.gs || (k.gs = {}), st = gs[id] || (gs[id] = { p: 0, w: 0 }); st.p++;
@@ -566,7 +561,7 @@ function gStart(id) {
   const gd = k.gd || (k.gd = []); if (!gd.includes(d)) { gd.push(d); while (gd.length > 120) gd.shift(); }
   const gx = k.gx || (k.gx = {});
   if (k.gp[id] >= 3) gx.acharne = 1;
-  const ids = Object.keys(GAMES); if (ids.every(g => (k.gp[g] || 0) >= 3)) gx.marathon = 1;
+  const ids = Object.keys(GAMES).filter(g => gameLv(k, g)); if (ids.every(g => (k.gp[g] || 0) >= 3)) gx.marathon = 1;
   party = { ...newParty(id, gLevel(k)), kid: k.id, run: 0, best: 0 };
   view = 'jeu'; saveF(); window.scrollTo(0, 0);
 }
@@ -578,7 +573,6 @@ function gAnswer(a) {
   if (P.id === 'guimauve' && a === 'now' && r.answer === 'later') P.flag = 1; // n'a pas attendu alors que ça valait le coup
   if (P.id === 'paniers' && r.kind === 'basket' && !(r.res && r.res.ok)) P.flag = 1; // une manche mal rangée
   if (P.id === 'arnaque' && r.scam && a === 'ok') P.flag = 1; // tombé dans le piège
-  if (r.kind === 'budget' && ok && budSum(r) === r.budget) P.pile = 1; // budget pile poil
   const good = ['Bravo !', 'Exact !', 'Bien vu !', 'Parfait !'];
   P.ans = { ok, a, msg: ok ? good[Math.floor(Math.random() * good.length)] : 'Pas tout à fait…' };
   sfx(ok ? 'good' : 'bad');
@@ -597,7 +591,6 @@ function gNext() {
     if (P.score === 0) gx.boulette = 1;
     if (win && !P.flag) { const sp = { envie: 'zerocdc', guimauve: 'patience', paniers: 'reparti', arnaque: 'detective' }[P.id]; if (sp) gx[sp] = 1; }
     if (P.score === ROUNDS) { const sp = { promo: 'pasdupe', credit: 'sansdette', prix: 'justeprix' }[P.id]; if (sp) gx[sp] = 1; }
-    if (P.pile) gx.pile = 1;
     if (win) { const st = (k.gs || (k.gs = {}))[P.id] || (k.gs[P.id] = { p: 1, w: 0 }); st.w++; if (P.lv === 'g' || P.lv === 'a') st.g = 1; if (P.lv === 'a') st.a = 1; }
     saveF();
   }
@@ -875,7 +868,7 @@ function surveyCard() {
 <div class="row"><button class="btn sm" data-act="svsend" ${form.svnps === undefined || !form.svwtp ? 'disabled' : ''}>Envoyer</button><button class="btn ghost sm" data-act="svlater">Plus tard</button></div></section>`;
 }
 // Outil du créateur (Espace parents, protégé par le code) : retirer une pépite gagnée par un geste ponctuel, qu'on pourra regagner normalement.
-const GX_PEP = { projet: 'objectif', g_envieS: 'zerocdc', g_panS: 'reparti', g_guimS: 'patience', g_prixS: 'justeprix', g_feteS: 'pile', g_promoS: 'pasdupe', g_arnS: 'detective', g_credS: 'sansdette', g_trois: 'trois', g_parfait: 'parfait', g_perdu: 'perdu', g_boulette: 'boulette', g_acharne: 'acharne', g_marathon: 'marathon' };
+const GX_PEP = { projet: 'objectif', g_envieS: 'zerocdc', g_panS: 'reparti', g_guimS: 'patience', g_prixS: 'justeprix', g_promoS: 'pasdupe', g_arnS: 'detective', g_credS: 'sansdette', g_trois: 'trois', g_parfait: 'parfait', g_perdu: 'perdu', g_boulette: 'boulette', g_acharne: 'acharne', g_marathon: 'marathon' };
 function pepAdmin(k) {
   const won = medals(k.id).filter(m => m.ok && GX_PEP[m.id]);
   return won.length ? `<p class="small" style="margin:0 0 8px"><span class="soft">Retirer une pépite :</span> ${won.map(m => `<button class="link" data-act="pepdel" data-k="${k.id}" data-n="${m.id}">${pepArm === k.id + m.id ? `Confirmer « ${m.name} »` : `« ${m.name} »`}</button>`).join(' ')}</p>` : '';
@@ -1555,17 +1548,14 @@ const MEDALS = [
   M('jeux', 'g_prix1', 'Bon œil', 'Gagner une partie de Combien ça coûte ?', c => c.gw.prix >= 1),
   M('jeux', 'g_prix3', 'Connaisseur', 'Gagner Combien ça coûte ? au niveau Grands ou Ados.', c => c.gg.prix),
   M('jeux', 'g_prixS', 'Le juste prix', 'Trouver les 5 prix d’une partie de Combien ça coûte ?', c => c.gx.justeprix),
-  M('jeux', 'g_fete1', 'Fêtard prévoyant', 'Gagner une partie du Budget de la fête.', c => c.gw.fete >= 1),
-  M('jeux', 'g_fete3', 'Grand organisateur', 'Gagner le Budget de la fête au niveau Grands ou Ados.', c => c.gg.fete),
-  M('jeux', 'g_feteS', 'Pile poil', 'Dépenser exactement tout le budget de la fête, sans oublier l’indispensable.', c => c.gx.pile),
   M('jeux', 'g_promo1', 'Chasseur de promos', 'Gagner une partie de Promo ou piège ?', c => c.gw.promo >= 1),
   M('jeux', 'g_promo3', 'Roi des soldes', 'Gagner Promo ou piège ? au niveau Grands ou Ados.', c => c.gg.promo),
   M('jeux', 'g_promoS', 'Pas dupe', 'Réussir les 5 manches d’une partie de Promo ou piège ?', c => c.gx.pasdupe),
-  M('jeux', 'g_arn1', 'Vigilant', 'Gagner une partie de Vrai ou arnaque ?', c => c.gw.arnaque >= 1),
-  M('jeux', 'g_arn3', 'Incorruptible', 'Gagner Vrai ou arnaque ? au niveau Grands ou Ados.', c => c.gg.arnaque),
+  M('jeux', 'g_arn1', 'Vigilant', 'Gagner une partie de Vrai ou arnaque ? (niveau Ados).', c => c.gw.arnaque >= 1),
+  M('jeux', 'g_arn3', 'Incorruptible', 'Gagner 3 parties de Vrai ou arnaque ?', c => c.gw.arnaque >= 3),
   M('jeux', 'g_arnS', 'Détective', 'Gagner une partie de Vrai ou arnaque ? sans tomber dans un seul piège.', c => c.gx.detective),
-  M('jeux', 'g_cred1', 'Bon payeur', 'Gagner une partie du Crédit.', c => c.gw.credit >= 1),
-  M('jeux', 'g_cred3', 'Banquier', 'Gagner le Crédit au niveau Grands ou Ados.', c => c.gg.credit),
+  M('jeux', 'g_cred1', 'Bon payeur', 'Gagner une partie du Crédit (niveau Ados).', c => c.gw.credit >= 1),
+  M('jeux', 'g_cred3', 'Banquier', 'Gagner 3 parties du Crédit.', c => c.gw.credit >= 3),
   M('jeux', 'g_credS', 'Zéro dette', 'Réussir les 5 manches d’une partie du Crédit.', c => c.gx.sansdette),
   M('jeux', 'g_ados', 'Pro de l’argent', 'Gagner une partie au niveau Ados.', c => c.ga),
   M('jeux', 'g_trois', 'Trois d’affilée', 'Donner 3 bonnes réponses de suite dans une partie.', c => c.gx.trois),
@@ -1573,7 +1563,7 @@ const MEDALS = [
   M('jeux', 'g_perdu', 'Perdre, c’est apprendre', 'Perdre une partie… et comprendre ses erreurs.', c => c.gx.perdu),
   M('jeux', 'g_boulette', 'Champion de la boulette', 'Finir une partie avec 0 bonne réponse. Bravo, c’est un exploit !', c => c.gx.boulette),
   M('jeux', 'g_acharne', 'Acharné', 'Jouer 3 parties d’un même jeu dans la journée.', c => c.gx.acharne),
-  M('jeux', 'g_marathon', 'Marathon des jeux', 'Jouer 3 parties de chaque jeu le même jour.', c => c.gx.marathon),
+  M('jeux', 'g_marathon', 'Marathon des jeux', 'Jouer 3 parties de chaque jeu de ton niveau le même jour.', c => c.gx.marathon),
   M('jeux', 'g_jour3', 'Joueur régulier', 'Jouer 3 jours d’affilée.', c => c.gdays >= 3),
   M('jeux', 'g_jour7', 'Une semaine de jeux', 'Jouer 7 jours d’affilée.', c => c.gdays >= 7),
   ...[[10, 'g_p10', 'Dix parties'], [25, 'g_p25', 'Vingt-cinq parties'], [50, 'g_p50', 'Cinquante parties'], [100, 'g_p100', 'Cent parties !']].map(([n, id, name]) => M('jeux', id, name, `Lancer ${n} parties de jeux en tout.`, c => c.gplays >= n)),
@@ -2596,7 +2586,6 @@ document.addEventListener('click', ev => {
     case 'jxcoin': if (party && !party.ans && !party.done) { const r = party.rounds[party.i]; if (r.tray && r.tray.length < 16) { r.tray.push(+b.dataset.n); sfx('coin'); } } break;
     case 'jxtake': if (party && !party.ans && !party.done) { const r = party.rounds[party.i]; if (r.tray) { r.tray.splice(+b.dataset.n, 1); sfx('back'); } } break;
     case 'jxpay': gAnswer(null); break;
-    case 'jxbud': if (party && !party.ans && !party.done) { const r = party.rounds[party.i], i = +b.dataset.n; if (r.kind === 'budget' && r.items[i]) { const j = r.cart.indexOf(i); if (j >= 0) r.cart.splice(j, 1); else r.cart.push(i); sfx(j >= 0 ? 'back' : 'coin'); } } break;
     case 'jxegg': if (party && !party.ans && !party.done) { const r = party.rounds[party.i], i = +b.dataset.n; if (r.kind === 'basket' && r.dist[i] !== undefined && r.dist[i] + r.gdist[i] < r.caps[i]) {
       const ln = r.eggs - r.dist.reduce((a, v) => a + v, 0), lg = r.gold - r.gdist.reduce((a, v) => a + v, 0), pk = r.pick === 'g' && lg ? 'g' : ln ? 'n' : lg ? 'g' : '';
       if (pk === 'n') { r.dist[i]++; sfx('coin'); } else if (pk === 'g') { r.gdist[i]++; sfx('coin'); } if (pk === 'g' && lg === 1) r.pick = 'n'; } } break;
