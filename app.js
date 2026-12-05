@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '165'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '166'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -597,8 +597,13 @@ function pepCard() {
 }
 // La pépite posée sur la barre : elle avance avec l'argent et grandit à chaque quart.
 function ptrack(prog, cap, acc) {
-  const q = [0.25, 0.5, 0.75, 1].map(x => cap * x), lab = v => (v >= 1000 ? Math.round(v).toLocaleString('fr-FR') : String(Math.round(v * 100) / 100).replace('.', ','));
-  return `<div class="ptrack"><div class="prog">${[25, 50, 75].map(x => `<b style="left:${x}%"></b>`).join('')}<i style="width:${prog.toFixed(1)}%"></i></div><span class="rider" style="left:${Math.min(92, Math.max(8, prog)).toFixed(1)}%">${growNug(prog, acc)}</span></div><div class="pmarks" aria-hidden="true">${q.map((v, i) => `<span style="left:${(i + 1) * 25}%">${lab(v)}${i === 3 ? ' €' : ''}</span>`).join('')}</div>`;
+  // Graduations lisibles : à l'euro près (au dixième sous 20 €), mais le bout de la barre donne toujours le prix exact.
+  // Un prix avec centimes est plus large : on n'écrit alors pas 75 %. Au-delà de 1 000 €, seules la moitié et la fin sont écrites.
+  const c2 = Math.round(cap * 100) / 100, cents = !Number.isInteger(c2);
+  const lab = v => (cap < 20 ? String(Math.round(v * 10) / 10).replace('.', ',') : Math.round(v).toLocaleString('fr-FR'));
+  const end = c2.toLocaleString('fr-FR', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: 2 }) + '\u00a0€';
+  const marks = (cap >= 1000 ? [0.5, 1] : cents ? [0.25, 0.5, 1] : [0.25, 0.5, 0.75, 1]).map(x => `<span style="left:${x * 100}%">${x === 1 ? end : lab(cap * x)}</span>`).join('');
+  return `<div class="ptrack"><div class="prog">${[25, 50, 75].map(x => `<b style="left:${x}%"></b>`).join('')}<i style="width:${prog.toFixed(1)}%"></i></div><span class="rider" style="left:${Math.min(92, Math.max(8, prog)).toFixed(1)}%">${growNug(prog, acc)}</span></div><div class="pmarks" aria-hidden="true">${marks}</div>`;
 }
 function homeView(k, t) {
   const dk = decoOf(k), g = goalOf(cur), J = jar(t, g, jarLevel(t, g), dk), due = owed(cur).length, paid = due === 0, rolled = sameWeek(t.bourse && t.bourse.d);
