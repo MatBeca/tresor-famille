@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '166'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '167'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -129,10 +129,13 @@ function decoOf(k, d = new Date()) {
 }
 // Décor autour d'un bocal ; lt = haut du couvercle, bt = bas du bocal dans le dessin.
 const decoSVG = (key, lt = 20, bt = 270) => { const D = DECO[key]; if (!D) return ''; return `<g class="deco" aria-hidden="true">${D.air || ''}${D.foot ? `<g transform="translate(0 ${bt - 270})">${D.foot}</g>` : ''}${D.lid ? `<g transform="translate(0 ${lt - 20})">${D.lid}</g>` : ''}</g>`; };
+// Un accessoire (bonnet, haut-de-forme, chapeau pointu…) dépasse du cadre de la mascotte : on agrandit le cadre vers le haut
+// (jusqu'à y = -8, de quoi loger le plus haut, le chapeau de fête) et à droite (casquette). Même marge pour tous : la mascotte ne change pas de taille d'une saison à l'autre.
+const accVB = (vb, acc) => { if (!acc) return vb; const [x, y, w, h] = vb.split(' ').map(Number), top = Math.min(y, -8), right = Math.max(x + w, 186); return `${x} ${top} ${right - x} ${h + y - top}`; };
 const decoAcc = key => (DECO[key] && MACC[DECO[key].acc]) || '';
 const MASCOT = (expr = 'contente', cls = '', label = '', vb = 'full', id = '', pose, acc = '') => {
   const [ex, p0] = String(expr).split(':'), pose1 = pose || p0 || DEFPOSE[ex] || 'rest', v = WIDE.includes(pose1) && (vb === 'tight' || vb === 'full') ? 'wide' : vb;
-  return `<svg class="masc${cls ? ' ' + cls : ''}"${id ? ` id="${id}"` : ''} viewBox="${MVB[v] || v}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${MASC[ex] || MASC.contente}${acc}${ARM(pose1)}</svg>`;
+  return `<svg class="masc${cls ? ' ' + cls : ''}"${id ? ` id="${id}"` : ''} viewBox="${accVB(MVB[v] || v, acc)}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${MASC[ex] || MASC.contente}${acc}${ARM(pose1)}</svg>`;
 };
 if (/[?&]mascdebug/.test(location.search)) window.__MASCOT = MASCOT; // planche de contrôle
 const LOGO = MASCOT('contente', 'logo', '', 'tight');
