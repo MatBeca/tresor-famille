@@ -322,6 +322,13 @@ function prixRound(lv) {
   return { kind: 'mcq', ic, q: `Combien coûte environ ${nom} ?`, opts, answer: 'v', why: `En France, compte environ ${lo === hi ? fmtP(niceP(lo)) : `entre ${fmtP(niceP(lo))} et ${fmtP(niceP(hi))}`}. Les prix varient selon les magasins et les régions, mais l’ordre de grandeur, c’est ça qui compte.` };
 }
 
+// ---------- L'atelier de dessin (jusqu'à 12 ans) ----------
+const DCOINS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2], DBILLS = [5, 10, 20, 50];
+function dessinRound(lv) {
+  if (lv === 'p') { const m = Math.random() < 0.7 ? pick(DCOINS) : pick(DBILLS); return { kind: 'draw', m, q: `Regarde bien ${m >= 5 ? 'ce billet' : 'cette pièce'} et dessine ${m >= 5 ? 'le même' : 'la même'} !` }; }
+  if (lv === 'm') { const m = Math.random() < 0.4 ? 'pepite' : pick(DBILLS); return { kind: 'draw', m, q: m === 'pepite' ? 'Dessine Pépite, la mascotte !' : 'Dessine ce billet, avec ses couleurs et son chiffre.' }; }
+  const m = pick([...DCOINS.slice(3), ...DBILLS, 'pepite']); return { kind: 'draw', m, hide: true, q: `Regarde bien pendant 6 secondes… puis dessine ${m === 'pepite' ? 'Pépite' : m >= 5 ? 'ce billet' : 'cette pièce'} de mémoire !` };
+}
 export const GAMES = {
   marche: { name: 'Le Marché', ic: '🏪', idea: 'Payer, rendre la monnaie, trouver la bonne affaire.', round: marcheRound },
   kilo: { name: 'Le Prix au kilo', ic: '⚖️', idea: 'Le gros paquet est-il vraiment moins cher ? Compare avant d’acheter.', round: kiloRound, unlock: 's2' },
@@ -329,13 +336,14 @@ export const GAMES = {
   envie: { name: 'Envie ou besoin ?', ic: '🛍️', idea: 'D’abord l’essentiel, ensuite le plaisir.', round: envieRound, unlock: 's5' },
   paniers: { name: 'Les Paniers', ic: '🧺', idea: 'Range tes œufs avant que le renard passe !', round: panierRound, unlock: 'bourse' },
   guimauve: { name: 'Le Défi de la guimauve', ic: '🍡', idea: 'Maintenant, ou plus tard mais plus ? Sais-tu attendre quand ça vaut le coup ?', round: guimRound, unlock: 's10' },
+  dessin: { name: 'L’atelier de dessin', ic: '🎨', idea: 'Dessine une pièce, un billet ou Pépite. Au niveau Grands : de mémoire !', round: dessinRound, rounds: 1, lvs: ['p', 'm', 'g'] },
   prix: { name: 'Combien ça coûte ?', ic: '💰', idea: 'De la baguette à l’appartement : devine le prix des choses de la vie.', round: prixRound },
   promo: { name: 'Promo ou piège ?', ic: '🏷️', idea: '−50 %, 3 pour 2, payez en 4 fois : la vraie bonne affaire, ou pas ?', round: promoRound, unlock: 'p10' },
   arnaque: { name: 'Vrai ou arnaque ?', ic: '🕵️', idea: 'Faux conseiller, comptes « mules », cryptos miracles : repère les pièges.', round: arnRound, unlock: 's15', lvs: ['a'] },
   credit: { name: 'Le crédit', ic: '🤝', idea: 'Emprunter, ça coûte combien ? Apprends à le calculer avant de signer.', round: creditRound, unlock: 'p25', lvs: ['a'] },
 };
-export const newParty = (id, lv) => ({ id, lv, i: 0, score: 0, rounds: Array.from({ length: ROUNDS }, (_, i) => GAMES[id].round(lv, i)), ans: null, done: false });
+export const newParty = (id, lv) => ({ id, lv, i: 0, score: 0, rounds: Array.from({ length: GAMES[id].rounds || ROUNDS }, (_, i) => GAMES[id].round(lv, i)), ans: null, done: false });
 export const traySum = r => r.tray.reduce((a, c) => a + c, 0);
 export const target = r => r.kind === 'pay' ? r.price : r.kind === 'change' ? r.given - r.price : null;
-export const isRight = (r, a) => r.kind === 'basket' ? resolveBasket(r).ok : (r.kind === 'pay' || r.kind === 'change') ? traySum(r) === target(r) : a === r.answer;
-export const explain = r => r.kind === 'basket' ? `${r.res.msg}${r.res.why ? ' ' + r.res.why : ''}` : r.kind === 'pay' ? `Il fallait ${eu(r.price)}.` : r.kind === 'change' ? `${eu(r.given)} − ${eu(r.price)} = ${eu(r.given - r.price)} à rendre.` : r.why;
+export const isRight = (r, a) => r.kind === 'draw' ? a === 'done' : r.kind === 'basket' ? resolveBasket(r).ok : (r.kind === 'pay' || r.kind === 'change') ? traySum(r) === target(r) : a === r.answer;
+export const explain = r => r.kind === 'draw' ? 'Ton dessin est terminé. Bravo, artiste !' : r.kind === 'basket' ? `${r.res.msg}${r.res.why ? ' ' + r.res.why : ''}` : r.kind === 'pay' ? `Il fallait ${eu(r.price)}.` : r.kind === 'change' ? `${eu(r.given)} − ${eu(r.price)} = ${eu(r.given - r.price)} à rendre.` : r.why;

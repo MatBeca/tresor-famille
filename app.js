@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '175'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '176'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -524,13 +524,13 @@ function jeuView(k) {
   if (!P || P.kid !== k.id) return jeuxView(k);
   const g = GAMES[P.id];
   if (P.done) {
-    const win = P.score >= WIN, stars = P.score >= 5 ? 3 : P.score === 4 ? 2 : P.score === 3 ? 1 : 0, left = gLeft(k, P.id);
+    const NR = P.rounds.length, win = P.score >= Math.min(WIN, NR), stars = NR < ROUNDS ? (win ? 3 : 0) : P.score >= 5 ? 3 : P.score === 4 ? 2 : P.score === 3 ? 1 : 0, left = gLeft(k, P.id), png = P.rounds[0] && P.rounds[0].png;
     return `<section class="card gend"><div class="gstars" aria-label="${stars} étoile${stars > 1 ? 's' : ''}">${[1, 2, 3].map(i => `<span class="${i <= stars ? 'on' : ''}" style="--d:${(i * 0.18).toFixed(2)}s">★</span>`).join('')}</div>
-<h2 class="title">${win ? 'Partie gagnée !' : 'Pas cette fois…'}</h2><p class="lead">${P.score} bonne${P.score > 1 ? 's' : ''} réponse${P.score > 1 ? 's' : ''} sur ${ROUNDS}.${win ? '' : ` Il en faut ${WIN} pour gagner${P.score === WIN - 1 ? ' : tu y es presque' : '. Chaque partie te fait progresser'} !`}</p>
+${png ? `<img class="pdend" src="${png}" alt="Ton dessin">` : ''}<h2 class="title">${png ? 'Joli dessin !' : win ? 'Partie gagnée !' : 'Pas cette fois…'}</h2><p class="lead">${png ? 'Montre-le à tes parents !' : `${P.score} bonne${P.score > 1 ? 's' : ''} réponse${P.score > 1 ? 's' : ''} sur ${NR}.`}${win ? '' : ` Il en faut ${WIN} pour gagner${P.score === WIN - 1 ? ' : tu y es presque' : '. Chaque partie te fait progresser'} !`}</p>
 <div class="row"><button class="btn" data-act="jxstart" data-n="${P.id}" ${left ? '' : 'disabled'}>${unlimited(k) ? 'Rejouer' : left ? `Rejouer (${left})` : 'Reviens demain !'}</button><button class="btn ghost" data-act="go" data-v="jeux">Les jeux</button></div></section>`;
   }
   const r = P.rounds[P.i], A = P.ans;
-  const head = `<div class="ghead"><button class="backlink" data-act="go" data-v="jeux">${I.chev}<span>Quitter</span></button><span class="gdots" aria-label="Manche ${P.i + 1} sur ${ROUNDS}">${P.rounds.map((_, i) => `<i class="${i < P.i ? 'done' : i === P.i ? 'cur' : ''}"></i>`).join('')}</span></div><h2 class="title">${g.ic} ${g.name}</h2>`;
+  const head = `<div class="ghead"><button class="backlink" data-act="go" data-v="jeux">${I.chev}<span>Quitter</span></button><span class="gdots" aria-label="Manche ${P.i + 1} sur ${P.rounds.length}">${P.rounds.map((_, i) => `<i class="${i < P.i ? 'done' : i === P.i ? 'cur' : ''}"></i>`).join('')}</span></div><h2 class="title">${g.ic} ${g.name}</h2>`;
   let body;
   if (r.kind === 'basket') {
     const ln = r.eggs - r.dist.reduce((a, v) => a + v, 0), lg = r.gold - r.gdist.reduce((a, v) => a + v, 0), left = ln + lg, h = A && r.res ? r.res.hits : {};
@@ -539,6 +539,9 @@ function jeuView(k) {
 ${A ? '' : `<div class="gpool">${ln ? `<button class="gpick${pk === 'n' ? ' on' : ''}" data-act="jxpick" data-n="n" aria-label="Œufs simples : ${ln}">${egg(0).repeat(ln)}<small>1 pt</small></button>` : ''}${lg ? `<button class="gpick${pk === 'g' ? ' on' : ''}" data-act="jxpick" data-n="g" aria-label="Œufs d’or : ${lg}">${egg(1).repeat(lg)}<small>${GOLD} pts</small></button>` : ''}${left ? '' : '<span class="soft small">Tous rangés !</span>'}</div>`}
 <div class="gbaskets">${r.dist.map((n, i) => { const g = r.gdist[i], full = n + g >= r.caps[i]; return `<button class="gbasket${h[i] ? ' stolen' : ''}" data-act="jxegg" data-n="${i}" ${A || !left || full ? 'disabled' : ''} aria-label="Panier ${i + 1}">${h[i] ? '<span class="gfox" aria-hidden="true">🦊</span>' : ''}<span class="gbic" aria-hidden="true">🧺</span>${r.caps[i] < 99 ? `<small class="gcap">${r.caps[i]} œuf${r.caps[i] > 1 ? 's' : ''} max</small>` : ''}<span class="geggs">${egg(1).repeat(g)}${egg(0).repeat(n)}${n + g ? '' : '&nbsp;'}</span>${r.gold && n + g ? `<small class="gval">${n + GOLD * g} pt${n + GOLD * g > 1 ? 's' : ''}</small>` : ''}</button>`; }).join('')}</div>
 ${A ? '' : `<div class="row gbtns"><button class="btn ghost" data-act="jxeggreset" ${left === r.eggs + r.gold ? 'disabled' : ''} aria-label="Recommencer">↺</button><button class="btn" style="flex:1" data-act="jxpay" ${left ? 'disabled' : ''}>C’est parti !</button></div>`}`;
+  } else if (r.kind === 'draw') {
+    const model = r.m === 'pepite' ? MASCOT('contente', 'pdmasc', '', 'full', 'pm-gd') : r.m >= 5 ? billSVG(r.m) : coinSVG(r.m);
+    body = `<section class="card gq"><p>${r.q}</p>${r.hidden ? '<p class="soft small" style="margin:6px 0 0">Le modèle est caché : à toi de jouer !</p>' : `<div class="pdmodel">${model}</div>`}</section>${pdSheet(r, r.m >= 5 && r.m !== 'pepite')}`;
   } else if (r.kind === 'pay' || r.kind === 'change') {
     body = `<section class="card gq"><div class="gitem" aria-hidden="true">${r.ic}</div><p>${r.q}</p>${r.kind === 'change' ? `<div class="ggiven"><small class="soft">Le client te donne</small><span class="gm bill">${billSVG(r.given / 100)}</span></div>` : ''}</section>
 <section class="card gcounter"><p class="small soft" style="margin:0 0 6px">Sur le comptoir : <b>${eu(traySum(r))}</b></p><div class="gtray">${r.tray.map((c, i) => coinH(c, 'jxtake', i, A)).join('') || '<span class="soft small">Touche les pièces pour les poser ici.</span>'}</div></section>
@@ -546,7 +549,7 @@ ${A ? '' : `<div class="gcoins">${r.coins.map(c => coinH(c, 'jxcoin', c)).join('
   } else {
     body = `<section class="card gq">${r.ic ? `<div class="gitem" aria-hidden="true">${r.ic}</div>` : ''}<p>${r.q}</p></section><div class="gopts">${r.opts.map(([v, l]) => `<button class="gopt${A ? (v === r.answer ? ' good' : v === A.a ? ' bad' : '') : ''}" data-act="jxans" data-n="${v}" ${A ? 'disabled' : ''}>${l}</button>`).join('')}</div>`;
   }
-  const fb = A ? `<section class="card gfb ${A.ok ? 'ok' : 'ko'}"><b>${A.msg}</b><p>${explain(r)}</p>${r.kind === 'race' ? raceBars(r) : ''}<button class="btn full" data-act="jxnext">${P.i + 1 < ROUNDS ? 'Manche suivante' : 'Voir le résultat'}</button></section>` : '';
+  const fb = A ? `<section class="card gfb ${A.ok ? 'ok' : 'ko'}"><b>${A.msg}</b><p>${explain(r)}</p>${r.kind === 'race' ? raceBars(r) : ''}<button class="btn full" data-act="jxnext">${P.i + 1 < P.rounds.length ? 'Manche suivante' : 'Voir le résultat'}</button></section>` : '';
   return head + body + fb;
 }
 // Plus longue suite de jours consécutifs parmi les jours joués (AAAA-MM-JJ).
@@ -564,6 +567,7 @@ function gStart(id) {
   const ids = Object.keys(GAMES).filter(g => gameLv(k, g)); if (ids.every(g => (k.gp[g] || 0) >= 3)) gx.marathon = 1;
   party = { ...newParty(id, gLevel(k)), kid: k.id, run: 0, best: 0 };
   view = 'jeu'; saveF(); window.scrollTo(0, 0);
+  const r0 = party.rounds[0], p0 = party; if (r0 && r0.kind === 'draw') { r0.strokes = []; r0.col = '#f0ae1c'; r0.w = 14; if (r0.hide) setTimeout(() => { if (party === p0 && !p0.done) { r0.hidden = true; render(); } }, 6000); }
 }
 function gAnswer(a) {
   const P = party; if (!P || P.done || P.ans) return;
@@ -580,13 +584,13 @@ function gAnswer(a) {
 function gNext() {
   const P = party; if (!P || !P.ans) return;
   P.i++; P.ans = null; window.scrollTo(0, 0);
-  if (P.i < ROUNDS) return;
+  if (P.i < P.rounds.length) return;
   P.done = true;
-  const k = kidOf(P.kid), win = P.score >= WIN;
+  const NR = P.rounds.length, k = kidOf(P.kid), win = P.score >= Math.min(WIN, NR);
   if (k) {
     const gx = k.gx || (k.gx = {});
     if (P.best >= 3) gx.trois = 1;
-    if (P.score === ROUNDS) gx.parfait = 1;
+    if (NR === ROUNDS && P.score === ROUNDS) gx.parfait = 1;
     if (!win) gx.perdu = 1;
     if (P.score === 0) gx.boulette = 1;
     if (win && !P.flag) { const sp = { envie: 'zerocdc', guimauve: 'patience', paniers: 'reparti', arnaque: 'detective' }[P.id]; if (sp) gx[sp] = 1; }
@@ -1903,17 +1907,27 @@ const pEye = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"
 const pIcon = id => id === 'dessin' ? `<span class="pic">${PENCIL}${coinSVG(2)}</span>` : id === 'gouter' ? `<span class="pic">${itemSVG('croissant')}${coinSVG(1)}</span>` : id === 'tri' ? `<span class="pic">${coinSVG(1)}<b>?</b>${billSVG(5)}</span>` : id === 'marchand' ? `<span class="pic">${itemSVG('pomme')}${coinSVG(1)}</span>` : id === 'memo' ? `<span class="pic pmemoic"><i></i><i></i></span>` : id === 'compte' ? `<span class="pic">${coinSVG(1)}<b>1 2 3</b></span>` : id === 'pareil' ? `<span class="pic">${coinSVG(2)}<b>=</b>${coinSVG(2)}</span>` : `<span class="pic">${pPile(2)}<b>&lt;</b>${pPile(4)}</span>`;
 const ALLM = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50];
 // Jeu « Je dessine » : couleurs de la monnaie et de Pépite, puis quelques couleurs vives.
-const PDCOL = ['#f0ae1c', '#c9d1dc', '#d9824f', '#7A4B00', '#2b3040', '#ffffff', '#e8d5b5', '#e0434f', '#f58a1f', '#ffd23f', '#13a05a', '#2f6feb', '#8e5ce6', '#e0438f', '#fff59a', '#ffc9a3', '#ffb8d6', '#a8dcff', '#bdf0a0', '#a6f0e6', '#d8c4fa']; // monnaie et neutres, vives, claires
+const PDCOL = [ // exactement les couleurs des pièces et des billets de l'appli, puis Pépite, puis vives et claires
+  '#f0ae1c', '#ffd760', '#c78300', '#d7dde7', '#a7afbe', '#d9824f', '#a8592b', // pièces : or, argent, cuivre
+  '#aebba6', '#dfe7d9', '#ef8f86', '#fbd0cb', '#86aef0', '#d0e0fa', '#f3a65a', // billets de 5, 10, 20 et 50 €
+  '#6e4400', '#1d3766', '#2b3040', '#ffffff', '#f5b323', '#7A4B00', '#fde0bf', // contours, chiffres, Pépite
+  '#e0434f', '#f58a1f', '#ffd23f', '#13a05a', '#2f6feb', '#8e5ce6', '#e0438f', // vives
+  '#fff59a', '#ffc9a3', '#ffb8d6', '#a8dcff', '#bdf0a0', '#a6f0e6', '#d8c4fa']; // claires
 const PENCIL = '<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(40 32 32)"><rect x="24" y="6" width="16" height="40" rx="2" fill="#f5b323" stroke="#6e4400" stroke-width="3"/><rect x="24" y="6" width="16" height="8" fill="#e0438f" stroke="#6e4400" stroke-width="3"/><path d="M24 46 32 60 40 46Z" fill="#ffd9a8" stroke="#6e4400" stroke-width="3" stroke-linejoin="round"/><path d="M29.5 55 32 60 34.5 55Z" fill="#2b3040"/></g></svg>';
+// Feuille de dessin, partagée par le jeu des petits et l'atelier des grands.
+const pdS = () => { if (view === 'jeu' && party && !party.done) { const r = party.rounds[party.i]; if (r && r.kind === 'draw') return Object.assign(r, { ok: !!party.ans }); } return pgame && pgame.id === 'dessin' ? pgame : null; };
+const pdSheet = (g, wide) => `<div class="pdraw${wide ? ' wide' : ''}">${g.ghost ? `<div class="pdghost" aria-hidden="true">${g.ghost}</div>` : ''}<canvas id="pdc" width="600" height="${wide ? 420 : 600}" aria-label="Ta feuille de dessin"></canvas></div>
+<div class="pdpal">${PDCOL.map(c => `<button class="pdc${g.col === c ? ' on' : ''}" style="--c:${c}" data-act="pdcol" data-c="${c}" aria-label="Couleur"></button>`).join('')}</div>
+<div class="pdtools"><button class="pround${g.w < 20 ? ' on' : ''}" data-act="pdw" data-n="8" aria-label="Trait fin"><i class="pdt" style="--w:6px"></i></button><button class="pround${g.w >= 20 ? ' on' : ''}" data-act="pdw" data-n="30" aria-label="Gros trait"><i class="pdt" style="--w:18px"></i></button><button class="pround" data-act="pdundo" aria-label="Annuler le dernier trait">↶</button><button class="pround" data-act="pdclear" aria-label="Tout effacer">🗑️</button><button class="pround pdok" data-act="pddone" aria-label="J'ai fini" ${g.strokes.length ? '' : 'disabled'}>✓</button></div>`;
 // Les traits sont gardés en mémoire : la feuille est redessinée après chaque rafraîchissement de l'écran.
 function pdPaint() {
-  const cv = document.getElementById('pdc'), g = pgame; if (!cv || !g || g.id !== 'dessin') return;
+  const cv = document.getElementById('pdc'), g = pdS(); if (!cv || !g) return;
   const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.lineCap = 'round'; x.lineJoin = 'round';
   for (const s of g.strokes) { x.strokeStyle = s.c; x.fillStyle = s.c; x.lineWidth = s.w; x.beginPath(); s.p.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); if (s.p.length === 1) { x.arc(s.p[0][0], s.p[0][1], s.w / 2, 0, 7); x.fill(); } else x.stroke(); }
 }
 let pdCur = null;
 const pdPt = (cv, ev) => { const r = cv.getBoundingClientRect(); return [Math.round((ev.clientX - r.left) * cv.width / r.width), Math.round((ev.clientY - r.top) * cv.height / r.height)]; };
-document.addEventListener('pointerdown', ev => { const cv = ev.target.closest('#pdc'), g = pgame; if (!cv || !g || g.id !== 'dessin' || g.ok) return; ev.preventDefault(); try { cv.setPointerCapture(ev.pointerId); } catch (e) {} pdCur = { c: g.col, w: g.w, p: [pdPt(cv, ev)] }; g.strokes.push(pdCur); pdPaint(); });
+document.addEventListener('pointerdown', ev => { const cv = ev.target.closest('#pdc'), g = pdS(); if (!cv || !g || g.ok) return; ev.preventDefault(); try { cv.setPointerCapture(ev.pointerId); } catch (e) {} pdCur = { c: g.col, w: g.w, p: [pdPt(cv, ev)] }; g.strokes.push(pdCur); pdPaint(); });
 document.addEventListener('pointermove', ev => { if (!pdCur) return; const cv = document.getElementById('pdc'); if (!cv) { pdCur = null; return; } ev.preventDefault(); const pt = pdPt(cv, ev), l = pdCur.p[pdCur.p.length - 1]; if (Math.hypot(pt[0] - l[0], pt[1] - l[1]) < 2) return; pdCur.p.push(pt); const x = cv.getContext('2d'); x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = pdCur.c; x.lineWidth = pdCur.w; x.beginPath(); x.moveTo(l[0], l[1]); x.lineTo(pt[0], pt[1]); x.stroke(); }, { passive: false });
 const pdEnd = () => { if (!pdCur) return; pdCur = null; const b = document.querySelector('[data-act=pddone]'); if (b) b.disabled = false; };
 document.addEventListener('pointerup', pdEnd); document.addEventListener('pointercancel', pdEnd);
@@ -2040,9 +2054,7 @@ function pGameView(k) {
   } else if (g.id === 'dessin') {
     const q = g.q, model = q.m === 'pepite' ? MASCOT('contente', 'pdmasc', '', 'full', 'pm-dm') : q.m >= 5 ? billSVG(q.m) : coinSVG(q.m);
     body = `${g.lv === 1 ? '' : `<div class="pdmodel" aria-label="Le modèle">${model}</div>`}
-<div class="pdraw${q.m >= 5 ? ' wide' : ''}">${g.lv === 1 ? `<div class="pdghost" aria-hidden="true">${model}</div>` : ''}<canvas id="pdc" width="600" height="${q.m >= 5 && q.m !== 'pepite' ? 420 : 600}" aria-label="Ta feuille de dessin"></canvas></div>
-<div class="pdpal">${PDCOL.map(c => `<button class="pdc${g.col === c ? ' on' : ''}" style="--c:${c}" data-act="pdcol" data-c="${c}" aria-label="Couleur"></button>`).join('')}</div>
-<div class="pdtools"><button class="pround${g.w < 20 ? ' on' : ''}" data-act="pdw" data-n="8" aria-label="Trait fin"><i class="pdt" style="--w:6px"></i></button><button class="pround${g.w >= 20 ? ' on' : ''}" data-act="pdw" data-n="30" aria-label="Gros trait"><i class="pdt" style="--w:18px"></i></button><button class="pround" data-act="pdundo" aria-label="Annuler le dernier trait">↶</button><button class="pround" data-act="pdclear" aria-label="Tout effacer">🗑️</button><button class="pround pdok" data-act="pddone" aria-label="J'ai fini" ${g.strokes.length ? '' : 'disabled'}>✓</button></div>`;
+${pdSheet(Object.assign(g, { ghost: g.lv === 1 ? model : '' }), q.m >= 5 && q.m !== 'pepite')}`;
   } else if (g.id === 'gouter' && g.lv === 3) {
     const q = g.q;
     body = `<div class="pshop"><div class="pitem">${itemSVG(q.item)}<span class="ptag"><b>${q.price}&nbsp;€</b></span></div>${mood}</div>
@@ -2467,11 +2479,11 @@ document.addEventListener('click', ev => {
     case 'plv': pStart(b.dataset.k, +b.dataset.n); break;
     case 'pput': pPut(+b.dataset.v || 1); break;
     case 'pans': pAns(+b.dataset.n); break;
-    case 'pdcol': if (pgame && pgame.id === 'dessin') { pgame.col = b.dataset.c; sfx('coin'); } break;
-    case 'pdw': if (pgame && pgame.id === 'dessin') pgame.w = +b.dataset.n; break;
-    case 'pdundo': if (pgame && pgame.id === 'dessin') pgame.strokes.pop(); break;
-    case 'pdclear': if (pgame && pgame.id === 'dessin') pgame.strokes = []; break;
-    case 'pddone': if (pgame && pgame.id === 'dessin' && pgame.strokes.length && !pgame.ok) { const cv = document.getElementById('pdc'); if (cv) { try { const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(cv, 0, 0); pgame.png = o.toDataURL('image/jpeg', 0.8); } catch (e) {} } pWin(); } break;
+    case 'pdcol': { const g = pdS(); if (g) { g.col = b.dataset.c; sfx('coin'); } break; }
+    case 'pdw': { const g = pdS(); if (g) g.w = +b.dataset.n; break; }
+    case 'pdundo': { const g = pdS(); if (g) g.strokes.pop(); break; }
+    case 'pdclear': { const g = pdS(); if (g) g.strokes = []; break; }
+    case 'pddone': { const g = pdS(); if (g && g.strokes.length && !g.ok) { const cv = document.getElementById('pdc'); if (cv) { try { const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(cv, 0, 0); g.png = o.toDataURL('image/jpeg', 0.8); } catch (e) {} } if (g === pgame) pWin(); else { gAnswer('done'); gNext(); } } break; }
     case 'pbuy': pBuy(+b.dataset.n, +b.dataset.v); break;
     case 'pflip': pFlip(+b.dataset.n); break;
     case 'ppep': { const m = medals(cur).find(x => x.id === b.dataset.n); if (m) pVoice(m.ok ? `${m.name} ! Tu l’as gagnée.` : `Pour gagner cette pépite : ${m.how}`); return; }
