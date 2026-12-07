@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '173'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '174'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -951,7 +951,7 @@ function parentsView0() {
   const toOk = kids().flatMap(k => tot(k.id).waiting.map(e => ({ k, e })));
   const okCard = toOk.length ? `<section class="card waitcard"><h3>À valider</h3><p class="soft small" style="margin:0">Argent reçu déclaré par les enfants. Il ne compte qu’une fois validé.</p><ul class="log">${toOk.map(({ k, e }) => `<li><span><b>${esc(k.name)}</b> · ${dateFr(e.d)}<br>${giftLine(e)}</span><span class="row" style="margin:0;gap:6px;flex-wrap:nowrap"><button class="btn gr sm" data-act="gok" data-k="${k.id}" data-d="${e.d}" ${ready ? '' : 'disabled'}>Valider</button><button class="btn ghost sm" data-act="gno" data-k="${k.id}" data-d="${e.d}" ${ready ? '' : 'disabled'}>Refuser</button></span></li>`).join('')}</ul></section>` : '';
   return `${K && K.petit ? `<button class="backlink" data-act="go" data-v="home">${I.chev}<span>Retour à l’espace ${de(K.name)}</span></button>` : ''}<h2 class="title">Espace parents</h2>${okCard}${surveyCard()}
-<section class="card learncard"><h3>Comprendre Pépite</h3><p class="foldsub">Le tuto vidéo, la méthode pour les parents et les leçons de vos enfants.</p><button class="item art-item vitem" data-act="video"><span class="ic artn vic"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span><span><small>Le tuto vidéo · 2 min 30</small><b>Comment marche Pépite, à regarder avec votre enfant</b></span><span class="end">${I.chev}</span></button>
+<section class="card learncard"><h3>Comprendre Pépite</h3><p class="foldsub">La méthode pour les parents et les leçons de vos enfants.</p>
 <button class="item art-item parentread" data-act="go" data-v="lire"><span class="ic artn">${MASCOT('clin-doeil', '', '', 'tight')}</span><span><small>Toi, parent · 5 lectures courtes</small><b>La méthode Pépite, pour bien accompagner votre enfant</b></span><span class="end">${I.chev}</span></button>
 <button class="item art-item parentkid" data-act="go" data-v="lecons" data-from="parents"><span class="ic artn">${I.book}</span><span><small>Côté enfant · 6 leçons et quiz</small><b>Ce que lit votre enfant, pour en parler ensemble</b></span><span class="end">${I.chev}</span></button></section>
 <button class="item art-item" data-act="go" data-v="avis"><span class="ic artn">${I.gift}</span><span><small>Ton avis compte</small><b>Donner mon avis sur Pépite</b></span><span class="end">${I.chev}</span></button>
@@ -1349,18 +1349,6 @@ async function sendAvis() {
 }
 
 
-/* ---------- tuto vidéo : lecteur posé hors du rendu de l'appli, pour ne jamais être relancé ---------- */
-function openVideo() {
-  if (document.querySelector('.vmodal')) return;
-  const m = document.createElement('div');
-  m.className = 'vmodal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Tuto vidéo de Pépite');
-  m.innerHTML = `<div class="vbox"><video src="video/tuto.mp4" poster="video/tuto.jpg" controls playsinline autoplay preload="auto"></video><button class="btn ghost full" data-vclose>Fermer la vidéo</button></div>`;
-  const close = () => { const v = m.querySelector('video'); if (v) v.pause(); m.remove(); document.removeEventListener('keydown', esc); };
-  const esc = e => { if (e.key === 'Escape') close(); };
-  m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-vclose]')) close(); });
-  document.addEventListener('keydown', esc);
-  document.body.append(m);
-}
 
 
 /* ---------- notifications (Web Push) : seuls les téléphones des parents s'abonnent ---------- */
@@ -2602,7 +2590,6 @@ document.addEventListener('click', ev => {
     case 'pstrat': if (POST[b.dataset.n]) projStrat[cur] = b.dataset.n; break;
     case 'amood': avisMood = b.dataset.n; break;
     case 'avissend': sendAvis(); return;
-    case 'video': openVideo(); return;
     case 'pushon': pushOn(); return;
     case 'pushask': pushAsked(false); pushOn(); return;
     case 'pushlater': pushAsked(true); break;
