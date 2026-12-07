@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '170'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '171'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -2100,11 +2100,11 @@ function petitView(k) {
   if (pscr === 'dodo') {
     return `<div class="petit"><div class="ptop">${pAddBtn}${voice}</div><div class="pdodo">${MASCOT('endormie', 'pmasc', 'Pépite fait dodo', 'full', 'pm-dodo', 'rest')}<p class="pbravo">À demain !</p></div>
 <div class="phero small">${petitJar(P.total, k.color, pItems(k.id))}</div>
-${P.wait ? `<button class="pbig pgo" data-act="prange">${coinSVG(1)}<span>Range tes pièces</span></button>` : ''}</div>`;
+${P.wait ? `<button class="pbig pgo" data-act="prange"><span>Range tes pièces</span></button>` : ''}</div>`;
   }
   return `<div class="petit"><div class="ptop">${pAddBtn}${voice}</div>
 <div class="phero">${MASCOT(P.wait ? 'ravie' : 'contente', 'pmasc', '', 'full', 'pm-home', P.wait ? 'coin' : 'wave', decoAcc(decoOf(k)))}<div class="pjarw">${petitJar(P.total, k.color, pItems(k.id), decoOf(k))}<b class="pamt">${f(P.total)}</b></div></div>
-${P.wait ? `<button class="pbig pgo" data-act="prange">${coinSVG(1)}<span>${evs(k.id).some(e => e.t === 'pdon' && e.pending && e.auto) ? 'Range ta paie' : 'Range tes pièces'}</span></button>` : ''}
+${P.wait ? `<button class="pbig pgo" data-act="prange"><span>${evs(k.id).some(e => e.t === 'pdon' && e.pending && e.auto) ? 'Range ta paie' : 'Range tes pièces'}</span></button>` : ''}
 <div class="ptiles">${Object.keys(PGAMES).map(id => { const o = pOpen(k, id); return `<button class="ptile${o ? '' : ' shut'}" data-act="pgame" data-n="${id}" aria-label="${PGAMES[id].name}${o ? '' : ' (fermé)'}">${pIcon(id)}<span class="ptl">${[1, 2, 3].map(n => `<i class="${n <= pDone(k, id) ? 'on' : ''}"></i>`).join('')}</span>${o ? '' : `<span class="plock"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span><span class="pkey">${matNug(MEDALS.find(m => m.id === PGAMES[id].unlock))}</span>`}</button>`; }).join('')}<button class="ptile pep" data-act="pscr" data-n="pepites" aria-label="Mes pépites">${medals(k.id).filter(m => m.ok).slice(-1).map(m => matNug(m)).join('') || `<svg class="mnug" viewBox="2 8 60 52" aria-hidden="true">${mystSVG()}</svg>`}</button></div>
 ${time}</div>`;
 }
