@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '178'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '179'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -286,8 +286,12 @@ function owed(id) {
 }
 // Série : semaines de paie consécutives jusqu'à cette semaine (ou la précédente si celle-ci n'est pas encore rangée). Les semaines en pause ne cassent pas la série.
 function paidWeeks(id) { return new Set(evs(id).filter(e => e.t === 'paie' || (e.t === 'pdon' && e.auto && !e.pending)).map(e => normWk(e.w ? wk(e.w) : wk(e.d)))); }
+// Série : seule compte une paie rangée pendant sa propre semaine. Ranger plusieurs paies en retard d'un coup ne rattrape pas la série (règle appliquée aux paies rangées à partir du 8 décembre 2026, les séries en cours restent acquises).
+const SERIE_STRICT = Date.parse('2026-12-07T23:00:00Z');
+const onTime = (e, w) => { const t = Date.parse(e.t === 'pdon' ? (e.ok || e.d) : e.d); return !(t >= SERIE_STRICT) || normWk(wk(new Date(t))) <= w; };
+function serieWeeks(id) { const out = new Set(); for (const e of evs(id)) { if (!(e.t === 'paie' || (e.t === 'pdon' && e.auto && !e.pending))) continue; const w = normWk(e.w ? wk(e.w) : wk(e.d)); if (onTime(e, w)) out.add(w); } return out; }
 function streakOf(id) {
-  const set = paidWeeks(id); if (!set.size) return 0;
+  const set = serieWeeks(id); if (!set.size) return 0;
   const isPaused = pausedWeeks(id), back = w => normWk(w - 7 * 864e5);
   let w = wk(new Date()); if (!set.has(w)) w = back(w);
   let n = 0;
@@ -1447,7 +1451,7 @@ let confirmVapid = false, vapidReady = null;
 
 /* ---------- collection de pépites : chaque pépite récompense un réflexe d'épargnant ---------- */
 function bestStreak(id) {
-  const ws = [...paidWeeks(id)].sort((a, b) => a - b), isPaused = pausedWeeks(id); let best = 0, run = 0, prev = null;
+  const ws = [...serieWeeks(id)].sort((a, b) => a - b), isPaused = pausedWeeks(id); let best = 0, run = 0, prev = null;
   for (const w of ws) {
     if (prev === null) run = 1;
     else { let x = normWk(prev + 7 * 864e5), gap = false; for (let i = 0; x < w && i < 260; i++) { if (!isPaused(x)) { gap = true; break; } x = normWk(x + 7 * 864e5); } run = gap ? 1 : run + 1; }
@@ -1458,7 +1462,7 @@ function bestStreak(id) {
 // Les 100 pépites, rangées par familles. Chaque test lit le résumé `c` calculé par medals().
 const M = (g, id, name, how, test, x = {}) => ({ g, id, name, how, test, ...x });
 const capT = i => `Faire passer ta tirelire au-dessus de ${f(CAPS[i])}.`;
-const sem = n => `Ranger ta paie ${n} semaines d’affilée.`;
+const sem = n => `Ranger ta paie ${n} semaines d’affilée, chaque fois dans sa semaine.`;
 // Fêtes et saisons : la paie de la semaine où tombe ce jour (elle compte même rangée en retard).
 const easter = y => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, g = Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3), h = (19 * a + b - d - g + 15) % 30, l = (32 + 2 * e + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451); return new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, (h + l - 7 * m + 114) % 31 + 1); };
 const addD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -1673,7 +1677,7 @@ function pepitesView() {
   const card = m => `<div class="medal ${m.ok ? 'on' : ''}" style="--m:${m.c}"${tk ? ` data-act="pepreplay" data-n="${m.id}" role="button" tabindex="0"` : ''}>${m.ok ? matNug(m) : `<svg class="mnug" viewBox="2 8 60 52" aria-hidden="true">${mystSVG()}</svg>`}${m.ok ? `<b>${m.name}</b>` : ''}<em>${m.ok ? `Pépite ${m.mat}` : 'Pépite mystère'}</em><small>${m.how}</small></div>`;
   return `<button class="backlink" data-act="go" data-v="home">${I.chev}<span>Ma tirelire</span></button><h2 class="title">Mes pépites</h2>
 <p class="lead">Chaque pépite récompense un réflexe de bon épargnant. Tu en as ${n} sur ${L.length}.</p>${tk ? '<p class="small soft">Mode test : touche une pépite pour revoir son animation.</p>' : ''}
-${st >= 1 ? `<section class="card serie"><b>${st} semaine${st > 1 ? 's' : ''} d’affilée</b><span>${nx ? `Encore ${nx.left} paie${nx.left > 1 ? 's' : ''} rangée${nx.left > 1 ? 's' : ''} pour gagner une nouvelle pépite.` : 'Tu as toutes les pépites de régularité. Respect !'}</span></section>` : ''}
+${st >= 1 ? `<section class="card serie"><b>${st} semaine${st > 1 ? 's' : ''} d’affilée</b><span>${nx ? `Encore ${nx.left} semaine${nx.left > 1 ? 's' : ''} à ranger ta paie à temps pour gagner une nouvelle pépite.` : 'Tu as toutes les pépites de régularité. Respect !'}</span></section>` : ''}
 ${MEDAL_GROUPS.map(([g, t]) => { const G = L.filter(m => m.g === g); return `<h3 class="sec mgroup">${t}<span>${G.filter(m => m.ok).length}/${G.length}</span></h3><div class="medals">${G.map(card).join('')}</div>`; }).join('')}`;
 }
 
@@ -2538,7 +2542,7 @@ document.addEventListener('click', ev => {
       EV[cur] = [...evs(cur), { t: 'paie', d: iso(), w: new Date(ow[0]).toISOString(), inv, dep, bonus }];
       sfx('pay');
       const nx = nextSerie(cur), st1 = streakOf(cur);
-      const nm = newMedal(cur, md0), cel = nm || (lessonsOpen(cur) > ln0 && lessonsOpen(cur) <= lessonList().length ? 'Nouvelle leçon débloquée !' : '') || (st1 >= 2 && nx ? `${st1} semaines d’affilée ! Encore ${nx.left} pour une nouvelle pépite.` : '');
+      const nm = newMedal(cur, md0), cel = nm || (lessonsOpen(cur) > ln0 && lessonsOpen(cur) <= lessonList().length ? 'Nouvelle leçon débloquée !' : '') || (ow[0] < wk(new Date()) ? 'Paie en retard : elle va bien dans ta tirelire, mais elle ne compte pas pour ta série.' : '') || (st1 >= 2 && nx ? `${st1} semaines d’affilée ! Encore ${nx.left} pour une nouvelle pépite.` : '');
       if (guide !== null) guidePaid = true;
       saveK(cur);
       sayMs(before, inv ? `Bravo ! ${f(inv + bonus)} rejoignent ta tirelire.` : 'Paie rangée : tout est dans ton porte-monnaie.', dep ? `${f(dep)} pour ton porte-monnaie : ${P().label.toLowerCase()} ${F.parents === 'parents' ? 'te les donneront' : 'te les donnera'}.` : '', inv ? (bonus > 0 ? 'amoureuse' : 'ravie:coin') : 'contente:coin');
