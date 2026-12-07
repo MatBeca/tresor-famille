@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '176'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '177'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -820,7 +820,7 @@ function leconsView() {
   const L = lessonList();
   const par = lessonFrom === 'parents';
   return `${par ? `<button class="backlink" data-act="go" data-v="parents">${I.chev}<span>Espace parents</span></button><p class="kicker">Côté enfant</p>` : ''}<h2 class="title">Comprendre l’argent</h2><p class="lead">${par ? `Les ${L.length} leçons que lit votre enfant, avec leur quiz. Les mêmes notions que vos articles, à hauteur d’enfant : de quoi en reparler ensemble à table.` : `${L.length} petites leçons pour devenir un as de l’argent. Chacune se lit, ou s’écoute, en deux minutes.`}</p>
-<div class="list">${L.map((x, i) => { const done = kq[x.id] === x.quiz.ok || !!(kidOf(cur) && kidOf(cur).lq && kidOf(cur).lq[x.id]); if (i >= lessonsOpen(cur)) return `<div class="item art-item locked"><span class="ic artn">${LOCK}</span><span><small>${x.term}</small><b>${i === lessonsOpen(cur) ? 'Se débloque à ta prochaine paie' : 'Bientôt débloquée'}</b></span></div>`; return `<button class="item art-item" data-act="lecon" data-n="${x.id}"><span class="ic artn">${done ? I.check : x.n}</span><span><small>${x.term}</small><b>${x.title}</b></span><span class="end">${I.chev}</span></button>`; }).join('')}</div>${lessonFrom !== 'parents' && lessonsOpen(cur) < L.length ? '<p class="soft small" style="margin:10px 4px 0">Une nouvelle leçon se débloque chaque fois que tu ranges ta paie de la semaine.</p>' : ''}`;
+<div class="list">${L.map((x, i) => { const done = kq[x.id] === x.quiz.ok || !!(kidOf(cur) && kidOf(cur).lq && kidOf(cur).lq[x.id]); if (i >= lessonsOpen(cur)) return `<div class="item art-item locked"><span class="ic artn">${LOCK}</span><span><small>${x.term}</small><b>${i === lessonsOpen(cur) ? 'Se débloque à ta prochaine paie' : 'Bientôt débloquée'}</b></span></div>`; return `<button class="item art-item" data-act="lecon" data-n="${x.id}"><span class="ic artn${done ? ' okd' : ''}">${done ? I.check : x.n}</span><span><small>${x.term}</small><b>${x.title}</b></span><span class="end">${I.chev}</span></button>`; }).join('')}</div>${lessonFrom !== 'parents' && lessonsOpen(cur) < L.length ? '<p class="soft small" style="margin:10px 4px 0">Une nouvelle leçon se débloque chaque fois que tu ranges ta paie de la semaine.</p>' : ''}`;
 }
 function leconView() {
   const L = lessonList(), i = Math.max(0, L.findIndex(x => x.id === lessonId)), x = L[i], next = L[i + 1], ans = kq[x.id];

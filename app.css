@@ -289,7 +289,7 @@ input:focus,select:focus{border-color:var(--kid);outline:none}
 .kicker{margin:6px 4px 2px;font:800 13px Nunito,sans-serif;letter-spacing:.3px;color:var(--kidd)}
 .art-item small{display:block;font-weight:800;font-size:13px;color:var(--soft)}
 .art-item b{font-size:18px;line-height:1.2}
-.ic.artn{background:color-mix(in srgb,var(--gold) 22%,var(--card));color:#6e4400;font:700 22px Fredoka,sans-serif}
+.ic.artn{background:color-mix(in srgb,var(--gold) 22%,var(--card));color:light-dark(#6e4400,#ffd36b);font:700 22px Fredoka,sans-serif}
 .ic.artn svg{width:38px;height:30px}
 .parentread{margin:10px 0 4px;border-color:color-mix(in srgb,var(--gold) 55%,var(--line))}
 .nextart{margin-top:18px}
@@ -823,3 +823,6 @@ html:has(.psheet){overflow:hidden}
 .pdt{display:block;width:var(--w);height:var(--w);border-radius:50%;background:currentColor}
 .pdok{background:#13a05a!important;color:#fff!important;border-color:#0d7a44!important;font-weight:900}.pdok:disabled{opacity:.4}
 .pdend{width:min(80%,300px);border-radius:20px;border:4px solid #E0960C;background:#fff;display:block;margin:0 auto 10px}
+
+/* Leçon terminée : coche blanche sur vert, lisible en clair comme en sombre */
+.ic.artn.okd{background:#13a05a;color:#fff}.ic.artn.okd svg{stroke-width:3}
