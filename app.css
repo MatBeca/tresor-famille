@@ -810,3 +810,16 @@ html:has(.psheet){overflow:hidden}
 .pgouter{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.pgouter.n3{grid-template-columns:repeat(3,1fr)}
 .pgit{display:grid;justify-items:center;gap:6px;padding:10px 6px}.pgit>svg{width:64px;height:64px}
 .pgit .ptag{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}.pgit .ptag span{width:calc(30px * var(--d,.903));display:block}
+
+/* Jeu petit « Je dessine » */
+.pdmodel{display:flex;justify-content:center;margin:4px 0 10px}.pdmodel>svg{width:96px;height:96px}.pdmodel>svg[viewBox="0 0 100 58"]{width:150px;height:88px}.pdmodel .pdmasc{width:120px;height:98px}
+.pdraw{position:relative;margin:0 auto;width:min(100%,380px);aspect-ratio:1;background:#fff;border:4px solid #E0960C;border-radius:24px;overflow:hidden;touch-action:none}
+.pdraw.wide{aspect-ratio:600/420}
+.pdraw canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.pdghost{position:absolute;inset:8%;opacity:.22;pointer-events:none;display:grid;place-items:center}.pdghost>svg{width:100%;height:100%}
+.pdpal{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0 8px}
+.pdc{width:42px;height:42px;border-radius:50%;background:var(--c);border:3px solid #7A4B00;cursor:pointer;padding:0}.pdc.on{outline:4px solid #E0960C;outline-offset:2px;transform:scale(1.08)}
+.pdtools{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.pdtools .pround{font-size:24px}.pdtools .pround.on{outline:3px solid #E0960C}
+.pdt{display:block;width:var(--w);height:var(--w);border-radius:50%;background:currentColor}
+.pdok{background:#13a05a!important;color:#fff!important;border-color:#0d7a44!important;font-weight:900}.pdok:disabled{opacity:.4}
+.pdend{width:min(80%,300px);border-radius:20px;border:4px solid #E0960C;background:#fff;display:block;margin:0 auto 10px}

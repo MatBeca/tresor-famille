@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '171'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '172'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -832,14 +832,14 @@ ${next && i + 1 < lessonsOpen(cur) ? `<button class="item art-item nextart" data
 }
 function lockedView() {
   const dis = ready ? '' : 'disabled', K = kidOf(cur), last = evs(cur)[evs(cur).length - 1], can = last && KID_UNDO.includes(last.t);
-  return `<h2 class="title">Paramètres</h2>
+  return `<button class="backlink" data-act="go" data-v="home">${I.chev}<span>${K.petit ? 'Ma tirelire' : 'Retour'}</span></button><h2 class="title">Paramètres</h2>
 <section class="card"><h3>Cet appareil est verrouillé</h3><p class="soft small" style="margin:0">Il est réservé à ${esc(K.name)}. Pour revenir à l’espace parents, un parent tape son code.</p>
 <div class="row"><button class="btn sm" data-act="askpin">Déverrouiller l’appareil</button></div></section>
 <section class="card"><h3>Corriger une erreur</h3>
 ${!last ? `<p class="soft" style="margin:0">Rien à annuler.</p>` : can ? `<p class="soft small" style="margin:0">Une erreur en rangeant tes pièces\u00a0? Tu peux annuler ${lastTxtOf(last)} et recommencer.</p><div class="row"><button class="btn ghost sm" data-act="undo" ${dis}>${undoArm ? 'Confirmer : annuler ' + lastTxtOf(last) : 'Annuler ' + lastTxtOf(last)}</button></div>`
   : `<p class="soft small" style="margin:0">Seul un parent peut annuler ${lastTxtOf(last)}.</p>`}</section>
-<section class="card"><h3>Mes leçons</h3><p class="soft small" style="margin:0">6 petites leçons pour comprendre l’argent, avec un quiz.</p><div class="row"><button class="btn ghost sm" data-act="go" data-v="lecons">Ouvrir mes leçons</button></div></section>
-<section class="card"><h3>Le guide de Pépite</h3><p class="soft small" style="margin:0">Pépite te remontre tout, pas à pas.</p><div class="row"><button class="btn ghost sm" data-act="gstart">Revoir le guide</button></div></section>
+${K.petit ? '' : `<section class="card"><h3>Mes leçons</h3><p class="soft small" style="margin:0">6 petites leçons pour comprendre l’argent, avec un quiz.</p><div class="row"><button class="btn ghost sm" data-act="go" data-v="lecons">Ouvrir mes leçons</button></div></section>
+<section class="card"><h3>Le guide de Pépite</h3><p class="soft small" style="margin:0">Pépite te remontre tout, pas à pas.</p><div class="row"><button class="btn ghost sm" data-act="gstart">Revoir le guide</button></div></section>`}
 <section class="card"><h3>Ma couleur</h3><p class="soft small" style="margin:0">Choisis la couleur de ta tirelire et de ton appli.</p>
 <div class="swatches">${PAL.map((c, ci) => `<button class="sw" style="--c:${c}" title="${PALN[ci]}" data-act="mycolor" data-c="${c}" aria-pressed="${K.color === c}" aria-label="${PALN[ci]}" ${dis}></button>`).join('')}</div></section>
 <section class="card"><h3>Apparence et sons</h3><p class="soft small" style="margin:0">Réglages propres à cet appareil.</p>
@@ -1838,6 +1838,7 @@ const PGAMES = {
   tri: { name: 'Range la monnaie', unlock: null, rounds: lv => (lv === 3 ? 5 : 2), ask: (q, lv) => lv === 3 ? 'Range du plus petit au plus grand ! Commence par celle qui vaut le moins.' : lv === 1 ? 'Centimes, euros ou billet ? Range chaque monnaie dans sa boîte.' : 'Range chaque monnaie dans la bonne boîte !' },
   marchand: { name: 'Le marchand', unlock: null, ask: (q, lv) => lv === 3 ? `Ça coûte ${eurSpoken(q.price)}. Paie le marchand !` : 'Paie le marchand ! Donne les pièces de l’étiquette.' },
   memo: { name: 'Les paires', unlock: null, rounds: 1, ask: () => 'Retourne les cartes et trouve les paires !' },
+  dessin: { name: 'Je dessine', unlock: null, rounds: 1, ask: (q, lv) => lv === 1 ? 'Repasse sur la pièce avec ton doigt, puis colorie-la ! Appuie sur la coche quand tu as fini.' : lv === 2 ? 'Regarde bien, et dessine la même ! Appuie sur la coche quand tu as fini.' : 'Dessine Pépite ! Appuie sur la coche quand tu as fini.' },
   gouter: { name: 'Le goûter', unlock: null, ask: (q, lv) => lv === 3 ? `Tu as un billet de 5 euros. ${cap1(GNAME[q.item])} coûte ${eurSpoken(q.price)}. Combien il te reste ?` : `Tu as ${eurSpoken(q.purse)}. Qu’est-ce que tu peux t’acheter pour ton goûter ?` },
 };
 const GNAME = { pomme: 'la pomme', banane: 'la banane', glace: 'la glace', bonbon: 'le bonbon', croissant: 'le croissant', jus: 'le jus de fruits', cookie: 'le cookie', ballon: 'le ballon' };
@@ -1911,8 +1912,23 @@ const pPile = n => `<span class="ppile">${Array.from({ length: n }, (_, i) => `<
 const pHome = `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9.5h12V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const pSpk = `<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 const pEye = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/></svg>`;
-const pIcon = id => id === 'gouter' ? `<span class="pic">${itemSVG('croissant')}${coinSVG(1)}</span>` : id === 'tri' ? `<span class="pic">${coinSVG(1)}<b>?</b>${billSVG(5)}</span>` : id === 'marchand' ? `<span class="pic">${itemSVG('pomme')}${coinSVG(1)}</span>` : id === 'memo' ? `<span class="pic pmemoic"><i></i><i></i></span>` : id === 'compte' ? `<span class="pic">${coinSVG(1)}<b>1 2 3</b></span>` : id === 'pareil' ? `<span class="pic">${coinSVG(2)}<b>=</b>${coinSVG(2)}</span>` : `<span class="pic">${pPile(2)}<b>&lt;</b>${pPile(4)}</span>`;
+const pIcon = id => id === 'dessin' ? `<span class="pic">${PENCIL}${coinSVG(2)}</span>` : id === 'gouter' ? `<span class="pic">${itemSVG('croissant')}${coinSVG(1)}</span>` : id === 'tri' ? `<span class="pic">${coinSVG(1)}<b>?</b>${billSVG(5)}</span>` : id === 'marchand' ? `<span class="pic">${itemSVG('pomme')}${coinSVG(1)}</span>` : id === 'memo' ? `<span class="pic pmemoic"><i></i><i></i></span>` : id === 'compte' ? `<span class="pic">${coinSVG(1)}<b>1 2 3</b></span>` : id === 'pareil' ? `<span class="pic">${coinSVG(2)}<b>=</b>${coinSVG(2)}</span>` : `<span class="pic">${pPile(2)}<b>&lt;</b>${pPile(4)}</span>`;
 const ALLM = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50];
+// Jeu « Je dessine » : couleurs de la monnaie et de Pépite, puis quelques couleurs vives.
+const PDCOL = ['#f0ae1c', '#c9d1dc', '#d9824f', '#7A4B00', '#2b3040', '#e0434f', '#2f6feb', '#13a05a', '#e0438f', '#ffffff'];
+const PENCIL = '<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(40 32 32)"><rect x="24" y="6" width="16" height="40" rx="2" fill="#f5b323" stroke="#6e4400" stroke-width="3"/><rect x="24" y="6" width="16" height="8" fill="#e0438f" stroke="#6e4400" stroke-width="3"/><path d="M24 46 32 60 40 46Z" fill="#ffd9a8" stroke="#6e4400" stroke-width="3" stroke-linejoin="round"/><path d="M29.5 55 32 60 34.5 55Z" fill="#2b3040"/></g></svg>';
+// Les traits sont gardés en mémoire : la feuille est redessinée après chaque rafraîchissement de l'écran.
+function pdPaint() {
+  const cv = document.getElementById('pdc'), g = pgame; if (!cv || !g || g.id !== 'dessin') return;
+  const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.lineCap = 'round'; x.lineJoin = 'round';
+  for (const s of g.strokes) { x.strokeStyle = s.c; x.fillStyle = s.c; x.lineWidth = s.w; x.beginPath(); s.p.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); if (s.p.length === 1) { x.arc(s.p[0][0], s.p[0][1], s.w / 2, 0, 7); x.fill(); } else x.stroke(); }
+}
+let pdCur = null;
+const pdPt = (cv, ev) => { const r = cv.getBoundingClientRect(); return [Math.round((ev.clientX - r.left) * cv.width / r.width), Math.round((ev.clientY - r.top) * cv.height / r.height)]; };
+document.addEventListener('pointerdown', ev => { const cv = ev.target.closest('#pdc'), g = pgame; if (!cv || !g || g.id !== 'dessin' || g.ok) return; ev.preventDefault(); try { cv.setPointerCapture(ev.pointerId); } catch (e) {} pdCur = { c: g.col, w: g.w, p: [pdPt(cv, ev)] }; g.strokes.push(pdCur); pdPaint(); });
+document.addEventListener('pointermove', ev => { if (!pdCur) return; const cv = document.getElementById('pdc'); if (!cv) { pdCur = null; return; } ev.preventDefault(); const pt = pdPt(cv, ev), l = pdCur.p[pdCur.p.length - 1]; if (Math.hypot(pt[0] - l[0], pt[1] - l[1]) < 2) return; pdCur.p.push(pt); const x = cv.getContext('2d'); x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = pdCur.c; x.lineWidth = pdCur.w; x.beginPath(); x.moveTo(l[0], l[1]); x.lineTo(pt[0], pt[1]); x.stroke(); }, { passive: false });
+const pdEnd = () => { if (!pdCur) return; pdCur = null; const b = document.querySelector('[data-act=pddone]'); if (b) b.disabled = false; };
+document.addEventListener('pointerup', pdEnd); document.addEventListener('pointercancel', pdEnd);
 const pShuf = a => [...a].sort(() => Math.random() - 0.5);
 const pRounds = (id, lv) => { const r = PGAMES[id].rounds; return (typeof r === 'function' ? r(lv) : r) || 5; };
 // Petits dessins d'articles pour le marchand (64 × 64, même style que la monnaie).
@@ -1952,6 +1968,7 @@ function pQuestion(id, r, g) {
     return { item: Object.keys(ITEMS)[Math.floor(Math.random() * 5)], tag, left: [...tag], paid: [] };
   }
   // Une grille par partie : 8 cartes au niveau 1, 12 au niveau 2, 16 au niveau 3.
+  if (id === 'dessin') { g.strokes = []; g.col = '#f0ae1c'; g.w = 14; const C = [0.5, 1, 2, 0.2, 0.1, 0.05]; return lv === 3 ? { m: 'pepite' } : { m: lv === 1 ? C[Math.floor(Math.random() * C.length)] : [...C, 5, 10, 20, 50][Math.floor(Math.random() * 10)] }; }
   if (id === 'gouter') { // 1 : pièces de 1 € ; 2 : pièces de 1 € et 2 € ; 3 : la monnaie qui reste sur 5 €
     const G = ['pomme', 'banane', 'glace', 'bonbon', 'croissant', 'jus', 'cookie'];
     if (lv === 3) { const price = 1 + Math.floor(Math.random() * 4), rest = 5 - price; return { item: G[Math.floor(Math.random() * G.length)], price, rest, opts: [1, 2, 3, 4] }; }
@@ -2000,7 +2017,7 @@ const pLvStars = (k, id, g) => `<span class="plv">${[1, 2, 3].map(n => { const o
 function pGameView(k) {
   const g = pgame, R = pRounds(g.id, g.lv);
   const top = `<div class="ptop"><button class="pround" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button>${pLvStars(k, g.id, g)}<button class="pround" data-act="pvoice" aria-label="Écouter la consigne">${pSpk}</button></div><div class="pprog" aria-hidden="true">${Array.from({ length: R }, (_, i) => `<i class="${i < g.stars ? 'on' : ''}"></i>`).join('')}</div>`;
-  if (g.end) return `<div class="petit">${top}<div class="pend">${MASCOT('cest-pepite', 'pmasc', '', 'full', 'pm-end', 'flag')}<p class="pbravo">Bravo !</p>${g.up ? `<p class="plvup">${[1, 2, 3].map(n => `<i class="${n <= g.lv ? 'on' : ''}"></i>`).join('')}</p>` : ''}<div class="row pcenter">${g.lv < pLvMax(k, g.id) ? `<button class="pbig" data-act="pgame" data-n="${g.id}" data-v="${g.lv + 1}" aria-label="Niveau ${g.lv + 1}">Niveau ${g.lv + 1}</button><button class="pbig ghost" data-act="pgame" data-n="${g.id}" data-v="${g.lv}" aria-label="Rejouer">Rejouer</button>` : `<button class="pbig" data-act="pgame" data-n="${g.id}" data-v="${g.lv}" aria-label="Rejouer">Rejouer</button>`}<button class="pbig ghost" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button></div></div></div>`;
+  if (g.end) return `<div class="petit">${top}<div class="pend">${g.png ? `<img class="pdend" src="${g.png}" alt="Ton dessin">` : MASCOT('cest-pepite', 'pmasc', '', 'full', 'pm-end', 'flag')}<p class="pbravo">Bravo !</p>${g.up ? `<p class="plvup">${[1, 2, 3].map(n => `<i class="${n <= g.lv ? 'on' : ''}"></i>`).join('')}</p>` : ''}<div class="row pcenter">${g.lv < pLvMax(k, g.id) ? `<button class="pbig" data-act="pgame" data-n="${g.id}" data-v="${g.lv + 1}" aria-label="Niveau ${g.lv + 1}">Niveau ${g.lv + 1}</button><button class="pbig ghost" data-act="pgame" data-n="${g.id}" data-v="${g.lv}" aria-label="Rejouer">Rejouer</button>` : `<button class="pbig" data-act="pgame" data-n="${g.id}" data-v="${g.lv}" aria-label="Rejouer">Rejouer</button>`}<button class="pbig ghost" data-act="pscr" data-n="home" aria-label="Retour à ma tirelire">${pHome}</button></div></div></div>`;
   const mood = g.ok ? MASCOT('fiere', 'pmasc sm', '', 'full', 'pm-g' + g.r + 'ok', 'wave') : MASCOT(g.id === 'compte' || g.id === 'marchand' ? 'contente' : 'pensive', 'pmasc sm', '', 'full', 'pm-g' + g.r, g.id === 'compte' ? 'coin' : 'rest');
   const show = v => `<div class="pshow"><span class="pshowtag">${pEye}</span>${g.q.hidden ? `<span class="phidden">?</span>` : pMoney(v)}</div>`;
   const arrow = `<div class="ppick" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 4v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
@@ -2032,6 +2049,12 @@ function pGameView(k) {
     body = `<div class="pshop"><div class="pitem">${itemSVG(q.item)}<span class="ptag">${l3 ? `<b>${q.price}&nbsp;€</b>` : q.tag.map((v, i) => `<span class="${i < q.tag.length - q.left.length ? 'got' : ''}"${pDia(v)}>${coinSVG(v)}</span>`).join('')}</span></div>${mood}</div>
 <div class="pcounter" aria-label="Argent donné">${q.paid.map(v => (v >= 5 ? `<span class="pbill">${billSVG(v)}</span>` : `<span class="pcc"${pDia(v)}>${coinSVG(v)}</span>`)).join('')}${l3 && sum ? `<b>${f(sum)}</b>` : ''}</div>
 <div class="ptray">${purse.map((v, i) => `<button class="coin pcoin${v >= 5 ? ' bill' : ''}${g.wrong.includes(i) ? ' no' : ''}"${pDia(v)} data-act="pbuy" data-n="${i}" data-v="${v}" aria-label="${moneyName(v)}" ${g.ok ? 'disabled' : ''}>${v >= 5 ? billSVG(v) : coinSVG(v)}</button>`).join('')}</div>`;
+  } else if (g.id === 'dessin') {
+    const q = g.q, model = q.m === 'pepite' ? MASCOT('contente', 'pdmasc', '', 'full', 'pm-dm') : q.m >= 5 ? billSVG(q.m) : coinSVG(q.m);
+    body = `${g.lv === 1 ? '' : `<div class="pdmodel" aria-label="Le modèle">${model}</div>`}
+<div class="pdraw${q.m >= 5 ? ' wide' : ''}">${g.lv === 1 ? `<div class="pdghost" aria-hidden="true">${model}</div>` : ''}<canvas id="pdc" width="600" height="${q.m >= 5 && q.m !== 'pepite' ? 420 : 600}" aria-label="Ta feuille de dessin"></canvas></div>
+<div class="pdpal">${PDCOL.map(c => `<button class="pdc${g.col === c ? ' on' : ''}" style="--c:${c}" data-act="pdcol" data-c="${c}" aria-label="Couleur"></button>`).join('')}</div>
+<div class="pdtools"><button class="pround${g.w < 20 ? ' on' : ''}" data-act="pdw" data-n="8" aria-label="Trait fin"><i class="pdt" style="--w:6px"></i></button><button class="pround${g.w >= 20 ? ' on' : ''}" data-act="pdw" data-n="30" aria-label="Gros trait"><i class="pdt" style="--w:18px"></i></button><button class="pround" data-act="pdundo" aria-label="Annuler le dernier trait">↶</button><button class="pround" data-act="pdclear" aria-label="Tout effacer">🗑️</button><button class="pround pdok" data-act="pddone" aria-label="J'ai fini" ${g.strokes.length ? '' : 'disabled'}>✓</button></div>`;
   } else if (g.id === 'gouter' && g.lv === 3) {
     const q = g.q;
     body = `<div class="pshop"><div class="pitem">${itemSVG(q.item)}<span class="ptag"><b>${q.price}&nbsp;€</b></span></div>${mood}</div>
@@ -2210,6 +2233,7 @@ function render() {
   // Changement d'écran : on remplace tout ; sinon on ne met à jour que ce qui change (clics et saisies préservés).
   if (key !== lastKey) { app.innerHTML = html; lastKey = key; }
   else Idiomorph.morph(app, html, { morphStyle: 'innerHTML', ignoreActiveValue: true });
+  pdPaint();
   guideMark();
 }
 
@@ -2455,6 +2479,11 @@ document.addEventListener('click', ev => {
     case 'plv': pStart(b.dataset.k, +b.dataset.n); break;
     case 'pput': pPut(+b.dataset.v || 1); break;
     case 'pans': pAns(+b.dataset.n); break;
+    case 'pdcol': if (pgame && pgame.id === 'dessin') { pgame.col = b.dataset.c; sfx('coin'); } break;
+    case 'pdw': if (pgame && pgame.id === 'dessin') pgame.w = +b.dataset.n; break;
+    case 'pdundo': if (pgame && pgame.id === 'dessin') pgame.strokes.pop(); break;
+    case 'pdclear': if (pgame && pgame.id === 'dessin') pgame.strokes = []; break;
+    case 'pddone': if (pgame && pgame.id === 'dessin' && pgame.strokes.length && !pgame.ok) { const cv = document.getElementById('pdc'); if (cv) { try { const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(cv, 0, 0); pgame.png = o.toDataURL('image/jpeg', 0.8); } catch (e) {} } pWin(); } break;
     case 'pbuy': pBuy(+b.dataset.n, +b.dataset.v); break;
     case 'pflip': pFlip(+b.dataset.n); break;
     case 'ppep': { const m = medals(cur).find(x => x.id === b.dataset.n); if (m) pVoice(m.ok ? `${m.name} ! Tu l’as gagnée.` : `Pour gagner cette pépite : ${m.how}`); return; }
