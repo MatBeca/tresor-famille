@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '172'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '173'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -1915,7 +1915,7 @@ const pEye = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"
 const pIcon = id => id === 'dessin' ? `<span class="pic">${PENCIL}${coinSVG(2)}</span>` : id === 'gouter' ? `<span class="pic">${itemSVG('croissant')}${coinSVG(1)}</span>` : id === 'tri' ? `<span class="pic">${coinSVG(1)}<b>?</b>${billSVG(5)}</span>` : id === 'marchand' ? `<span class="pic">${itemSVG('pomme')}${coinSVG(1)}</span>` : id === 'memo' ? `<span class="pic pmemoic"><i></i><i></i></span>` : id === 'compte' ? `<span class="pic">${coinSVG(1)}<b>1 2 3</b></span>` : id === 'pareil' ? `<span class="pic">${coinSVG(2)}<b>=</b>${coinSVG(2)}</span>` : `<span class="pic">${pPile(2)}<b>&lt;</b>${pPile(4)}</span>`;
 const ALLM = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50];
 // Jeu « Je dessine » : couleurs de la monnaie et de Pépite, puis quelques couleurs vives.
-const PDCOL = ['#f0ae1c', '#c9d1dc', '#d9824f', '#7A4B00', '#2b3040', '#e0434f', '#2f6feb', '#13a05a', '#e0438f', '#ffffff'];
+const PDCOL = ['#f0ae1c', '#c9d1dc', '#d9824f', '#7A4B00', '#2b3040', '#ffffff', '#e8d5b5', '#e0434f', '#f58a1f', '#ffd23f', '#13a05a', '#2f6feb', '#8e5ce6', '#e0438f', '#fff59a', '#ffc9a3', '#ffb8d6', '#a8dcff', '#bdf0a0', '#a6f0e6', '#d8c4fa']; // monnaie et neutres, vives, claires
 const PENCIL = '<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(40 32 32)"><rect x="24" y="6" width="16" height="40" rx="2" fill="#f5b323" stroke="#6e4400" stroke-width="3"/><rect x="24" y="6" width="16" height="8" fill="#e0438f" stroke="#6e4400" stroke-width="3"/><path d="M24 46 32 60 40 46Z" fill="#ffd9a8" stroke="#6e4400" stroke-width="3" stroke-linejoin="round"/><path d="M29.5 55 32 60 34.5 55Z" fill="#2b3040"/></g></svg>';
 // Les traits sont gardés en mémoire : la feuille est redessinée après chaque rafraîchissement de l'écran.
 function pdPaint() {
