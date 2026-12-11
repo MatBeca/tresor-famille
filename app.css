@@ -826,3 +826,8 @@ html:has(.psheet){overflow:hidden}
 
 /* Leçon terminée : coche blanche sur vert, lisible en clair comme en sombre */
 .ic.artn.okd{background:#13a05a;color:#fff}.ic.artn.okd svg{stroke-width:3}
+
+/* Bocal des petits : la monnaie qui arrive tombe au fond, avec un petit rebond */
+.pjar .pdrop{animation:pdrop .6s cubic-bezier(.55,0,.9,.5) both}
+@keyframes pdrop{0%{transform:translateY(var(--dy));opacity:0}8%{opacity:1}78%{transform:translateY(0)}88%{transform:translateY(-5px)}100%{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.pjar .pdrop{animation:none}}
