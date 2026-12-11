@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '180'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '181'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -1928,17 +1928,178 @@ function pjLayout(L) {
 function petitJar(total, color, items, deco = null, seen = '') {
   let L = (items || pCoins(total)).slice();
   if (L.length > 36) L = pCoins(total).slice().sort((a, b) => b - a); // trop de monnaie : on la montre « échangée » en moins de pièces
-  const P = pjLayout(L), n = P.length;
+  const live = seen && seen[0] === 'h';
+  let st = live ? pjState[seen] : null;
+  if (st && (L.length < st.L.length || st.L.some((v, i) => v !== L[i]))) st = null;
+  if (live && !st) { st = pjState[seen] = pjLoad(seen, L) || { L: L.slice(), B: pjSettle(L) }; pjSave(seen); } // le bocal tel qu'on l'a laissé, sinon la monnaie déjà tombée et posée
+  let P;
+  if (st) { // chaque pièce garde sa vraie position ; ce qui arrive tombe par la fente, pour de vrai
+    if (L.length > st.L.length) { for (let i = st.L.length; i < L.length; i++) st.B.push(pjBody(L[i], null, i)); st.L = L.slice(); setTimeout(() => pjRun(seen), 0); }
+    P = st.B.map(pjPose);
+  } else P = pjLayout(L).map(o => o.v >= 5 ? { v: o.v, x: o.x + 32, y: o.y + 18.5, a: o.rot } : { v: o.v, x: o.x + o.w / 2, y: o.y + o.h / 2, a: o.rot });
+  const n = P.length;
   // Ce qui vient d'arriver tombe du haut du bocal ; le reste est déjà posé.
   let from = n;
-  if (seen) { const s = pjSeen[seen], now = Date.now(); if (!s || n < s.n) pjSeen[seen] = { n, from: n, t: 0 }; else if (n > s.n) pjSeen[seen] = { n, from: s.n, t: now }; const c = pjSeen[seen]; if (now - c.t < 2500) from = c.from; }
-  const els = P.map((o, i) => { const art = (o.v >= 5 ? billSVG(o.v) : coinSVG(o.v)).replace(/^<svg[^>]*>|<\/svg>$/g, ''), vb = o.v >= 5 ? '0 0 100 58' : '0 0 64 64', cx = o.v >= 5 ? 50 : 32, cy = o.v >= 5 ? 29 : 32;
-    const el = `<svg x="${o.x.toFixed(1)}" y="${o.y.toFixed(1)}" width="${o.w.toFixed(1)}" height="${o.h.toFixed(1)}" viewBox="${vb}" overflow="visible"><g transform="rotate(${o.rot} ${cx} ${cy})">${art}</g></svg>`;
-    return [o.v >= 5, i >= from ? `<g class="pdrop" style="--dy:${(-(o.y + o.h)).toFixed(0)}px;animation-delay:${(i - from) * 180}ms">${el}</g>` : el]; });
+  if (seen && !live) { const s = pjSeen[seen], now = Date.now(); if (!s || n < s.n) pjSeen[seen] = { n, from: n, t: 0 }; else if (n > s.n) pjSeen[seen] = { n, from: s.n, t: now }; const c = pjSeen[seen]; if (now - c.t < 2500) from = c.from; }
+  const els = P.map((o, i) => {
+    const bill = o.v >= 5, w = bill ? 64 : 40 * coinD(o.v), h = bill ? 37 : w;
+    const el = `<g class="pjit" transform="translate(${o.x.toFixed(1)} ${o.y.toFixed(1)}) rotate(${o.a.toFixed(1)})"><svg x="${(-w / 2).toFixed(1)}" y="${(-h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" viewBox="${bill ? '0 0 100 58' : '0 0 64 64'}" overflow="visible">${(bill ? billSVG(o.v) : coinSVG(o.v)).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></g>`;
+    return [bill, i >= from ? `<g class="pdrop" style="--dy:${(-(o.y + h / 2)).toFixed(0)}px;animation-delay:${(i - from) * 180}ms">${el}</g>` : el];
+  });
   const body = [...els.filter(e => !e[0]), ...els.filter(e => e[0])].map(e => e[1]).join(''); // billets devant, pour qu'on les reconnaisse
   const lid = color || '#E0960C';
-  return `<svg class="pjar${deco ? ' jdeco' : ''}" viewBox="0 0 220 290" aria-hidden="true"><ellipse cx="110" cy="278" rx="80" ry="8" fill="#000" fill-opacity=".08"/><rect x="22" y="56" width="176" height="214" rx="40" style="fill:var(--glass)"/><g clip-path="url(#pjc)">${body}</g><rect x="38" y="84" width="14" height="140" rx="7" fill="#fff" fill-opacity=".45"/><rect x="22" y="56" width="176" height="214" rx="40" fill="none" style="stroke:var(--ink)" stroke-width="6"/><rect x="40" y="20" width="140" height="38" rx="13" style="fill:${lid};stroke:var(--ink)" stroke-width="6"/><rect x="74" y="29" width="72" height="11" rx="5.5" style="fill:var(--ink)"/><rect x="50" y="44" width="34" height="6" rx="3" fill="#fff" fill-opacity=".4"/>${deco ? decoSVG(deco) : ''}</svg>`;
+  return `<svg class="pjar${deco ? ' jdeco' : ''}${live ? ' pjlive' : ''}"${live ? ` data-pj="${seen}"` : ''} viewBox="0 0 220 290" aria-hidden="true"><ellipse cx="110" cy="278" rx="80" ry="8" fill="#000" fill-opacity=".08"/><rect x="22" y="56" width="176" height="214" rx="40" style="fill:var(--glass)"/><g clip-path="url(#pjc)">${body}</g><rect x="38" y="84" width="14" height="140" rx="7" fill="#fff" fill-opacity=".45"/><rect x="22" y="56" width="176" height="214" rx="40" fill="none" style="stroke:var(--ink)" stroke-width="6"/><rect x="40" y="20" width="140" height="38" rx="13" style="fill:${lid};stroke:var(--ink)" stroke-width="6"/><rect x="74" y="29" width="72" height="11" rx="5.5" style="fill:var(--ink)"/><rect x="50" y="44" width="34" height="6" rx="3" fill="#fff" fill-opacity=".4"/>${deco ? decoSVG(deco) : ''}</svg>`;
 }
+/* ---------- Bocal vivant : on le secoue, on penche le téléphone ou on passe le doigt dessus, et la monnaie bouge ----------
+   Petit moteur physique (Verlet) : chaque pièce est un disque ; un billet est un segment rigide de deux disques, qui peut pencher.
+   Les murs suivent l'intérieur arrondi du bocal. La simulation ne tourne que pendant le mouvement, puis s'arrête. */
+const pjState = {};
+let pjT0 = 0, pjAnim = 0, pjG = [0, 1], pjGRest = [0, 1], pjFinger = null, pjShakeT = 0, pjClinkT = 0, pjSign = 0;
+const PJW = { L: 25, R: 195, T: 59, B: 267, CR: 37 };
+function pjBody(v, o, i) {
+  const h = pjRand(i + 31);
+  if (v >= 5) {
+    const x = o ? o.x : 110 + (h - 0.5) * 40, y = o ? o.y : 70, a0 = o ? o.a : 0;
+    const p = { x: x - 20, y, r: 12, m: 1.2 }, q = { x: x + 20, y, r: 12, m: 1.2 };
+    p.px = p.x; p.py = p.y; q.px = q.x; q.py = q.y;
+    return { v, bill: true, p, q, a0 };
+  }
+  const r = 20 * coinD(v), x = o ? o.x : 110 + (h - 0.5) * 60, y = o ? o.y : 70;
+  return { v, p: { x, y, px: x, py: y, r, m: r * r / 300 }, a: o ? o.a : 0 };
+}
+function pjPose(b) {
+  if (!b.bill) return { v: b.v, x: b.p.x, y: b.p.y, a: b.a };
+  const [p, q] = b.q.x >= b.p.x ? [b.p, b.q] : [b.q, b.p]; // un billet ne se retrouve jamais à l'envers
+  return { v: b.v, x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, a: Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI + b.a0 };
+}
+const pjSettleC = new Map();
+function pjSettle(L) { // la monnaie tombe une à une par la fente et se pose (calcul fait une fois, sans rien afficher)
+  const key = L.join(','), c = pjSettleC.get(key);
+  const clone = B => B.map(b => b.bill ? { ...b, p: { ...b.p }, q: { ...b.q } } : { ...b, p: { ...b.p } });
+  if (c) return clone(c);
+  const st = { B: [] };
+  L.forEach((v, i) => { st.B.push(pjBody(v, null, i)); for (let f = 0; f < 150; f++) { const m = pjStep(st, false); if (f > 10 && m < 0.08) break; } });
+  st.B.forEach(b => { b.p.px = b.p.x; b.p.py = b.p.y; if (b.bill) { b.q.px = b.q.x; b.q.py = b.q.y; } });
+  if (pjSettleC.size > 20) pjSettleC.clear();
+  pjSettleC.set(key, clone(st.B)); return st.B;
+}
+function pjWake(key) { return pjState[key] || null; }
+// Le bocal garde sa place sur ce téléphone : rouvert, chaque pièce est là où on l'a laissée (rien n'est envoyé ailleurs).
+function pjSave(key) {
+  const st = pjState[key]; if (!st) return;
+  const r = n => Math.round(n * 10) / 10;
+  try { localStorage.setItem('pepite-pj-' + key, JSON.stringify({ L: st.L, B: st.B.map(b => b.bill ? [r(b.p.x), r(b.p.y), r(b.q.x), r(b.q.y), b.a0] : [r(b.p.x), r(b.p.y), r(b.a % 360)]) })); } catch (e) {}
+}
+function pjLoad(key, L) {
+  try {
+    const o = JSON.parse(localStorage.getItem('pepite-pj-' + key) || 'null');
+    if (!o || !Array.isArray(o.L) || !Array.isArray(o.B) || o.L.length !== o.B.length || o.L.length > L.length || o.L.some((v, i) => v !== L[i])) return null;
+    const B = o.L.map((v, i) => { const z = o.B[i], b = pjBody(v, { x: 0, y: 0, a: 0 }, i); if (b.bill) { Object.assign(b.p, { x: z[0], y: z[1], px: z[0], py: z[1] }); Object.assign(b.q, { x: z[2], y: z[3], px: z[2], py: z[3] }); b.a0 = z[4] || 0; } else { Object.assign(b.p, { x: z[0], y: z[1], px: z[0], py: z[1] }); b.a = z[2] || 0; } return b; });
+    if (B.some(b => !isFinite(b.p.x + b.p.y))) return null;
+    return { L: o.L.slice(), B };
+  } catch (e) { return null; }
+}
+function pjWall(c) {
+  const r = c.r, cr = PJW.CR, xl = PJW.L + cr, xr = PJW.R - cr, yt = PJW.T + cr, yb = PJW.B - cr;
+  const cx = c.x < xl ? xl : c.x > xr ? xr : null, cy = c.y < yt ? yt : c.y > yb ? yb : null;
+  let hit = false;
+  if (cx !== null && cy !== null) { // coin arrondi
+    const dx = c.x - cx, dy = c.y - cy, d = Math.hypot(dx, dy), lim = cr - r;
+    if (d > lim) { c.x = cx + dx / d * lim; c.y = cy + dy / d * lim; hit = true; }
+  } else {
+    if (c.x < PJW.L + r) { c.x = PJW.L + r; hit = true; } else if (c.x > PJW.R - r) { c.x = PJW.R - r; hit = true; }
+    if (c.y < PJW.T + r) { c.y = PJW.T + r; hit = true; } else if (c.y > PJW.B - r) { c.y = PJW.B - r; hit = true; }
+  }
+  if (hit) { c.px += (c.x - c.px) * 0.25; c.py += (c.y - c.py) * 0.25; } // frottement contre le verre
+  return hit;
+}
+function pjClink(v) {
+  const now = performance.now(); if (now - pjClinkT < 70 || !sndOn()) return; pjClinkT = now;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); beep(1700 + Math.random() * 900, 0, 0.05, 'triangle', Math.min(0.06, 0.012 + v * 0.01)); } catch (e) {}
+}
+function pjStep(st, live = true) {
+  const C = []; st.B.forEach(b => { C.push(b.p); if (b.bill) C.push(b.q); });
+  const SUB = 4, h = 1 / 60 / SUB, g = 1500 * h * h, G = live ? pjG : [0, 1], F = live ? pjFinger : null;
+  let moving = 0;
+  for (let s = 0; s < SUB; s++) {
+    if (F) { const dx = pjFinger.x - pjFinger.cx, dy = pjFinger.y - pjFinger.cy, d = Math.hypot(dx, dy), mx = 2.5; if (d > mx) { pjFinger.cx += dx / d * mx; pjFinger.cy += dy / d * mx; } else { pjFinger.cx = pjFinger.x; pjFinger.cy = pjFinger.y; } pjFinger.rad = Math.min(14, pjFinger.rad + 0.5); } // le doigt glisse, il ne téléporte pas les pièces
+    for (const c of C) { const vx = (c.x - c.px) * 0.996, vy = (c.y - c.py) * 0.996; c.px = c.x; c.py = c.y; c.x += vx + G[0] * g; c.y += vy + G[1] * g; }
+    for (let it = 0; it < 3; it++) {
+      for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) {
+        const a = C[i], b = C[j], dx = b.x - a.x, dy = b.y - a.y, min = (a.r + b.r) * 0.88, d2 = dx * dx + dy * dy;
+        if (d2 >= min * min || d2 === 0) continue;
+        const d = Math.sqrt(d2), k = (min - d) / d, wa = b.m / (a.m + b.m), wb = a.m / (a.m + b.m);
+        if (live && it === 0 && s === 0) { const rv = Math.hypot((b.x - b.px) - (a.x - a.px), (b.y - b.py) - (a.y - a.py)); if (rv > 2.2) pjClink(rv); }
+        a.x -= dx * k * wa; a.y -= dy * k * wa; b.x += dx * k * wb; b.y += dy * k * wb;
+      }
+      for (const b of st.B) if (b.bill) { const dx = b.q.x - b.p.x, dy = b.q.y - b.p.y, d = Math.hypot(dx, dy) || 1, k = (d - 40) / d / 2; b.p.x += dx * k; b.p.y += dy * k; b.q.x -= dx * k; b.q.y -= dy * k; }
+      if (F) for (const c of C) { const dx = c.x - pjFinger.cx, dy = c.y - pjFinger.cy, min = c.r + pjFinger.rad, d = Math.hypot(dx, dy); if (d < min && d > 0) { c.x = pjFinger.cx + dx / d * min; c.y = pjFinger.cy + dy / d * min; } }
+      for (const c of C) pjWall(c);
+    }
+  }
+  for (const b of st.B) { const v = Math.hypot(b.p.x - b.p.px, b.p.y - b.p.py); moving = Math.max(moving, v); if (!b.bill) b.a += (b.p.x - b.p.px) / b.p.r * 57.3; }
+  return moving;
+}
+function pjRun(key) {
+  if (pjAnim) return;
+  let calm = 0, t0 = performance.now();
+  const tick = () => {
+    const st = pjState[key], el = document.querySelector(`.pjar[data-pj="${key}"]`);
+    if (!st || !el) { pjAnim = 0; return; }
+    const m = pjStep(st);
+    const its = el.querySelectorAll('.pjit'), P = st.B.map(pjPose), order = [...P.keys()].sort((i, j) => (P[i].v >= 5) - (P[j].v >= 5));
+    order.forEach((i, n) => { if (its[n]) its[n].setAttribute('transform', `translate(${P[i].x.toFixed(1)} ${P[i].y.toFixed(1)}) rotate(${P[i].a.toFixed(1)})`); });
+    if (pjFinger) t0 = performance.now(); if (pjT0 > t0) t0 = pjT0; // on s'arrête 7 s après le dernier geste, quoi qu'il arrive
+    calm = m < 0.12 && !pjFinger ? calm + 1 : 0;
+    if (calm > 40 || performance.now() - t0 > 7000) { pjAnim = 0; pjGRest = pjG.slice(); pjSave(key); return; }
+    pjAnim = requestAnimationFrame(tick);
+  };
+  pjAnim = requestAnimationFrame(tick);
+}
+function pjKick(key, f) { const st = pjWake(key); if (!st) return; pjT0 = performance.now(); st.B.forEach((b, i) => [b.p, b.bill ? b.q : null].forEach(c => { if (c) f(c, i); })); pjRun(key); }
+const pjKey = () => { const el = document.querySelector('.pjar[data-pj]'); return el ? el.dataset.pj : null; };
+const pjPt = (el, e) => { const m = el.getScreenCTM(); if (!m) return null; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return { x: p.x, y: p.y }; };
+let pjMotionAsked = false;
+function pjMotionAsk() { // iPhone : il faut demander la permission d'utiliser les mouvements, au premier toucher
+  if (pjMotionAsked) return; pjMotionAsked = true;
+  try { if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') DeviceMotionEvent.requestPermission().catch(() => {}); } catch (e) {}
+}
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest && e.target.closest('.pjar[data-pj]'); if (!el) return;
+  pjMotionAsk();
+  const key = el.dataset.pj, p = pjPt(el, e); if (!p || !pjWake(key)) return;
+  pjFinger = { ...p, cx: p.x, cy: p.y, rad: 0, key, moved: 0, id: e.pointerId };
+  try { el.setPointerCapture(e.pointerId); } catch (x) {}
+  pjRun(key);
+});
+document.addEventListener('pointermove', e => {
+  if (!pjFinger || e.pointerId !== pjFinger.id) return;
+  const el = document.querySelector(`.pjar[data-pj="${pjFinger.key}"]`); const p = el && pjPt(el, e); if (!p) return;
+  pjFinger.moved += Math.hypot(p.x - pjFinger.x, p.y - pjFinger.y); pjFinger.x = p.x; pjFinger.y = p.y;
+});
+const pjUp = e => {
+  if (!pjFinger || e.pointerId !== pjFinger.id) return;
+  const f = pjFinger; pjFinger = null;
+  if (f.moved < 6) pjKick(f.key, (c, i) => { const d = Math.hypot(c.x - f.x, c.y - f.y); if (d < 70) { c.py += (1.2 + pjRand(i) * 1.2) * (1 - d / 70); c.px += (pjRand(i + 9) - 0.5) * 1.2; } }); // une tape : ça saute un peu
+};
+document.addEventListener('pointerup', pjUp); document.addEventListener('pointercancel', pjUp);
+window.addEventListener('devicemotion', e => {
+  const key = pjKey(); if (!key) return;
+  const G = e.accelerationIncludingGravity, A = e.acceleration;
+  if (G && G.x !== null && G.y !== null) { // le téléphone penché : la monnaie glisse vers le bas réel
+    if (!pjSign && Math.abs(G.y) > 3) pjSign = Math.sign(G.y); // sens des axes selon le téléphone (Android et iPhone diffèrent)
+    const sg = pjSign || 1, gx = -sg * G.x, gy = sg * G.y, n = Math.hypot(gx, gy);
+    const t = n > 2.5 ? [gx / n, gy / n] : [0, 1];
+    pjG = [pjG[0] * 0.8 + t[0] * 0.2, pjG[1] * 0.8 + t[1] * 0.2];
+    if (!pjAnim && Math.hypot(pjG[0] - pjGRest[0], pjG[1] - pjGRest[1]) > 0.18 && pjWake(key)) pjRun(key);
+  }
+  const ax = A && A.x !== null ? A.x : 0, ay = A && A.y !== null ? A.y : 0, mag = Math.hypot(ax, ay, A && A.z || 0);
+  const now = performance.now();
+  if (mag > 13 && now - pjShakeT > 90) { // une secousse : tout saute dans le sens du geste
+    pjShakeT = now; const sg = pjSign || 1, k = Math.min(1, (mag - 13) / 25);
+    pjKick(key, (c, i) => { c.px += sg * ax * 0.06 * k + (pjRand(i + now % 97) - 0.5) * 1.2 * k; c.py += -sg * ay * 0.06 * k + (0.8 + pjRand(i + 3) * 1.6) * k; });
+  }
+});
 const pDia = v => (v < 5 && COIN_MM[v] ? ` style="--d:${(COIN_MM[v] / 25.75).toFixed(3)}"` : '');
 const pMoney = v => `<span class="pmoney${v >= 5 ? ' bill' : ''}"${v < 5 ? ` style="--d:${(COIN_MM[v] / 25.75).toFixed(3)}"` : ''}>${v >= 5 ? billSVG(v) : coinSVG(v)}</span>`;
 const pPile = n => `<span class="ppile">${Array.from({ length: n }, (_, i) => `<span style="--i:${i}">${coinSVG(1)}</span>`).join('')}</span>`;

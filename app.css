@@ -831,3 +831,4 @@ html:has(.psheet){overflow:hidden}
 .pjar .pdrop{animation:pdrop .6s cubic-bezier(.55,0,.9,.5) both}
 @keyframes pdrop{0%{transform:translateY(var(--dy));opacity:0}8%{opacity:1}78%{transform:translateY(0)}88%{transform:translateY(-5px)}100%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.pjar .pdrop{animation:none}}
+.pjar.pjlive{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
