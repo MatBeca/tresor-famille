@@ -832,3 +832,8 @@ html:has(.psheet){overflow:hidden}
 @keyframes pdrop{0%{transform:translateY(var(--dy));opacity:0}8%{opacity:1}78%{transform:translateY(0)}88%{transform:translateY(-5px)}100%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.pjar .pdrop{animation:none}}
 .pjar.pjlive{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+
+/* Espace parents, espace petit : interrupteur sur une ligne de compteur */
+.ledger.lsw{grid-template-columns:minmax(0,1fr) auto;width:100%;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.lsw[aria-checked=true] .pswitch{background:var(--grow)}.lsw[aria-checked=true] .pswitch::after{transform:translateX(22px)}
+.pform{margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--soft-bg,color-mix(in srgb,var(--line) 45%,transparent))}

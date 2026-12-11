@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '181'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '182'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -2276,17 +2276,20 @@ ${pdSheet(Object.assign(g, { ghost: g.lv === 1 ? model : '' }), q.m >= 5 && q.m 
   }
   return `<div class="petit">${top}${body}</div>`;
 }
+// Espace parents, enfant de l'espace petit : même présentation que les grands (une ligne par compteur, l'action au bout).
+const pMode = {};
 function petitParent(k) {
-  const P = ptot(k.id), amt = k.weekly > 0 ? k.weekly : 0.5, v = form['pg:' + k.id] || '';
+  const P = ptot(k.id), amt = k.weekly > 0 ? k.weekly : 0.5, v = form['pg:' + k.id] || '', auto = k.pauto !== false, mode = pMode[k.id] || '', dis = ready ? '' : 'disabled';
+  const manual = evs(k.id).some(e => e.t === 'pdon' && e.pending && !e.auto), out = mode === 'out';
   return `<div style="padding:12px 0;border-bottom:1px solid var(--line)"><b>${esc(k.name)}</b> <span class="soft small">· espace petit</span>
-<div class="ledger"><span><i class="dot" style="background:var(--grow)"></i>Dans sa tirelire</span><b>${f(P.total)}</b></div>
-${P.wait ? `<p class="soft small" style="margin:2px 0 0">${f(P.wait)} à ranger depuis son espace.</p>${evs(k.id).some(e => e.t === 'pdon' && e.pending && !e.auto) ? `<button class="link" data-act="pcancel" data-k="${k.id}" ${ready ? '' : 'disabled'}>Annuler l’argent ajouté pas encore rangé</button>` : ''}` : ''}
-<p style="margin:10px 0 4px;font-weight:800">Sa paie : ${f(amt)} chaque semaine</p><div class="pills">${[[true, 'Oui'], [false, 'Non']].map(([x, l]) => `<button class="pill" data-act="pauto" data-k="${k.id}" data-n="${x}" aria-pressed="${(k.pauto !== false) === x}" ${ready ? '' : 'disabled'}>${l}</button>`).join('')}</div>
-<p class="soft small" style="margin:4px 0 0">${k.pauto !== false ? `Chaque semaine, ${f(amt)} arrivent dans son espace, à ranger. Donnez-lui la vraie pièce le même jour.` : 'Ou donnez à la main, quand vous voulez :'}</p>
-<div class="row" style="margin-top:6px"><button class="btn gr sm" data-act="pgive" data-k="${k.id}" data-n="${amt}" ${ready ? '' : 'disabled'}>Donner ${f(amt)}</button></div>
-<label class="small">Autre montant (€)<input id="pg-${k.id}" type="text" inputmode="decimal" autocomplete="off" data-f="pg:${k.id}" value="${esc(v)}" placeholder="Ex. 1"></label>
-<div class="row"><button class="btn ghost sm" data-act="pgive" data-k="${k.id}" ${ready ? '' : 'disabled'}>Donner ce montant</button><button class="btn ghost sm" data-act="pout" data-k="${k.id}" ${ready ? '' : 'disabled'}>Retirer (dépensé)</button></div>
-<p class="soft small" style="margin:4px 0 0">C’est toujours du vrai argent : donnez les pièces en même temps, il les range dans sa tirelire à l’écran, une par une. Les jeux ne rapportent que des pépites, jamais d’argent.</p></div>`;
+<div class="ledger"><span><i class="dot" style="background:var(--grow)"></i>Dans sa tirelire</span><b>${f(P.total)}</b><button class="btn ghost sm" data-act="pmode" data-k="${k.id}" data-n="${out ? '' : 'out'}" ${P.total > 0 && ready ? '' : 'disabled'}>Retirer</button></div>
+${P.wait ? `<div class="ledger"><span><i class="dot" style="background:var(--gold)"></i>À ranger dans son espace</span><b>${f(P.wait)}</b>${manual ? `<button class="btn ghost sm" data-act="pcancel" data-k="${k.id}" ${dis}>Annuler l’ajout</button>` : ''}</div>` : ''}
+<button class="ledger lsw" role="switch" aria-checked="${auto}" data-act="pauto" data-k="${k.id}" data-n="${!auto}" ${dis}><span><i class="dot" style="background:var(--purse)"></i>Paie automatique : ${f(amt)} chaque lundi</span><i class="pswitch" aria-hidden="true"></i></button>
+<p class="soft small" style="margin:2px 0 0">${auto ? 'Elle arrive dans son espace, à ranger. Donnez la vraie pièce le même jour.' : 'Coupée : vous donnez à la main, quand vous voulez.'}</p>
+<div class="row" style="margin-top:8px"><button class="btn gr sm" data-act="pgive" data-k="${k.id}" data-n="${amt}" ${dis}>Donner ${f(amt)}</button><button class="btn ghost sm" data-act="pmode" data-k="${k.id}" data-n="${mode === 'give' ? '' : 'give'}" ${dis}>Autre montant</button></div>
+${mode ? `<div class="pform"><label class="small">${out ? 'Montant dépensé, à retirer de sa tirelire (€)' : 'Montant à donner (€)'}<input id="pg-${k.id}" type="text" inputmode="decimal" autocomplete="off" data-f="pg:${k.id}" value="${esc(v)}" placeholder="Ex. 1"></label>
+<div class="row"><button class="btn ${out ? '' : 'gr '}sm" data-act="${out ? 'pout' : 'pgive'}" data-k="${k.id}" ${dis}>${out ? 'Retirer' : 'Donner'}</button><button class="btn ghost sm" data-act="pmode" data-k="${k.id}" data-n="">Annuler</button></div></div>` : ''}
+<p class="soft small" style="margin:6px 0 0">Donnez toujours les vraies pièces en même temps : c’est votre enfant qui les range dans son bocal, à l’écran. Les jeux ne rapportent que des pépites, jamais d’argent.</p></div>`;
 }
 // Découpe d'un montant en vraies pièces et billets, centimes compris (espace petit).
 const pCoins = w => { let c = Math.round(w * 100); const out = []; for (const v of [5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1]) while (c >= v) { out.push(v / 100); c -= v; } return out; };
@@ -2689,8 +2692,9 @@ document.addEventListener('click', ev => {
     case 'pbuy': pBuy(+b.dataset.n, +b.dataset.v); break;
     case 'pflip': pFlip(+b.dataset.n); break;
     case 'ppep': { const m = medals(cur).find(x => x.id === b.dataset.n); if (m) pVoice(m.ok ? `${m.name} ! Tu l’as gagnée.` : `Pour gagner cette pépite : ${m.how}`); return; }
-    case 'pgive': { const x = kidOf(k), n = halfNum(b.dataset.n || form['pg:' + k]); if (!x || !ready) break; if (!(n > 0 && n <= 50)) { say('Montant entre 0,50 € et 50 €.'); break; } EV[k] = [...evs(k), { t: 'pdon', d: iso(), amount: n, pending: true }]; saveK(k); form['pg:' + k] = ''; say(`${f(n)} pour ${esc(x.name)}.`, `${esc(x.name)} les range dans sa tirelire, pièce par pièce, depuis son espace.`); break; }
-    case 'pout': { const x = kidOf(k), n = halfNum(form['pg:' + k]), P = ptot(k); if (!x || !ready) break; if (!(n > 0)) { say('Indiquez le montant dépensé.'); break; } if (n > P.total) { say(`Il n’y a que ${f(P.total)} dans sa tirelire.`); break; } EV[k] = [...evs(k), { t: 'pret', d: iso(), amount: n }]; saveK(k); form['pg:' + k] = ''; say(`${f(n)} retirés de la tirelire ${de(x.name)}.`); break; }
+    case 'pgive': { const x = kidOf(k), n = halfNum(b.dataset.n || form['pg:' + k]); if (!x || !ready) break; if (!(n > 0 && n <= 50)) { say('Montant entre 0,50 € et 50 €.'); break; } EV[k] = [...evs(k), { t: 'pdon', d: iso(), amount: n, pending: true }]; saveK(k); form['pg:' + k] = ''; pMode[k] = ''; say(`${f(n)} pour ${esc(x.name)}.`, `${esc(x.name)} les range dans sa tirelire, pièce par pièce, depuis son espace.`); break; }
+    case 'pmode': pMode[k] = b.dataset.n || ''; form['pg:' + k] = ''; if (pMode[k]) setTimeout(() => { const i = document.getElementById('pg-' + k); if (i) i.focus(); }, 60); break;
+    case 'pout': { const x = kidOf(k), n = halfNum(form['pg:' + k]), P = ptot(k); if (!x || !ready) break; if (!(n > 0)) { say('Indiquez le montant dépensé.'); break; } if (n > P.total) { say(`Il n’y a que ${f(P.total)} dans sa tirelire.`); break; } EV[k] = [...evs(k), { t: 'pret', d: iso(), amount: n }]; saveK(k); form['pg:' + k] = ''; pMode[k] = ''; say(`${f(n)} retirés de la tirelire ${de(x.name)}.`); break; }
     case 'pauto': { const x = kidOf(k); if (!x || !ready) break; x.pauto = b.dataset.n === 'true'; if (x.pauto) x.pautoFrom = ymdL(wk(new Date())); saveF(); pAutoPay(); if (x.pauto) say(`Chaque semaine, ${f(x.weekly)} arrivent dans l’espace ${de(x.name)}, à ranger.`, 'Pensez à lui donner la vraie pièce.'); break; }
     case 'kpetit': { const x = kidOf(k); if (!x || !ready) break; x.petit = b.dataset.n === 'true'; if (x.petit) { x.guided = true; if (!(x.weekly > 0)) x.weekly = 0.5; } else if (x.weekly < 1) x.weekly = 1; saveF(); if (k === cur) { pscr = 'home'; pgame = null; resetCoins(); } break; }
     case 'coinhint': say(`Pour ranger ${bigPay() ? 'ton argent' : 'une pièce'}, utilise les deux boutons juste en dessous : porte-monnaie ou tirelire.`); break;
