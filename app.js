@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '182'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '183'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -2285,11 +2285,10 @@ function petitParent(k) {
 <div class="ledger"><span><i class="dot" style="background:var(--grow)"></i>Dans sa tirelire</span><b>${f(P.total)}</b><button class="btn ghost sm" data-act="pmode" data-k="${k.id}" data-n="${out ? '' : 'out'}" ${P.total > 0 && ready ? '' : 'disabled'}>Retirer</button></div>
 ${P.wait ? `<div class="ledger"><span><i class="dot" style="background:var(--gold)"></i>À ranger dans son espace</span><b>${f(P.wait)}</b>${manual ? `<button class="btn ghost sm" data-act="pcancel" data-k="${k.id}" ${dis}>Annuler l’ajout</button>` : ''}</div>` : ''}
 <button class="ledger lsw" role="switch" aria-checked="${auto}" data-act="pauto" data-k="${k.id}" data-n="${!auto}" ${dis}><span><i class="dot" style="background:var(--purse)"></i>Paie automatique : ${f(amt)} chaque lundi</span><i class="pswitch" aria-hidden="true"></i></button>
-<p class="soft small" style="margin:2px 0 0">${auto ? 'Elle arrive dans son espace, à ranger. Donnez la vraie pièce le même jour.' : 'Coupée : vous donnez à la main, quand vous voulez.'}</p>
-<div class="row" style="margin-top:8px"><button class="btn gr sm" data-act="pgive" data-k="${k.id}" data-n="${amt}" ${dis}>Donner ${f(amt)}</button><button class="btn ghost sm" data-act="pmode" data-k="${k.id}" data-n="${mode === 'give' ? '' : 'give'}" ${dis}>Autre montant</button></div>
-${mode ? `<div class="pform"><label class="small">${out ? 'Montant dépensé, à retirer de sa tirelire (€)' : 'Montant à donner (€)'}<input id="pg-${k.id}" type="text" inputmode="decimal" autocomplete="off" data-f="pg:${k.id}" value="${esc(v)}" placeholder="Ex. 1"></label>
-<div class="row"><button class="btn ${out ? '' : 'gr '}sm" data-act="${out ? 'pout' : 'pgive'}" data-k="${k.id}" ${dis}>${out ? 'Retirer' : 'Donner'}</button><button class="btn ghost sm" data-act="pmode" data-k="${k.id}" data-n="">Annuler</button></div></div>` : ''}
-<p class="soft small" style="margin:6px 0 0">Donnez toujours les vraies pièces en même temps : c’est votre enfant qui les range dans son bocal, à l’écran. Les jeux ne rapportent que des pépites, jamais d’argent.</p></div>`;
+<p class="soft small" style="margin:2px 0 0">${auto ? 'Elle arrive dans son espace, à ranger. Donnez la vraie pièce le même jour.' : 'Coupée : rien n’arrive tout seul.'} Pour donner d’autres pièces, touchez le + dans son espace.</p>
+${mode ? `<div class="pform"><label class="small">Montant dépensé, à retirer de sa tirelire (€)<input id="pg-${k.id}" type="text" inputmode="decimal" autocomplete="off" data-f="pg:${k.id}" value="${esc(v)}" placeholder="Ex. 1"></label>
+<div class="row"><button class="btn sm" data-act="pout" data-k="${k.id}" ${dis}>Retirer</button><button class="btn ghost sm" data-act="pmode" data-k="${k.id}" data-n="">Annuler</button></div></div>` : ''}
+</div>`;
 }
 // Découpe d'un montant en vraies pièces et billets, centimes compris (espace petit).
 const pCoins = w => { let c = Math.round(w * 100); const out = []; for (const v of [5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1]) while (c >= v) { out.push(v / 100); c -= v; } return out; };
