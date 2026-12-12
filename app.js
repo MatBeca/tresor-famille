@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '183'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '184'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -503,11 +503,11 @@ const gLeft = (k, id) => { if (k.test || perDay() === 0) return 99; const t = k.
 const unlimited = k => k.test || perDay() === 0;
 function gameCard(k) {
   const ids = Object.keys(GAMES).filter(id => gameLv(k, id) && gameOpen(k, id)), left = ids.reduce((a, id) => a + gLeft(k, id), 0);
-  return `<button class="todo gamecard" data-act="go" data-v="jeux"><span class="ic" aria-hidden="true">🎮</span><span><b>Jeux</b><small>${k.test ? 'Mode test : parties illimitées' : perDay() === 0 ? 'Parties illimitées' : left ? `${left} partie${left > 1 ? 's' : ''} à jouer aujourd’hui` : 'Reviens demain pour rejouer !'}</small></span><span class="end">${I.chev}</span></button>`;
+  return `<button class="todo gamecard" data-act="go" data-v="jeux"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:36px;height:36px"><g fill="#f5b323" stroke="#7A4B00" stroke-width="1.3" stroke-linejoin="round"><circle cx="12" cy="6.3" r="3.1"/><path d="M9.1 10.3h5.8l-1.1 1.5c.4 2.5 1.5 4.6 3.1 6.1H7.1c1.6-1.5 2.7-3.6 3.1-6.1z"/><rect x="5.4" y="17.9" width="13.2" height="3.3" rx="1.3"/></g><path d="M10.5 5.4a1.7 1.7 0 0 1 1.7-1.2M11 12.4c-.2 1.8-.8 3.3-1.6 4.5" fill="none" stroke="#fff3c4" stroke-width="1.1" stroke-linecap="round"/></svg></span><span><b>Jeux éducatifs</b><small>${k.test ? 'Mode test : parties illimitées' : perDay() === 0 ? 'Parties illimitées' : left ? `${left} partie${left > 1 ? 's' : ''} à jouer aujourd’hui` : 'Reviens demain pour rejouer !'}</small></span><span class="end">${I.chev}</span></button>`;
 }
 function jeuxView(k) {
   const lv = gLevel(k);
-  return `<button class="backlink" data-act="go" data-v="home">${I.chev}<span>Ma tirelire</span></button><p class="kicker">Jouer pour apprendre</p><h2 class="title">Jeux</h2>
+  return `<button class="backlink" data-act="go" data-v="home">${I.chev}<span>Ma tirelire</span></button><p class="kicker">Jouer pour apprendre</p><h2 class="title">Jeux éducatifs</h2>
 <p class="lead">De petits jeux pour devenir un as de l’argent. ${unlimited(k) ? 'Tes parents t’ont donné des parties illimitées.' : `${perDay()} partie${perDay() > 1 ? 's' : ''} par jour et par jeu.`}</p>
 <section class="card"><h3>Ton niveau</h3><div class="pills">${LEVELS.map(([v, l, a]) => `<button class="pill" data-act="jxlevel" data-n="${v}" aria-pressed="${lv === v}">${l} <small>${a}</small></button>`).join('')}</div></section>
 ${Object.entries(GAMES).filter(([id]) => gameLv(k, id)).sort(([a], [b]) => gameOpen(k, b) - gameOpen(k, a)).map(([id, g]) => { // jeux ouverts d'abord
