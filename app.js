@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '184'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '185'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -717,9 +717,9 @@ function bourseView(k, t) {
   const pays = F.parents === 'parents' || F.parents === 'papamaman' ? 'nt' : '';
   const diceH = `<h3 class="sec">${rolled ? 'Le dé de la semaine' : '2. Lance le dé'}</h3><section class="card dicebox">${p === 'none' ? `<p class="result">Tu ne joues pas la bourse.</p><p style="margin:0">Ta tirelire ne bouge pas : pas de gain, pas de perte. Tu peux changer d’avis quand tu veux, juste en dessous.</p>`
   : `<p class="soft small" style="margin:0">Ta stratégie : <b>${POST[p].name}</b></p><div id="die">${die(rolled ? t.bourse.face : 6, 132)}</div>
-${rolled ? `<p class="result">Dé ${t.bourse.face} : ${t.bourse.rate < 0 ? 'semaine difficile' : t.bourse.rate === 0 ? 'semaine calme' : 'belle semaine'} !</p><p style="margin:0">Ta tirelire a ${t.bourse.gain < 0 ? 'perdu' : 'gagné'} <b class="${t.bourse.gain < 0 ? 'neg' : 'g'}">${f(Math.abs(t.bourse.gain))}</b>. Prochain lancer la semaine prochaine.</p>`
+${rolled ? `<p class="result">Dé ${t.bourse.face} : ${t.bourse.rate < 0 ? 'semaine difficile' : t.bourse.rate === 0 ? 'semaine calme' : 'belle semaine'} !</p><p style="margin:0">${t.bourse.gain ? `Ta tirelire a ${t.bourse.gain < 0 ? 'perdu' : 'gagné'} <b class="${t.bourse.gain < 0 ? 'neg' : 'g'}">${f(Math.abs(t.bourse.gain))}</b>.` : 'Ta tirelire n’a pas bougé.'} Prochain lancer la semaine prochaine.</p>`
     : t.total > 0 ? `<button class="btn full" data-act="roll" ${ready ? '' : 'disabled'}>Lancer le dé</button>` : `<p style="margin:0">Place d’abord quelques pièces dans ta tirelire : le dé agit sur ce qu’il y a dans ta tirelire.</p>`}
-${recent.length ? `<div class="recent">${recent.map(e => `<span class="${e.gain < 0 ? 'neg' : e.gain > 0 ? 'g' : ''}">${eurS(e.gain)}</span>`).join('')}</div>` : ''}`}
+${recent.length > (rolled ? 1 : 0) ? `<p class="recenth">Tes derniers lancers</p><div class="recent">${recent.slice(rolled ? 1 : 0, rolled ? 6 : 5).map(e => `<span class="${e.gain < 0 ? 'neg' : e.gain > 0 ? 'g' : ''}">${e.face ? miniDie(e.face, e.gain > 0 ? '#13a05a' : e.gain < 0 ? '#e0434f' : '#a39cb8') : ''}<b>${e.gain ? eurS(e.gain) : '0 €'}</b><small>${dateFr(e.d)}</small></span>`).join('')}</div>` : ''}`}
 </section>`;
   const stratH = `<h3 class="sec">${rolled ? 'Ta stratégie' : '1. Choisis ta stratégie'}</h3><p class="lead">Chaque face du dé te dit ce qui arrive à ${own ? `ta tirelire de ${f(start)}` : 'une tirelire de 100 € (exemple)'} : en vert tu gagnes, en rouge tu perds. Compte les faces ! Plus ta tirelire est pleine, plus les montants sont gros : le dé gagne, ou perd, une part de tout ce qu’il y a dedans.</p>
 <div class="list">${Object.keys(POST).map(q => postureCard(q, q === p, start, own)).join('')}</div>`;

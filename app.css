@@ -117,8 +117,10 @@ input:focus,select:focus{border-color:var(--kid);outline:none}
 .faces{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:14px;text-align:center;font-size:14px;font-weight:800}
 .faces div{display:grid;justify-items:center;gap:3px}
 .result{font:600 21px Fredoka,sans-serif;margin:0}
-.recent{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.recent span{border-radius:99px;padding:4px 10px;font-weight:800;font-size:14px;background:var(--glass)}
+.recenth{margin:16px 0 6px;font-size:13px;font-weight:800;color:var(--soft)}
+.recent{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.recent span{display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:14px;padding:8px 2px 6px;background:var(--glass);min-width:0}
+.recent span svg{width:24px;height:24px}.recent b{font-size:13px;white-space:nowrap}.recent small{font-size:11px;color:var(--soft);font-weight:700}
 
 /* futur */
 .step{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-weight:800}
