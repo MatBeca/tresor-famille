@@ -592,6 +592,7 @@ svg.masc .mstar{transform-box:fill-box;transform-origin:center;animation:mspark 
 .dpeur{position:absolute;right:10px;top:34px;width:78px;pointer-events:none}
 .dpeur svg{width:78px;height:63px;display:block;animation:mpop .35s ease-out both,mshake .18s ease-in-out .35s infinite}
 @keyframes mshake{0%,100%{transform:translateX(0)}50%{transform:translateX(2px) rotate(2deg)}}
+.dpeur.calme svg{animation:mpop .35s ease-out both}
 @media(prefers-reduced-motion:reduce){svg.masc,svg.masc .mstar,.dpeur svg{animation:none}}
 .mbox .mwow{position:absolute;left:-12px;top:-34px;width:84px;transform:rotate(-10deg);pointer-events:none}.mbox .mwow svg{width:84px;height:68px;display:block}
 /* mascotte : la main (mini pépite) et ses gestes */

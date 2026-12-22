@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '186'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '187'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -64,7 +64,7 @@ const MVB = { full: '22 24 172 140', tight: '31 45 152 118', wide: '8 16 186 148
 // Contour de découpe commun : injecté ici pour ne pas dépendre d'un index.html resté en cache.
 if (!document.getElementById('pcpm')) document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><clipPath id="pcp"><path d="${BODY}"/></clipPath><clipPath id="pcpm"><path d="${MINI_D}"/></clipPath><clipPath id="pjc"><rect x="25" y="59" width="170" height="208" rx="37"/></clipPath></defs></svg>`);
 /* La mini pépite sert de main : position, rotation et échelle par geste (centre au repos : 52,5 ; 146). */
-const POSES = { rest: [52.5, 146, 0, 1], wave: [38, 92, 30, 1.05], point: [42, 126, -30, 1], chalk: [40, 124, -40, 1], coin: [42, 150, 0, 1], flag: [38, 100, 10, 1], heart: [50, 146, 0, 1], bite: [116, 144, -25, 1], mouth: [106, 140, 0, 1.1] };
+const POSES = { rest: [52.5, 146, 0, 1], wave: [38, 92, 30, 1.05], point: [42, 126, -30, 1], chalk: [40, 124, -40, 1], coin: [42, 150, 0, 1], flag: [38, 100, 10, 1], heart: [50, 146, 0, 1], bite: [116, 144, -25, 1], mouth: [106, 140, 0, 1.1], chin: [94, 146, -12, 1] };
 const PROPS = {
   point: '<path d="M46,122 L24,44" stroke="#7A4B00" stroke-width="7" stroke-linecap="round"/><path d="M46,122 L24,44" stroke="#D08A3E" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="44" r="4.5" fill="#fff" stroke="#7A4B00" stroke-width="2.5"/>',
   chalk: '<rect x="26" y="78" width="10" height="30" rx="3" transform="rotate(-28 31 93)" fill="#fff" stroke="#7A4B00" stroke-width="3"/><path d="M17,76 l-6,-3 M22,71 l-2,-6" stroke="#C9C4D8" stroke-width="2.5" stroke-linecap="round"/>',
@@ -2519,7 +2519,8 @@ function roll() {
   rolling = true; sfx('dice');
   const el = document.getElementById('die'), face = 1 + Math.floor(Math.random() * 6), quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let i = 0;
-  if (el && !quick && postOf(cur) === 'aventurier') el.insertAdjacentHTML('afterend', `<span class="dpeur">${MASCOT('peur')}</span>`);
+  // Pendant que le dé roule : peur en Aventurier, attentive dans les autres stratégies.
+  if (el && !quick) { const av = postOf(cur) === 'aventurier'; el.insertAdjacentHTML('afterend', `<span class="dpeur${av ? '' : ' calme'}">${MASCOT(av ? 'peur' : 'attentive')}</span>`); }
   const spin = quick || !el ? null : setInterval(() => { el.innerHTML = die(1 + Math.floor(Math.random() * 6), 132); el.style.transform = `rotate(${(i++ % 2 ? -1 : 1) * 16}deg) scale(1.08)`; }, 85);
   setTimeout(() => {
     if (spin) clearInterval(spin);
@@ -2527,7 +2528,7 @@ function roll() {
     const before = tot(cur).total, md0 = medalSet(cur), rate = facesOf(cur)[face - 1], gain = faceEur(Math.max(0, before), facesOf(cur))[face - 1];
     EV[cur] = [...evs(cur), { t: 'bourse', d: iso(), face, rate, gain }];
     rolling = false; saveK(cur); sfx(rate > 0 ? 'win' : rate < 0 ? 'lose' : 'flat');
-    sayMs(before, rate > 0 ? `Dé ${face} : +${f(gain)} dans ta tirelire !` : rate < 0 ? `Dé ${face} : ta tirelire perd ${f(Math.abs(gain))}.` : `Dé ${face} : rien ne bouge cette semaine.`, rate < 0 ? 'Ça arrive, la semaine prochaine sera peut-être meilleure.' : '', rate > 0 ? (rate === Math.max(...facesOf(cur)) ? 'etonnee' : 'ravie') : rate < 0 ? (rate === Math.min(...facesOf(cur)) && rate <= -3 ? 'sonnee' : 'triste') : 'pensive:rest');
+    sayMs(before, rate > 0 ? `Dé ${face} : +${f(gain)} dans ta tirelire !` : rate < 0 ? `Dé ${face} : ta tirelire perd ${f(Math.abs(gain))}.` : `Dé ${face} : rien ne bouge cette semaine.`, rate < 0 ? 'Ça arrive, la semaine prochaine sera peut-être meilleure.' : '', rate > 0 ? (rate === Math.max(...facesOf(cur)) ? 'etonnee' : 'ravie') : rate < 0 ? (rate === Math.min(...facesOf(cur)) && rate <= -3 ? 'sonnee' : rate >= -1 ? 'genee' : 'triste') : 'pensive:chin');
     { const nm = newMedal(cur, md0); if (nm) say(nm, toast && toast.msg, 'eblouie'); }
     render();
   }, quick ? 30 : 1300);
