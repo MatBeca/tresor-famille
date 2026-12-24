@@ -883,5 +883,9 @@ html:has(.psheet){overflow:hidden}
 .dest.dpig.over{box-shadow:0 0 0 4px color-mix(in srgb,var(--purse) 35%,transparent)}
 
 /* Bourse, à partir du 2e lancer : stratégie en une ligne, faces du dé en petit */
-.bstrat{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:-4px 0 6px;font-size:15px}
 .dicebox .dfaces{width:100%}
+.bseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;padding:4px;border-radius:16px;background:var(--glass)}
+.bseg button{border:0;border-radius:12px;padding:9px 2px;background:none;font-family:inherit;font-weight:800;font-size:13px;line-height:1.15;color:var(--soft);cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.bseg button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 18%,transparent),0 0 0 2px var(--red)}
+.bdesc{margin:8px 0 0;font-size:14.5px;text-align:center;width:100%}
+.bsep{width:100%;height:1px;background:var(--line);margin:14px 0 6px}

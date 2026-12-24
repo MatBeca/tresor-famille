@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '192'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '193'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -172,7 +172,7 @@ applyTheme();
 let user, auth, fdb;
 let F = null, famLoaded = false, famServer = false, lastF = '';
 const EV = {}, GOAL = {}, PAUSE = {}, KL = {}, lastK = {}, kidUnsubs = {};
-let goalEdit = false, goalDropArm = false, resetFor = null, payHelp = null, bStrat = false, bHelp = false;
+let goalEdit = false, goalDropArm = false, resetFor = null, payHelp = null, bHelp = false;
 let famUnsub = null, ready = false, status = '', offlineTimer = null;
 let view = 'home', cur = null, lock = null, pinOk = false, pinBuf = '', pinBad = false, pinAsk = false, pinFor = null;
 const KID_UNDO = ['paie', 'recu', 'posture']; // ce qu'un enfant peut annuler seul sur un appareil verrouillé
@@ -729,14 +729,16 @@ function bourseView(k, t) {
   const start = Math.max(0, r2(t.total)); // toujours la vraie tirelire de l'enfant
   const pays = F.parents === 'parents' || F.parents === 'papamaman' ? 'nt' : '', payer = `${P().label.toLowerCase()} qui le paie${pays}`;
   const first = !t.rolls.length; // première fois : on explique tout ; ensuite, l'essentiel d'abord, le reste replié
-  const faces = p !== 'none' && !rolled && start > 0 ? `<p class="recenth">Ce que chaque face peut faire</p><span class="dfaces">${faceEur(start, POST[p].faces).map((x, i) => `<span class="df ${x > 0 ? 'up' : x < 0 ? 'dn' : ''}">${miniDie(i + 1, x > 0 ? '#13a05a' : x < 0 ? '#e0434f' : '#a39cb8')}<b>${eurS(x)}</b></span>`).join('')}</span>` : '';
+  const faces = p !== 'none' && start > 0 ? `<span class="dfaces">${faceEur(start, POST[p].faces).map((x, i) => `<span class="df ${x > 0 ? 'up' : x < 0 ? 'dn' : ''}">${miniDie(i + 1, x > 0 ? '#13a05a' : x < 0 ? '#e0434f' : '#a39cb8')}<b>${eurS(x)}</b></span>`).join('')}</span>` : '';
   const hist = recent.length > (rolled ? 1 : 0) ? `<p class="recenth">Tes derniers lancers</p><div class="recent">${recent.slice(rolled ? 1 : 0, rolled ? 6 : 5).reverse().map(e => `<span class="${e.gain < 0 ? 'neg' : e.gain > 0 ? 'g' : ''}">${e.face ? miniDie(e.face, e.gain > 0 ? '#13a05a' : e.gain < 0 ? '#e0434f' : '#a39cb8') : ''}<b>${e.gain ? eurS(e.gain) : '0 €'}</b><small>${dateFr(e.d)}</small></span>`).join('')}</div>` : '';
-  const stratLine = first ? '' : `<div class="bstrat"><span>Ta stratégie : <b>${POST[p].name}</b></span><button class="btn ghost sm" data-act="bstrat" aria-expanded="${bStrat}">${bStrat ? 'Fermer' : 'Changer'}</button></div>`;
-  const diceCard = `<section class="card dicebox">${stratLine}${p === 'none' ? `<p class="result">Tu ne joues pas la bourse.</p><p style="margin:0">Ta tirelire ne bouge pas : pas de gain, pas de perte.${first ? ' Tu peux changer d’avis quand tu veux, juste au-dessus.' : ''}</p>`
-  : `${first ? `<p class="soft small" style="margin:0">Ta stratégie : <b>${POST[p].name}</b></p>` : ''}<div id="die">${die(rolled ? t.bourse.face : 6, first ? 132 : 112)}</div>
+  // Les 4 stratégies restent toujours visibles, au-dessus du dé : on choisit avant de lancer, et on voit tout de suite ce que fait chaque face.
+  const stratLine = first ? '' : `<p class="recenth" style="margin-top:0">Ta stratégie${rolled && p !== 'none' ? ' pour le prochain lancer' : ''}</p><div class="bseg" role="radiogroup" aria-label="Ta stratégie">${Object.keys(POST).map(q => `<button class="${q === p ? 'on' : ''}" role="radio" aria-checked="${q === p}" data-act="posture" data-n="${q}" ${ready ? '' : 'disabled'}>${POST[q].name}</button>`).join('')}</div>
+<p class="bdesc">${POST[p].txt}</p>${faces}`;
+  const diceCard = `<section class="card dicebox">${stratLine}${p === 'none' ? `${first ? '<p class="result">Tu ne joues pas la bourse.</p><p style="margin:0">Ta tirelire ne bouge pas : pas de gain, pas de perte. Tu peux changer d’avis quand tu veux, juste au-dessus.</p>' : '<p style="margin:6px 0 0">Les 6 faces ne changent rien : ta tirelire ne bouge pas. Choisis une autre stratégie pour lancer le dé.</p>'}${hist}`
+  : `${first ? `<p class="soft small" style="margin:0">Ta stratégie : <b>${POST[p].name}</b></p>` : '<div class="bsep"></div>'}<div id="die">${die(rolled ? t.bourse.face : 6, first ? 132 : 112)}</div>
 ${rolled ? `<p class="result">Dé ${t.bourse.face} : ${t.bourse.rate < 0 ? 'semaine difficile' : t.bourse.rate === 0 ? 'semaine calme' : 'belle semaine'} !</p><p style="margin:0">${t.bourse.gain ? `Ta tirelire a ${t.bourse.gain < 0 ? 'perdu' : 'gagné'} <b class="${t.bourse.gain < 0 ? 'neg' : 'g'}">${f(Math.abs(t.bourse.gain))}</b>.` : 'Ta tirelire n’a pas bougé.'} Prochain lancer la semaine prochaine.</p>`
     : t.total > 0 ? `<button class="btn full" data-act="roll" ${ready ? '' : 'disabled'}>Lancer le dé</button>` : `<p style="margin:0">Place d’abord quelques pièces dans ta tirelire : le dé agit sur ce qu’il y a dans ta tirelire.</p>`}
-${first ? '' : faces}${hist}`}</section>`;
+${hist}`}</section>`;
   const cards = `<div class="list">${Object.keys(POST).map(q => postureCard(q, q === p, start, true)).join('')}</div>`;
   const more = `<p style="margin:0 0 8px">Une fois par semaine, tu lances le dé. Selon la face, ta tirelire gagne ou perd une petite part de ce qu’il y a dedans : plus elle est pleine, plus les montants sont gros. C’est un jeu : ce que ton argent gagne ici, c’est ${payer}.</p>
 <p style="margin:0">Le dé est plus généreux que la vraie Bourse, pour qu’on voie l’effet plus vite. Avec une petite tirelire, prendre plus de risques rapporte à peine plus : l’écart se creuse quand la tirelire grossit, et avec le temps. Regarde « Futur ».</p>`;
@@ -745,7 +747,6 @@ ${first ? '' : faces}${hist}`}</section>`;
 <h3 class="sec">2. Lance le dé</h3>${diceCard}
 <p class="soft small" style="margin:10px 4px 0">Le dé est plus généreux que la vraie Bourse, pour qu’on voie l’effet plus vite. Regarde ensuite « Futur ».</p>`;
   return `<h2 class="title">La bourse de la semaine</h2>${diceCard}
-${bStrat ? `<h3 class="sec">Choisis ta stratégie</h3><p class="lead">En vert tu gagnes, en rouge tu perds.${rolled && p !== 'none' ? ' Un changement comptera pour le prochain lancer.' : ''}</p>${cards}` : ''}
 <section class="card help"><button class="helphead" data-act="bhelp" aria-expanded="${bHelp}"><span>Comment ça marche ?</span>${bHelp ? '<span class="soft small">Masquer</span>' : I.chev}</button>${bHelp ? `<div style="margin-top:10px">${more}</div>` : ''}</section>`;
 }
 
@@ -2798,7 +2799,6 @@ document.addEventListener('click', ev => {
       resetCoins(); if (ow.length <= 1) { view = 'home'; window.scrollTo(0, 0); } break;
     }
     case 'gift': if (ready) doGift(parseFloat(b.dataset.r)); break;
-    case 'bstrat': bStrat = !bStrat; break;
     case 'bhelp': bHelp = !bHelp; break;
     case 'payhelp': payHelp = !(payHelp === null ? !tot(cur).paie : payHelp); break;
     case 'pm': { const v = projInv[cur]; projInv[cur] = Math.max(0, r50(v - (v > 20 ? 5 : v > 10 ? 1 : 0.5))); break; }
@@ -2911,7 +2911,7 @@ document.addEventListener('click', ev => {
     case 'fold': { const n = b.dataset.n; if (FOLD.has(n)) FOLD.delete(n); else FOLD.add(n); try { localStorage.setItem('pepite-fold', JSON.stringify([...FOLD])); } catch (e) {} break; }
     case 'kadd': if (ready && kids().length < MAXKIDS) { const id = uid6(); const used = kids().map(z => z.color); F.kids.push({ id, start: iso(), posture: F.defaultPosture || 'equilibre', name: 'Nouvel enfant', birth: '2018-01-01', weekly: 3, color: PAL.find(c => !used.includes(c)) || PAL[0] }); EV[id] = []; KL[id] = true; saveK(id); saveF(); syncKids(); cur = id; say('Enfant ajouté : complétez sa fiche.'); } break;
     case 'kdel': if (ready) { if (delArm !== k) delArm = k; else { F.kids = F.kids.filter(z => z.id !== k); saveF(); queue('del' + k, () => deleteDoc(doc(fdb, 'familles', user.uid, 'enfants', k))); syncKids(); delArm = null; ensureCur(); say('Enfant supprimé.'); } } break;
-    case 'posture': bStrat = false; if (ready && POST[b.dataset.n] && postOf(cur) !== b.dataset.n) { const x = kidOf(cur), prev = postOf(cur); x.posture = b.dataset.n; saveF(); EV[cur] = [...evs(cur), { t: 'posture', d: iso(), p: b.dataset.n, prev }]; saveK(cur); say(b.dataset.n === 'none' ? 'Tu ne joues plus la bourse.' : `Stratégie ${POST[b.dataset.n].name} choisie !`, b.dataset.n === 'aventurier' ? 'Attention : tu peux gagner gros, mais aussi perdre.' : ''); } break;
+    case 'posture': if (ready && POST[b.dataset.n] && postOf(cur) !== b.dataset.n) { const x = kidOf(cur), prev = postOf(cur); x.posture = b.dataset.n; saveF(); EV[cur] = [...evs(cur), { t: 'posture', d: iso(), p: b.dataset.n, prev }]; saveK(cur); say(b.dataset.n === 'none' ? 'Tu ne joues plus la bourse.' : `Stratégie ${POST[b.dataset.n].name} choisie !`, b.dataset.n === 'aventurier' ? 'Attention : tu peux gagner gros, mais aussi perdre.' : ''); } break;
     case 'logout': try { localStorage.removeItem('pepite-lock'); } catch (e) {} lock = null; view = 'home'; signOut(auth); return;
   }
   render();
