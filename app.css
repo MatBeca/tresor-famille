@@ -875,3 +875,9 @@ html:has(.psheet){overflow:hidden}
 @keyframes payok{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
 @media (prefers-reduced-motion:reduce){.paynext,.dests.live .dico,.btn.payok{animation:none}}
 .paysum+.btn.full,.dests+.btn.full{margin-top:14px}
+
+.paytray .coin{touch-action:none;cursor:grab}
+.coin.paygh{position:fixed;z-index:999;pointer-events:none;margin:0;filter:drop-shadow(0 8px 10px rgba(0,0,0,.3));will-change:transform}
+.dests.dragging .dest{transition:transform .15s,border-color .15s}
+.dest.over{transform:scale(1.04);border-style:solid!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--grow) 25%,transparent)}
+.dest.dpig.over{box-shadow:0 0 0 4px color-mix(in srgb,var(--purse) 35%,transparent)}
