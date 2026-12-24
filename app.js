@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '194'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '195'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -2143,7 +2143,7 @@ const PDCOL = [ // exactement les couleurs des pièces et des billets de l'appli
 const PENCIL = '<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(40 32 32)"><rect x="24" y="6" width="16" height="40" rx="2" fill="#f5b323" stroke="#6e4400" stroke-width="3"/><rect x="24" y="6" width="16" height="8" fill="#e0438f" stroke="#6e4400" stroke-width="3"/><path d="M24 46 32 60 40 46Z" fill="#ffd9a8" stroke="#6e4400" stroke-width="3" stroke-linejoin="round"/><path d="M29.5 55 32 60 34.5 55Z" fill="#2b3040"/></g></svg>';
 // Feuille de dessin, partagée par le jeu des petits et l'atelier des grands.
 const pdS = () => { if (view === 'jeu' && party && !party.done) { const r = party.rounds[party.i]; if (r && r.kind === 'draw') return Object.assign(r, { ok: !!party.ans }); } return pgame && pgame.id === 'dessin' ? pgame : null; };
-const pdSheet = (g, wide) => `<div class="pdraw${wide ? ' wide' : ''}">${g.ghost ? `<div class="pdghost" aria-hidden="true">${g.ghost}</div>` : ''}<canvas id="pdc" width="600" height="${wide ? 420 : 600}" aria-label="Ta feuille de dessin"></canvas></div>
+const pdSheet = (g, wide) => `${g.why ? `<p class="msg pdwhy" role="status">${esc(g.why)}</p>` : ''}<div class="pdraw${wide ? ' wide' : ''}">${g.ghost ? `<div class="pdghost" aria-hidden="true">${g.ghost}</div>` : ''}<canvas id="pdc" width="600" height="${wide ? 420 : 600}" aria-label="Ta feuille de dessin"></canvas></div>
 <div class="pdpal">${PDCOL.map(c => `<button class="pdc${g.col === c ? ' on' : ''}" style="--c:${c}" data-act="pdcol" data-c="${c}" aria-label="Couleur"></button>`).join('')}</div>
 <div class="pdtools"><button class="pround${g.w < 20 ? ' on' : ''}" data-act="pdw" data-n="8" aria-label="Trait fin"><i class="pdt" style="--w:6px"></i></button><button class="pround${g.w >= 20 ? ' on' : ''}" data-act="pdw" data-n="30" aria-label="Gros trait"><i class="pdt" style="--w:18px"></i></button><button class="pround" data-act="pdundo" aria-label="Annuler le dernier trait">↶</button><button class="pround" data-act="pdclear" aria-label="Tout effacer">🗑️</button><button class="pround pdok" data-act="pddone" aria-label="J'ai fini" ${g.strokes.length ? '' : 'disabled'}>✓</button></div>`;
 // Les traits sont gardés en mémoire : la feuille est redessinée après chaque rafraîchissement de l'écran.
@@ -2186,6 +2186,61 @@ function payFlyEnd() { // la pièce part de la file et se pose dans sa case
   const r = el.getBoundingClientRect(), dx = f0.r.left + f0.r.width / 2 - (r.left + r.width / 2), dy = f0.r.top + f0.r.height / 2 - (r.top + r.height / 2), k = f0.r.width / (r.width || 1);
   el.animate([{ transform: `translate(${dx}px,${dy}px) scale(${k})` }, { transform: `translate(${dx * 0.45}px,${dy * 0.45 - 40}px) scale(${(k + 1) / 2})`, offset: 0.5 }, { transform: 'translate(0,0) scale(1)' }], { duration: 420, easing: 'cubic-bezier(.3,.7,.4,1)' });
   const box = el.closest('.dest'); if (box && box.animate) box.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 260, delay: 380 });
+}
+// Le dessin doit ressembler un minimum au modèle avant d'être validé : assez grand, la bonne forme (rond, rectangle, pépite),
+// les bonnes couleurs, et pour les grands quelques détails (le chiffre, les yeux). Les petits ont des seuils plus doux.
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const PD_LINE = ['#6e4400', '#1d3766', '#2b3040', '#7A4B00', '#ffffff']; // contours et chiffres : ni bons ni mauvais
+function pdModel(m) {
+  const gold = ['#f0ae1c', '#ffd760', '#c78300', '#f5b323', '#ffd23f', '#fff59a', '#f58a1f'], silver = ['#d7dde7', '#a7afbe', '#d0e0fa'];
+  if (m === 'pepite') return { shape: 'ell', ar: 1.25, cols: [...gold, '#fde0bf', '#ffc9a3', '#f3a65a'], det: 3, what: 'à Pépite', colTxt: 'jaune et doré', shapeTxt: 'Pépite est une grosse pépite ronde, un peu plus large que haute.', detTxt: 'N’oublie pas ses yeux et son sourire !' };
+  if (m >= 5) {
+    const c = { 5: [['#aebba6', '#dfe7d9', '#bdf0a0', '#13a05a', '#a6f0e6'], 'vert'], 10: [['#ef8f86', '#fbd0cb', '#e0434f', '#ffb8d6', '#ffc9a3'], 'rouge et rose'], 20: [['#86aef0', '#d0e0fa', '#2f6feb', '#a8dcff', '#d8c4fa'], 'bleu'], 50: [['#f3a65a', '#fde0bf', '#f58a1f', '#ffc9a3', '#ffd23f'], 'orange'] }[m] || [['#d8c4fa', '#8e5ce6'], 'violet'];
+    return { shape: 'rect', ar: 100 / 58, cols: c[0], det: 2, what: `au billet de ${m} €`, colTxt: c[1], shapeTxt: 'Un billet, c’est un rectangle, plus large que haut.', detTxt: 'N’oublie pas le chiffre du billet !' };
+  }
+  const copper = m <= 0.05, bi = m >= 1;
+  return { shape: 'ell', ar: 1, cols: copper ? ['#d9824f', '#a8592b', '#f3a65a', '#f58a1f', '#ffc9a3', '#c78300'] : bi ? [...gold, ...silver] : gold, det: 2, what: 'à la pièce', colTxt: copper ? 'cuivre, orangé' : bi ? 'doré et argenté' : 'doré', shapeTxt: 'Une pièce, c’est un rond.', detTxt: 'N’oublie pas le chiffre de la pièce !' };
+}
+function pdJudge(g, cv, lv) {
+  const mm = g.m || (g.q && g.q.m), soft = lv === 'petit', M = pdModel(mm);
+  if (soft && M.shape === 'ell' && mm !== 'pepite') M.cols = [...new Set([...pdModel(0.01).cols, ...pdModel(1).cols])]; // les petits : toute couleur de pièce convient
+  const W = cv.width, Hh = cv.height, S = 10, gw = W / S | 0, gh = Hh / S | 0;
+  let data; try { data = cv.getContext('2d').getImageData(0, 0, W, Hh).data; } catch (e) { return { ok: true }; }
+  const ink = new Uint8Array(gw * gh); let n = 0, good = 0, line = 0, other = 0;
+  const cols = M.cols.map(hexRgb), lines = PD_LINE.map(hexRgb), near = (r, gg, b, L) => L.some(([x, y, z]) => (x - r) ** 2 + (y - gg) ** 2 + (z - b) ** 2 < 900);
+  for (let y = 0; y < Hh; y += 2) for (let x = 0; x < W; x += 2) {
+    const i = (y * W + x) * 4; if (data[i + 3] < 128) continue;
+    ink[(y / S | 0) * gw + (x / S | 0)] = 1;
+    if (data[i + 3] > 245 && (x + y) % 6 === 0) { const r = data[i], gg = data[i + 1], b = data[i + 2]; if (near(r, gg, b, cols)) good++; else if (near(r, gg, b, lines)) line++; else other++; }
+  }
+  let x0 = gw, y0 = gh, x1 = -1, y1 = -1, cells = 0;
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) if (ink[y * gw + x]) { cells++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const no = why => ({ ok: false, why });
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  if (!cells || Math.max(bw / gw, bh / gh) < (soft ? 0.22 : 0.3)) return no('Ton dessin est encore tout petit : dessine en grand, sur presque toute la feuille.');
+  const ar = bw / bh, lim = M.shape === 'rect' ? (soft ? 2 : 1.45) : (soft ? 2.4 : 1.8);
+  if (ar > M.ar * lim || ar < M.ar / lim) return no(M.shapeTxt);
+  // Forme : le contour du modèle, posé sur le dessin, doit être en grande partie dessiné (rappel), et le dessin rester dans la forme (précision).
+  const cx = (x0 + x1 + 1) / 2, cy = (y0 + y1 + 1) / 2, rx = bw / 2, ry = bh / 2, tol = Math.max(1.5, 0.1 * Math.max(bw, bh));
+  const has = (px, py) => { for (let y = Math.max(0, Math.floor(py - tol)); y <= Math.min(gh - 1, Math.ceil(py + tol)); y++) for (let x = Math.max(0, Math.floor(px - tol)); x <= Math.min(gw - 1, Math.ceil(px + tol)); x++) if (ink[y * gw + x] && (x + 0.5 - px) ** 2 + (y + 0.5 - py) ** 2 <= tol * tol) return true; return false; };
+  let hit = 0; const N = 48;
+  for (let k = 0; k < N; k++) {
+    let px, py; const t = k / N;
+    if (M.shape === 'ell') { px = cx + rx * Math.cos(t * 6.2832); py = cy + ry * Math.sin(t * 6.2832); }
+    else { const per = 2 * (bw + bh), d = t * per; if (d < bw) { px = x0 + d; py = y0; } else if (d < bw + bh) { px = x1 + 1; py = y0 + d - bw; } else if (d < 2 * bw + bh) { px = x1 + 1 - (d - bw - bh); py = y1 + 1; } else { px = x0; py = y1 + 1 - (d - 2 * bw - bh); } }
+    if (has(px, py)) hit++;
+  }
+  let inside = 0;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (ink[y * gw + x]) { const nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry; if (M.shape === 'rect' || nx * nx + ny * ny <= 1.3) inside++; }
+  const recall = hit / N, prec = inside / cells;
+  // Les coins disent rectangle ou rond : un billet a ses 4 coins dessinés, une pièce ou Pépite n'en a presque pas.
+  const ct = tol * 1.6, corners = [[x0, y0], [x1 + 1, y0], [x0, y1 + 1], [x1 + 1, y1 + 1]].filter(([px, py]) => { for (let y = Math.max(0, Math.floor(py - ct)); y <= Math.min(gh - 1, Math.ceil(py + ct)); y++) for (let x = Math.max(0, Math.floor(px - ct)); x <= Math.min(gw - 1, Math.ceil(px + ct)); x++) if (ink[y * gw + x] && Math.abs(x + 0.5 - px) <= ct && Math.abs(y + 0.5 - py) <= ct && (x + 0.5 - px) ** 2 + (y + 0.5 - py) ** 2 <= (ct * 0.9) ** 2) return true; return false; }).length;
+  if (M.shape === 'rect' ? corners < (soft ? 2 : 3) : corners > (soft ? 3 : 1)) return no(M.shapeTxt);
+  if (recall < (soft ? 0.4 : 0.55) || prec < (soft ? 0.68 : 0.8)) return no(M.shapeTxt);
+  const colored = good + other, colScore = colored ? good / colored : 0;
+  if (colScore < (soft ? 0.25 : 0.45)) return no(`Pour que ça ressemble ${M.what}, prends ses couleurs : ${M.colTxt}.`);
+  if (!soft && g.strokes.length < M.det) return no(M.detTxt);
+  return { ok: true };
 }
 function pdPaint() {
   const cv = document.getElementById('pdc'), g = pdS(); if (!cv || !g) return;
@@ -2738,7 +2793,10 @@ document.addEventListener('click', ev => {
     case 'pdw': { const g = pdS(); if (g) g.w = +b.dataset.n; break; }
     case 'pdundo': { const g = pdS(); if (g) g.strokes.pop(); break; }
     case 'pdclear': { const g = pdS(); if (g) g.strokes = []; break; }
-    case 'pddone': { const g = pdS(); if (g && g.strokes.length && !g.ok) { const cv = document.getElementById('pdc'); if (cv) { try { const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(cv, 0, 0); g.png = o.toDataURL('image/jpeg', 0.8); } catch (e) {} } if (g === pgame) pWin(); else { gAnswer('done'); gNext(); } } break; }
+    case 'pddone': { const g = pdS(); if (g && g.strokes.length && !g.ok) { const cv = document.getElementById('pdc');
+      if (cv) { const v = pdJudge(g, cv, g === pgame ? 'petit' : g.lv); g.tries = (g.tries || 0) + (v.ok ? 0 : 1);
+        if (!v.ok && !(g === pgame && g.tries >= 4)) { g.why = v.why; if (g === pgame) { pVoice(v.why); sfx('bad'); } else say('Pas encore !', v.why); break; } g.why = ''; } // les plus petits : validé au 4e essai, pour ne pas décourager
+      if (cv) { try { const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(cv, 0, 0); g.png = o.toDataURL('image/jpeg', 0.8); } catch (e) {} } if (g === pgame) pWin(); else { gAnswer('done'); gNext(); } } break; }
     case 'pbuy': pBuy(+b.dataset.n, +b.dataset.v); break;
     case 'pflip': pFlip(+b.dataset.n); break;
     case 'ppep': { const m = medals(cur).find(x => x.id === b.dataset.n); if (m) pVoice(m.ok ? `${m.name} ! Tu l’as gagnée.` : `Pour gagner cette pépite : ${m.how}`); return; }

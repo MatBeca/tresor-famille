@@ -889,3 +889,4 @@ html:has(.psheet){overflow:hidden}
 .bseg button{border:0;border-radius:12px;padding:9px 2px;background:none;font-family:inherit;font-weight:800;font-size:13px;line-height:1.15;color:var(--soft);cursor:pointer;min-width:0;overflow-wrap:anywhere}
 .bseg button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 18%,transparent),0 0 0 2px var(--red)}
 .bdesc{margin:8px 0 0;font-size:14.5px;text-align:center;width:100%}
+.pdwhy{margin:0 0 8px;text-align:center;font-weight:700}

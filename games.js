@@ -325,9 +325,9 @@ function prixRound(lv) {
 // ---------- L'atelier de dessin (jusqu'à 12 ans) ----------
 const DCOINS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2], DBILLS = [5, 10, 20, 50];
 function dessinRound(lv) {
-  if (lv === 'p') { const m = Math.random() < 0.7 ? pick(DCOINS) : pick(DBILLS); return { kind: 'draw', m, q: `Regarde bien ${m >= 5 ? 'ce billet' : 'cette pièce'} et dessine ${m >= 5 ? 'le même' : 'la même'} !` }; }
-  if (lv === 'm') { const m = Math.random() < 0.4 ? 'pepite' : pick(DBILLS); return { kind: 'draw', m, q: m === 'pepite' ? 'Dessine Pépite, la mascotte !' : 'Dessine ce billet, avec ses couleurs et son chiffre.' }; }
-  const m = pick([...DCOINS.slice(3), ...DBILLS, 'pepite']); return { kind: 'draw', m, hide: true, q: `Regarde bien pendant 6 secondes… puis dessine ${m === 'pepite' ? 'Pépite' : m >= 5 ? 'ce billet' : 'cette pièce'} de mémoire !` };
+  if (lv === 'p') { const m = Math.random() < 0.7 ? pick(DCOINS) : pick(DBILLS); return { kind: 'draw', lv, m, q: `Regarde bien ${m >= 5 ? 'ce billet' : 'cette pièce'} et dessine ${m >= 5 ? 'le même' : 'la même'} !` }; }
+  if (lv === 'm') { const m = Math.random() < 0.4 ? 'pepite' : pick(DBILLS); return { kind: 'draw', lv, m, q: m === 'pepite' ? 'Dessine Pépite, la mascotte !' : 'Dessine ce billet, avec ses couleurs et son chiffre.' }; }
+  const m = pick([...DCOINS.slice(3), ...DBILLS, 'pepite']); return { kind: 'draw', lv, m, hide: true, q: `Regarde bien pendant 6 secondes… puis dessine ${m === 'pepite' ? 'Pépite' : m >= 5 ? 'ce billet' : 'cette pièce'} de mémoire !` };
 }
 export const GAMES = {
   marche: { name: 'Le Marché', ic: '🏪', idea: 'Payer, rendre la monnaie, trouver la bonne affaire.', round: marcheRound },
