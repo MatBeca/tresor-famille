@@ -846,8 +846,8 @@ html:has(.psheet){overflow:hidden}
 .paycount{font-weight:800;font-size:14px;color:var(--soft);white-space:nowrap}
 .paytray{min-height:72px;margin:10px 0 6px}
 .paytray.empty{background:color-mix(in srgb,var(--grow) 10%,var(--card))}
-.paynext{display:inline-grid;place-items:center;padding:4px;border-radius:50%;background:color-mix(in srgb,var(--gold) 28%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 55%,transparent);animation:paynext 1.6s ease-in-out infinite}
-.paynext .coin.bill{border-radius:10px}.paynext:has(.bill){border-radius:14px}
+.paynext{display:inline-grid;place-items:center;animation:paynext 1.6s ease-in-out infinite}
+.paynext .coin{transform:scale(1.15);margin:0 4px}
 @keyframes paynext{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .paydone{display:flex;align-items:center;gap:8px;color:var(--grow)}.paydone svg{width:22px;height:22px}
 .payq{margin:4px 0 10px;text-align:center;font-weight:700}
@@ -874,4 +874,4 @@ html:has(.psheet){overflow:hidden}
 .btn.payok{animation:payok 1.4s ease-in-out infinite}
 @keyframes payok{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
 @media (prefers-reduced-motion:reduce){.paynext,.dests.live .dico,.btn.payok{animation:none}}
-.dests+.btn.full{margin-top:14px}
+.paysum+.btn.full,.dests+.btn.full{margin-top:14px}

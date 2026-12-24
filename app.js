@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '188'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '189'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -651,10 +651,10 @@ function payBoard(k, ow, inv, dep, bonusNow, dis) {
   const big = bigPay(k), left = tray.length, total = r2(sumC(tray) + inv + dep), pct = total ? Math.round(inv / total * 100) : 0, nx = tray[0];
   const who = cap1(P().label), add = F.parents === 'parents' ? 'ajoutent' : 'ajoute';
   const nm = nx === undefined ? '' : (nx >= 5 ? 'ce billet' : 'cette pièce');
-  return `<div class="payhead"><p class="result" style="margin:0">Paie ${weekTxt(ow[0])}</p><span class="paycount">${left ? `${left} à ranger` : 'Tout est rangé'}</span></div>
+  return `<div class="payhead"><p class="result" style="margin:0">Paie ${weekTxt(ow[0])}</p></div>
 ${ow.length > 1 ? `<p class="msg" style="margin-top:6px">Tu as ${ow.length} paies à ranger. On commence par la plus ancienne.</p>` : ''}
 <div class="tray paytray${left ? '' : ' empty'}" aria-label="Argent à ranger">${left ? tray.map((v, i) => i === 0 ? `<span class="paynext">${coinEl(v, 'coinhint')}</span>` : coinEl(v, 'coinhint')).join('') : `<span class="paydone">${I.check}<b>${big ? 'Tout est rangé !' : 'Toutes les pièces sont rangées !'}</b></span>`}</div>
-<p class="payq">${left ? `Où ranges-tu ${nm} de <b>${f(nx)}</b> ? Touche une case.` : 'Vérifie, puis valide ta paie.'}</p>
+${left ? `<p class="payq">Où ranges-tu ${nm} ?</p>` : '<div style="height:10px"></div>'}
 <div class="dests${left ? ' live' : ''}">
 <div class="dest dpig"><button class="desthead" data-act="toPig" ${left && ready ? '' : 'disabled'} aria-label="Ranger ${nm || 'l’argent'} dans mon porte-monnaie"><span class="dico">${PURSE_SVG}</span><span class="dname">Porte-monnaie</span><span class="dsub">Pour dépenser</span><span class="damt">${f(dep)}</span></button>
 <div class="dcoins">${depC.map(v => coinEl(v, 'backPig')).join('')}</div></div>
@@ -662,8 +662,8 @@ ${ow.length > 1 ? `<p class="msg" style="margin-top:6px">Tu as ${ow.length} paie
 <div class="dcoins">${invC.map(v => coinEl(v, 'backGrow')).join('')}${F.match > 0 && inv ? `<span class="dbonus">+${f(bonusNow)}<small>bonus</small></span>` : ''}</div></div></div>
 ${inv + dep ? `<div class="paysplit" role="img" aria-label="${pct} % mis de côté"><i style="width:${100 - pct}%"></i><i class="g" style="width:${pct}%"></i></div>
 <p class="paysum">Tu mets de côté <b class="g">${f(inv)}</b> sur ${f(total)}${inv ? ` (${pct} %)` : ''}${F.match > 0 && inv ? `. ${who} ${add} <b class="bonusc">${f(bonusNow)}</b>` : ''}.</p>` : ''}
-<button class="btn full ${left ? 'paywait' : 'gr payok'}" data-act="pay" ${left === 0 && ready ? '' : 'disabled'}>${left ? `Encore ${left}${big ? '' : ` pièce${left > 1 ? 's' : ''}`} à ranger` : `Valider ma paie${inv ? ` : ${f(r2(inv + bonusNow))} de côté` : ''}`}</button>
-${inv + dep ? `<p class="soft small" style="margin:8px 0 0;text-align:center">Tu t’es trompé ? Touche ${big ? 'un billet ou une pièce rangée' : 'une pièce rangée'} pour la reprendre.</p>` : ''}`;
+${left ? '' : `<button class="btn full gr payok" data-act="pay" ${ready ? '' : 'disabled'}>Valider ma paie${inv ? ` : ${f(r2(inv + bonusNow))} de côté` : ''}</button>`}
+${inv + dep ? `<p class="soft small" style="margin:8px 0 0;text-align:center">Touche ${big ? 'un billet ou une pièce rangée' : 'une pièce rangée'} pour la reprendre.</p>` : ''}`;
 }
 function payView(k, t) {
   const pz = pauseOf(cur);
