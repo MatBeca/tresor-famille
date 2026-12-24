@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '187'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '188'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -642,6 +642,29 @@ ${gameCard(k)}
 <button class="item" data-act="go" data-v="carnet"><span class="ic" style="background:var(--glass)">${I.book}</span><span><b>Mon carnet</b><small>Tout ce qui est entré et sorti</small></span><span class="end">${I.chev}</span></button></div>`;
 }
 
+// Rangement de la paie : la pièce à ranger en haut, deux grandes cases côte à côte (on touche la case pour y mettre la pièce),
+// la part mise de côté en direct, puis la validation.
+const PURSE_SVG = '<svg viewBox="0 0 64 56" aria-hidden="true"><path d="M14 24 Q32 4 50 24" fill="none" stroke="#e2a917" stroke-width="4" stroke-linecap="round"/><circle cx="27.5" cy="12.5" r="4.2" fill="#ffd23f" stroke="#7A4B00" stroke-width="2"/><circle cx="36.5" cy="12.5" r="4.2" fill="#ffd23f" stroke="#7A4B00" stroke-width="2"/><path d="M7 26 Q7 19 14 19 H50 Q57 19 57 26 V44 Q57 53 48 53 H16 Q7 53 7 44 Z" fill="#8e7cc3" stroke="#3b2f63" stroke-width="3"/><path d="M7 30 H57" stroke="#3b2f63" stroke-width="2.5" opacity=".35"/><path d="M14 38 Q14 34 18 34" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/></svg>';
+const jarMini = c => `<svg viewBox="0 0 64 56" aria-hidden="true"><rect x="11" y="15" width="42" height="39" rx="13" style="fill:var(--glass);stroke:var(--ink)" stroke-width="3"/><circle cx="26" cy="43" r="7" fill="#f0ae1c" stroke="#7A4B00" stroke-width="2"/><circle cx="39" cy="45" r="6" fill="#f0ae1c" stroke="#7A4B00" stroke-width="2"/><circle cx="33" cy="34" r="6.5" fill="#ffd760" stroke="#7A4B00" stroke-width="2"/><rect x="16" y="5" width="32" height="12" rx="5" style="fill:${c};stroke:var(--ink)" stroke-width="3"/><rect x="25" y="9" width="14" height="3.5" rx="1.75" style="fill:var(--ink)"/><rect x="16" y="22" width="4" height="20" rx="2" fill="#fff" opacity=".5"/></svg>`;
+let payFly = null; // pièce en vol entre la file et sa case (animation après le rendu)
+function payBoard(k, ow, inv, dep, bonusNow, dis) {
+  const big = bigPay(k), left = tray.length, total = r2(sumC(tray) + inv + dep), pct = total ? Math.round(inv / total * 100) : 0, nx = tray[0];
+  const who = cap1(P().label), add = F.parents === 'parents' ? 'ajoutent' : 'ajoute';
+  const nm = nx === undefined ? '' : (nx >= 5 ? 'ce billet' : 'cette pièce');
+  return `<div class="payhead"><p class="result" style="margin:0">Paie ${weekTxt(ow[0])}</p><span class="paycount">${left ? `${left} à ranger` : 'Tout est rangé'}</span></div>
+${ow.length > 1 ? `<p class="msg" style="margin-top:6px">Tu as ${ow.length} paies à ranger. On commence par la plus ancienne.</p>` : ''}
+<div class="tray paytray${left ? '' : ' empty'}" aria-label="Argent à ranger">${left ? tray.map((v, i) => i === 0 ? `<span class="paynext">${coinEl(v, 'coinhint')}</span>` : coinEl(v, 'coinhint')).join('') : `<span class="paydone">${I.check}<b>${big ? 'Tout est rangé !' : 'Toutes les pièces sont rangées !'}</b></span>`}</div>
+<p class="payq">${left ? `Où ranges-tu ${nm} de <b>${f(nx)}</b> ? Touche une case.` : 'Vérifie, puis valide ta paie.'}</p>
+<div class="dests${left ? ' live' : ''}">
+<div class="dest dpig"><button class="desthead" data-act="toPig" ${left && ready ? '' : 'disabled'} aria-label="Ranger ${nm || 'l’argent'} dans mon porte-monnaie"><span class="dico">${PURSE_SVG}</span><span class="dname">Porte-monnaie</span><span class="dsub">Pour dépenser</span><span class="damt">${f(dep)}</span></button>
+<div class="dcoins">${depC.map(v => coinEl(v, 'backPig')).join('')}</div></div>
+<div class="dest dgrow"><button class="desthead" data-act="toGrow" ${left && ready ? '' : 'disabled'} aria-label="Ranger ${nm || 'l’argent'} dans ma tirelire"><span class="dico">${jarMini(k.color)}</span><span class="dname">Tirelire</span><span class="dsub">Mis de côté${F.match > 0 ? ', avec bonus' : ''}</span><span class="damt g">${f(inv)}</span></button>
+<div class="dcoins">${invC.map(v => coinEl(v, 'backGrow')).join('')}${F.match > 0 && inv ? `<span class="dbonus">+${f(bonusNow)}<small>bonus</small></span>` : ''}</div></div></div>
+${inv + dep ? `<div class="paysplit" role="img" aria-label="${pct} % mis de côté"><i style="width:${100 - pct}%"></i><i class="g" style="width:${pct}%"></i></div>
+<p class="paysum">Tu mets de côté <b class="g">${f(inv)}</b> sur ${f(total)}${inv ? ` (${pct} %)` : ''}${F.match > 0 && inv ? `. ${who} ${add} <b class="bonusc">${f(bonusNow)}</b>` : ''}.</p>` : ''}
+<button class="btn full ${left ? 'paywait' : 'gr payok'}" data-act="pay" ${left === 0 && ready ? '' : 'disabled'}>${left ? `Encore ${left}${big ? '' : ` pièce${left > 1 ? 's' : ''}`} à ranger` : `Valider ma paie${inv ? ` : ${f(r2(inv + bonusNow))} de côté` : ''}`}</button>
+${inv + dep ? `<p class="soft small" style="margin:8px 0 0;text-align:center">Tu t’es trompé ? Touche ${big ? 'un billet ou une pièce rangée' : 'une pièce rangée'} pour la reprendre.</p>` : ''}`;
+}
 function payView(k, t) {
   const pz = pauseOf(cur);
   if (pz) return `<h2 class="title">Jour de paie</h2><section class="card paused"><h3>Ta paie est en pause</h3><p style="margin:0">${P().label} ${F.parents === 'parents' ? 'ont' : 'a'} mis ta paie en pause ${untilTxt(pz)}.</p>
@@ -649,19 +672,12 @@ ${pz.reason ? `<p class="msg">« ${esc(pz.reason)} »</p>` : ''}<p class="soft" 
   const ow = owed(cur), blocked = ow.length === 0, inv = sumC(invC), dep = sumC(depC), bonusNow = r2(inv * F.match / 100), dis = ready ? '' : 'disabled';
   const help = payHelp === null ? !t.paie : payHelp, m = String(F.match).replace('.', ',');
   return `<h2 class="title">Jour de paie</h2><p class="lead">${blocked ? `Ta paie : ${coinsTxt(k.weekly)} chaque semaine.` : `${coinsTxt(k.weekly)} à ranger, ${bigPay(k) ? 'un par un' : 'une par une'}.`}</p>
+<section class="card">${blocked ? `<p class="result" style="text-align:center">Ta paie de la semaine est rangée.<br><span class="soft" style="font-size:17px">Rendez-vous la semaine prochaine !</span></p>${F.match > 0 && bonusPlan(F.match) ? `<div class="paybonus"><p class="soft small" style="margin:10px 0 4px;text-align:center">Rappel : ${bonusKid(F.match)}.</p>${bonusVis(H(), F.match)}</div>` : ''}` : payBoard(k, ow, inv, dep, bonusNow, dis)}</section>
 <section class="card help"><button class="helphead" data-act="payhelp" aria-expanded="${help}"><span>Comment ça marche ?</span>${help ? '<span class="soft small">Masquer</span>' : I.chev}</button>
 ${help ? `<ol class="howto"><li><b>Chaque semaine, tu reçois ta paie</b>${coinsTxt(k.weekly)}, ton argent de poche.</li>
 <li><b>${bigPay(k) ? 'Pour chaque billet ou pièce' : 'Pour chaque pièce'}, tu choisis</b><span class="choice"><span><i class="dot" style="background:var(--purse)"></i><b>Dans mon porte-monnaie</b> : ${bigPay(k) ? 'c’est à toi pour le dépenser' : 'elle est à toi pour la dépenser'} comme tu veux. ${P().label} ${F.parents === 'parents' ? (bigPay(k) ? 'te le donnent' : 'te la donnent') : (bigPay(k) ? 'te le donne' : 'te la donne')} en vrai, chaque semaine ou un peu plus tard.</span>
 <span><i class="dot" style="background:var(--grow)"></i><b>Dans ma tirelire</b> : ${bigPay(k) ? 'c’est placé' : 'elle est placée'}. ${cap1(bonusKid(m))}, et elle peut grossir chaque semaine avec la bourse.</span></span></li>
-<li><b>Ta tirelire est mise de côté</b>Pour récupérer cet argent, tu choisis un projet et tu le présentes ${P().a}.</li></ol>` : ''}</section>
-<section class="card">${blocked ? `<p class="result" style="text-align:center">Ta paie de la semaine est rangée.<br><span class="soft" style="font-size:17px">Rendez-vous la semaine prochaine !</span></p>${F.match > 0 && bonusPlan(F.match) ? `<div class="paybonus"><p class="soft small" style="margin:10px 0 4px;text-align:center">Rappel : ${bonusKid(F.match)}.</p>${bonusVis(H(), F.match)}</div>` : ''}` : `
-<p class="result" style="margin:0 0 4px">Paie ${weekTxt(ow[0])}</p>${ow.length > 1 ? `<p class="msg" style="margin-top:6px">Tu as ${ow.length} paies à ranger. On commence par la plus ancienne.</p>` : ''}
-<div class="tray" aria-label="Argent à ranger">${tray.map(v => coinEl(v, 'coinhint')).join('') || `<span class="soft">${bigPay(k) ? 'Tout est rangé !' : 'Toutes les pièces sont rangées !'}</span>`}</div>
-<div class="moves"><button class="btn ghost" data-act="toPig" ${tray.length && ready ? '' : 'disabled'}>Dans mon porte-monnaie</button><button class="btn gr" data-act="toGrow" ${tray.length && ready ? '' : 'disabled'}>Dans ma tirelire</button></div>
-<div class="zones"><div class="zone"><strong>Mon porte-monnaie : ${f(dep)}</strong>${depC.map(v => coinEl(v, 'backPig')).join('')}</div>
-<div class="zone gz"><strong class="g">Ma tirelire : ${f(inv)}</strong>${invC.map(v => coinEl(v, 'backGrow')).join('')}${inv ? `<span class="chip">+${f(bonusNow)}</span>` : ''}</div></div>
-<div class="row"><button class="btn full" data-act="pay" ${tray.length === 0 && ready ? '' : 'disabled'}>${tray.length ? `Encore ${tray.length}${bigPay(k) ? '' : ` pièce${tray.length > 1 ? 's' : ''}`} à ranger` : 'Valider ma paie'}</button></div>
-<p class="soft small" style="margin:6px 0 0;text-align:center">${bigPay(k) ? 'Touche un billet ou une pièce rangée' : 'Touche une pièce rangée'} pour la reprendre.</p>`}</section>`;
+<li><b>Ta tirelire est mise de côté</b>Pour récupérer cet argent, tu choisis un projet et tu le présentes ${P().a}.</li></ol>` : ''}</section>`;
 }
 
 function giftView(k) {
@@ -2122,6 +2138,15 @@ const pdSheet = (g, wide) => `<div class="pdraw${wide ? ' wide' : ''}">${g.ghost
 <div class="pdpal">${PDCOL.map(c => `<button class="pdc${g.col === c ? ' on' : ''}" style="--c:${c}" data-act="pdcol" data-c="${c}" aria-label="Couleur"></button>`).join('')}</div>
 <div class="pdtools"><button class="pround${g.w < 20 ? ' on' : ''}" data-act="pdw" data-n="8" aria-label="Trait fin"><i class="pdt" style="--w:6px"></i></button><button class="pround${g.w >= 20 ? ' on' : ''}" data-act="pdw" data-n="30" aria-label="Gros trait"><i class="pdt" style="--w:18px"></i></button><button class="pround" data-act="pdundo" aria-label="Annuler le dernier trait">↶</button><button class="pround" data-act="pdclear" aria-label="Tout effacer">🗑️</button><button class="pround pdok" data-act="pddone" aria-label="J'ai fini" ${g.strokes.length ? '' : 'disabled'}>✓</button></div>`;
 // Les traits sont gardés en mémoire : la feuille est redessinée après chaque rafraîchissement de l'écran.
+function payFlyStart(dest) { const c = document.querySelector('.paytray .coin'); payFly = c ? { r: c.getBoundingClientRect(), dest } : null; }
+function payFlyEnd() { // la pièce part de la file et se pose dans sa case
+  if (!payFly) return; const f0 = payFly; payFly = null;
+  const cs = document.querySelectorAll(`.dest.${f0.dest} .dcoins .coin`), el = cs[cs.length - 1]; if (!el || !el.animate) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = el.getBoundingClientRect(), dx = f0.r.left + f0.r.width / 2 - (r.left + r.width / 2), dy = f0.r.top + f0.r.height / 2 - (r.top + r.height / 2), k = f0.r.width / (r.width || 1);
+  el.animate([{ transform: `translate(${dx}px,${dy}px) scale(${k})` }, { transform: `translate(${dx * 0.45}px,${dy * 0.45 - 40}px) scale(${(k + 1) / 2})`, offset: 0.5 }, { transform: 'translate(0,0) scale(1)' }], { duration: 420, easing: 'cubic-bezier(.3,.7,.4,1)' });
+  const box = el.closest('.dest'); if (box && box.animate) box.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 260, delay: 380 });
+}
 function pdPaint() {
   const cv = document.getElementById('pdc'), g = pdS(); if (!cv || !g) return;
   const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.lineCap = 'round'; x.lineJoin = 'round';
@@ -2437,7 +2462,7 @@ function render() {
   // Changement d'écran : on remplace tout ; sinon on ne met à jour que ce qui change (clics et saisies préservés).
   if (key !== lastKey) { app.innerHTML = html; lastKey = key; }
   else Idiomorph.morph(app, html, { morphStyle: 'innerHTML', ignoreActiveValue: true });
-  pdPaint();
+  pdPaint(); payFlyEnd();
   guideMark();
 }
 
@@ -2697,7 +2722,7 @@ document.addEventListener('click', ev => {
     case 'pout': { const x = kidOf(k), n = halfNum(form['pg:' + k]), P = ptot(k); if (!x || !ready) break; if (!(n > 0)) { say('Indiquez le montant dépensé.'); break; } if (n > P.total) { say(`Il n’y a que ${f(P.total)} dans sa tirelire.`); break; } EV[k] = [...evs(k), { t: 'pret', d: iso(), amount: n }]; saveK(k); form['pg:' + k] = ''; pMode[k] = ''; say(`${f(n)} retirés de la tirelire ${de(x.name)}.`); break; }
     case 'pauto': { const x = kidOf(k); if (!x || !ready) break; x.pauto = b.dataset.n === 'true'; if (x.pauto) x.pautoFrom = ymdL(wk(new Date())); saveF(); pAutoPay(); if (x.pauto) say(`Chaque semaine, ${f(x.weekly)} arrivent dans l’espace ${de(x.name)}, à ranger.`, 'Pensez à lui donner la vraie pièce.'); break; }
     case 'kpetit': { const x = kidOf(k); if (!x || !ready) break; x.petit = b.dataset.n === 'true'; if (x.petit) { x.guided = true; if (!(x.weekly > 0)) x.weekly = 0.5; } else if (x.weekly < 1) x.weekly = 1; saveF(); if (k === cur) { pscr = 'home'; pgame = null; resetCoins(); } break; }
-    case 'coinhint': say(`Pour ranger ${bigPay() ? 'ton argent' : 'une pièce'}, utilise les deux boutons juste en dessous : porte-monnaie ou tirelire.`); break;
+    case 'coinhint': say(`Touche la case porte-monnaie ou la case tirelire, juste en dessous : ${bigPay() ? 'l’argent' : 'la pièce'} y va tout seul.`); break;
     case 'gnext': { const k = kidOf(cur); if (k && guide !== null) { guide++; guideHold = null; if (guideViews[guide] && guideViews[guide] !== view) { view = guideViews[guide]; guideShown = -1; window.scrollTo(0, 0); } } break; }
     case 'gprev': { const k = kidOf(cur); if (!k || guide === null || guide < 1) break; const S = guideSteps(k); let j = guide - 1; while (j > 0 && ((S[j].skip && S[j].skip()) || !guideViews[j])) j--; guide = j; guideHold = j; guideShown = -1; if (guideViews[j] && guideViews[j] !== view) { view = guideViews[j]; window.scrollTo(0, 0); } break; }
     case 'gskip': { const k = kidOf(cur); guideOff[cur] = true; guideEnd(k); break; }
@@ -2729,8 +2754,8 @@ document.addEventListener('click', ev => {
     case 'obfinish': obFinish(); return;
     case 'go': pinFor = null; if (psub) { psub = null; if (history.state && history.state.pp) { popSkip = true; history.back(); } } view = b.dataset.v; if (view === 'parents') markParent(); if (view === 'admin') loadAdmin(); if (view !== 'parents') { delAcct = false; delErr = ''; } if (view === 'avis') { avisSent = false; } if (b.dataset.from) lessonFrom = b.dataset.from; else if (!['lecons', 'lecon'].includes(view)) lessonFrom = null; if (!['parents', 'lire', 'art', 'apropos', 'confidentialite', 'admin', 'avis'].includes(view) && !(lessonFrom === 'parents' && ['lecons', 'lecon'].includes(view))) { pinOk = false; } pinAsk = false; pinBuf = ''; pinBad = false; window.scrollTo(0, 0); break;
     case 'kid': cur = k; goalEdit = false; resetCoins(); pscr = 'home'; pgame = null; ptray = null; try { localStorage.setItem('pepite-cur', cur); } catch (e) {} break;
-    case 'toPig': if (tray.length) depC.push(tray.shift()), sfx('coin'); break;
-    case 'toGrow': if (tray.length) invC.push(tray.shift()), sfx('coin'); break;
+    case 'toPig': if (tray.length) { payFlyStart('dpig'); depC.push(tray.shift()); sfx('coin'); } break;
+    case 'toGrow': if (tray.length) { payFlyStart('dgrow'); invC.push(tray.shift()); sfx('coin'); } break;
     case 'backPig': if (depC.length) { sfx('back'); tray.push(depC.pop()); tray.sort((x, y) => y - x); } break;
     case 'backGrow': if (invC.length) { sfx('back'); tray.push(invC.pop()); tray.sort((x, y) => y - x); } break;
     case 'pay': {

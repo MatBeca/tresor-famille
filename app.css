@@ -840,3 +840,38 @@ html:has(.psheet){overflow:hidden}
 .ledger.lsw{grid-template-columns:minmax(0,1fr) auto;width:100%;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .lsw[aria-checked=true] .pswitch{background:var(--grow)}.lsw[aria-checked=true] .pswitch::after{transform:translateX(22px)}
 .pform{margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--soft-bg,color-mix(in srgb,var(--line) 45%,transparent))}
+
+/* Jour de paie : la pièce à ranger, puis deux grandes cases côte à côte */
+.payhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.paycount{font-weight:800;font-size:14px;color:var(--soft);white-space:nowrap}
+.paytray{min-height:72px;margin:10px 0 6px}
+.paytray.empty{background:color-mix(in srgb,var(--grow) 10%,var(--card))}
+.paynext{display:inline-grid;place-items:center;padding:4px;border-radius:50%;background:color-mix(in srgb,var(--gold) 28%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 55%,transparent);animation:paynext 1.6s ease-in-out infinite}
+.paynext .coin.bill{border-radius:10px}.paynext:has(.bill){border-radius:14px}
+@keyframes paynext{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.paydone{display:flex;align-items:center;gap:8px;color:var(--grow)}.paydone svg{width:22px;height:22px}
+.payq{margin:4px 0 10px;text-align:center;font-weight:700}
+.dests{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dest{border:2px solid var(--line);border-radius:20px;background:var(--card);display:flex;flex-direction:column;overflow:hidden;transition:border-color .2s}
+.dest.dgrow{border-color:color-mix(in srgb,var(--grow) 55%,var(--line));background:color-mix(in srgb,var(--grow) 7%,var(--card))}
+.dests.live .dest{border-style:dashed;border-width:3px}
+.dests.live .dest.dpig{border-color:color-mix(in srgb,var(--purse) 80%,transparent)}.dests.live .dest.dgrow{border-color:var(--grow)}
+.desthead{display:grid;justify-items:center;gap:1px;padding:12px 6px 8px;background:none;border:0;font:inherit;color:inherit;cursor:pointer;width:100%;border-radius:18px 18px 0 0}
+.desthead:not(:disabled):active{background:color-mix(in srgb,var(--ink) 6%,transparent)}.desthead:disabled{cursor:default;opacity:1}
+.dico{width:58px;height:50px;display:block}.dico svg{width:100%;height:100%}
+.dests.live .dico{animation:paynext 1.6s ease-in-out infinite}.dests.live .dgrow .dico{animation-delay:.8s}
+.dname{font-weight:800;font-size:17px;font-family:Fredoka,sans-serif}
+.dsub{font-size:12.5px;color:var(--soft);font-weight:700;text-align:center;line-height:1.2}
+.damt{font:700 22px Fredoka,sans-serif;margin-top:4px}
+.dcoins{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-content:flex-start;padding:4px 8px 10px;min-height:52px}
+.dcoins .coin{width:calc(42px * var(--d,.903));height:calc(42px * var(--d,.903))}.dcoins .coin.bill{width:66px;height:38px}
+.dbonus{display:inline-grid;place-items:center;align-self:center;background:var(--gold);color:#3a2800;border-radius:12px;padding:3px 8px;font-weight:800;font-size:14px;line-height:1.1}
+.dbonus small{font-size:10px;font-weight:800;opacity:.75}
+.paysplit{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--line);margin:14px 0 6px}
+.paysplit i{display:block;height:100%;background:var(--purse);transition:width .3s}.paysplit i.g{background:var(--grow)}
+.paysum{margin:0 0 12px;text-align:center;font-size:15px}.bonusc{color:light-dark(#a87300,#ffd36b)}
+.btn.paywait:disabled{background:var(--glass);color:var(--soft);box-shadow:none;border:2px dashed var(--line);opacity:1}
+.btn.payok{animation:payok 1.4s ease-in-out infinite}
+@keyframes payok{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+@media (prefers-reduced-motion:reduce){.paynext,.dests.live .dico,.btn.payok{animation:none}}
+.dests+.btn.full{margin-top:14px}
