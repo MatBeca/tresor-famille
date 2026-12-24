@@ -881,3 +881,7 @@ html:has(.psheet){overflow:hidden}
 .dests.dragging .dest{transition:transform .15s,border-color .15s}
 .dest.over{transform:scale(1.04);border-style:solid!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--grow) 25%,transparent)}
 .dest.dpig.over{box-shadow:0 0 0 4px color-mix(in srgb,var(--purse) 35%,transparent)}
+
+/* Bourse, à partir du 2e lancer : stratégie en une ligne, faces du dé en petit */
+.bstrat{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:-4px 0 6px;font-size:15px}
+.dicebox .dfaces{width:100%}
