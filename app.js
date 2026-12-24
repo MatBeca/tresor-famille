@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '193'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '194'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -22,7 +22,8 @@ const dateFr = d => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', mo
 const daysSince = d => Math.floor((Date.now() - new Date(d)) / 864e5);
 const wk = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime(); };
 const sameWeek = d => !!d && wk(d) === wk(new Date());
-const r50 = v => Math.sign(v) * Math.round(Math.abs(v) * 2) / 2 || 0; // le dé ne compte qu'en pièces de 50 centimes
+const r50 = v => Math.sign(v) * Math.round(Math.abs(v) * 2) / 2 || 0; // arrondi à 50 centimes (projections de « Futur »)
+const r10 = v => Math.sign(v) * Math.round(Math.abs(v) * 10) / 10 || 0; // le dé compte en pièces de 10 centimes : même une petite tirelire bouge
 const eurS = v => { const a = Math.abs(v); return a === 0 ? 'rien' : (v > 0 ? '+' : '−') + f(a); };
 const pct = r => (r > 0 ? '+' : r < 0 ? '−' : '') + String(Math.abs(r)).replace('.', ',') + ' %';
 const num = v => parseFloat(String(v).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.'));
@@ -689,12 +690,12 @@ function giftView(k) {
 }
 
 function miniDie(n, c) { return `<svg viewBox="0 0 100 100" width="30" height="30" aria-hidden="true"><rect x="6" y="6" width="88" height="88" rx="22" fill="#fff" stroke="${c}" stroke-width="8"/>${PIPS[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10" fill="#22203a"/>`).join('')}</svg>`; }
-// À partir de combien d'euros dans la tirelire au moins une face du dé rapporte ou coûte 50 centimes.
-// Montant de chaque face en pièces de 50 c. L'arrondi peut effacer la moyenne d'une stratégie (petites tirelires) :
+// À partir de combien d'euros dans la tirelire au moins une face du dé rapporte ou coûte 10 centimes.
+// Montant de chaque face en pièces de 10 c. L'arrondi peut effacer la moyenne d'une stratégie (petites tirelires) :
 // on corrige la face la plus haute (ou la plus basse) pour que la somme des 6 faces reste fidèle au pourcentage moyen.
 function faceEur(total, faces) {
-  const v = faces.map(x => r50(total * x / 100)), sum = v.reduce((a, b) => a + b, 0);
-  const diff = r50(total * faces.reduce((a, b) => a + b, 0) / 100 - sum);
+  const v = faces.map(x => r10(total * x / 100)), sum = v.reduce((a, b) => a + b, 0);
+  const diff = r10(total * faces.reduce((a, b) => a + b, 0) / 100 - sum);
   if (diff && v.some(x => x)) {
     const hi = v.indexOf(Math.max(...v)), lo = v.indexOf(Math.min(...v)), second = [...v].sort((a, b) => b - a)[1];
     if (diff > 0) v[hi] = r2(v[hi] + diff);
@@ -703,7 +704,7 @@ function faceEur(total, faces) {
   }
   return v;
 }
-const diceFrom = p => { const mx = Math.max(...POST[p].faces.map(Math.abs)); return mx ? Math.ceil(0.25 / (mx / 100) * 2) / 2 : null; };
+const diceFrom = p => { const mx = Math.max(...POST[p].faces.map(Math.abs)); return mx ? Math.ceil(0.05 / (mx / 100) * 2) / 2 : null; };
 function postureCard(p, sel, start, own) {
   const d = POST[p];
   if (p === 'none') return `<button class="post ${sel ? 'on' : ''}" data-act="posture" data-n="none" aria-pressed="${sel}"><span class="ph"><b>${d.name}</b>${sel ? `<span class="tag">Ma stratégie</span>` : ''}</span><span class="pt">${d.txt}</span><span class="pr">Les 6 faces ne changent rien : ta tirelire ne bouge pas.</span><span class="soft small">${d.like}</span></button>`;
@@ -730,15 +731,15 @@ function bourseView(k, t) {
   const pays = F.parents === 'parents' || F.parents === 'papamaman' ? 'nt' : '', payer = `${P().label.toLowerCase()} qui le paie${pays}`;
   const first = !t.rolls.length; // première fois : on explique tout ; ensuite, l'essentiel d'abord, le reste replié
   const faces = p !== 'none' && start > 0 ? `<span class="dfaces">${faceEur(start, POST[p].faces).map((x, i) => `<span class="df ${x > 0 ? 'up' : x < 0 ? 'dn' : ''}">${miniDie(i + 1, x > 0 ? '#13a05a' : x < 0 ? '#e0434f' : '#a39cb8')}<b>${eurS(x)}</b></span>`).join('')}</span>` : '';
-  const hist = recent.length > (rolled ? 1 : 0) ? `<p class="recenth">Tes derniers lancers</p><div class="recent">${recent.slice(rolled ? 1 : 0, rolled ? 6 : 5).reverse().map(e => `<span class="${e.gain < 0 ? 'neg' : e.gain > 0 ? 'g' : ''}">${e.face ? miniDie(e.face, e.gain > 0 ? '#13a05a' : e.gain < 0 ? '#e0434f' : '#a39cb8') : ''}<b>${e.gain ? eurS(e.gain) : '0 €'}</b><small>${dateFr(e.d)}</small></span>`).join('')}</div>` : '';
-  // Les 4 stratégies restent toujours visibles, au-dessus du dé : on choisit avant de lancer, et on voit tout de suite ce que fait chaque face.
-  const stratLine = first ? '' : `<p class="recenth" style="margin-top:0">Ta stratégie${rolled && p !== 'none' ? ' pour le prochain lancer' : ''}</p><div class="bseg" role="radiogroup" aria-label="Ta stratégie">${Object.keys(POST).map(q => `<button class="${q === p ? 'on' : ''}" role="radio" aria-checked="${q === p}" data-act="posture" data-n="${q}" ${ready ? '' : 'disabled'}>${POST[q].name}</button>`).join('')}</div>
-<p class="bdesc">${POST[p].txt}</p>${faces}`;
-  const diceCard = `<section class="card dicebox">${stratLine}${p === 'none' ? `${first ? '<p class="result">Tu ne joues pas la bourse.</p><p style="margin:0">Ta tirelire ne bouge pas : pas de gain, pas de perte. Tu peux changer d’avis quand tu veux, juste au-dessus.</p>' : '<p style="margin:6px 0 0">Les 6 faces ne changent rien : ta tirelire ne bouge pas. Choisis une autre stratégie pour lancer le dé.</p>'}${hist}`
-  : `${first ? `<p class="soft small" style="margin:0">Ta stratégie : <b>${POST[p].name}</b></p>` : '<div class="bsep"></div>'}<div id="die">${die(rolled ? t.bourse.face : 6, first ? 132 : 112)}</div>
+  const hist = recent.length > (rolled ? 1 : 0) ? `<div class="recent">${recent.slice(rolled ? 1 : 0, rolled ? 6 : 5).reverse().map(e => `<span class="${e.gain < 0 ? 'neg' : e.gain > 0 ? 'g' : ''}">${e.face ? miniDie(e.face, e.gain > 0 ? '#13a05a' : e.gain < 0 ? '#e0434f' : '#a39cb8') : ''}<b>${e.gain ? eurS(e.gain) : '0 €'}</b><small>${dateFr(e.d)}</small></span>`).join('')}</div>` : '';
+  // Ordre fixe à chaque visite : la stratégie (on choisit avant de lancer), le dé, puis les derniers lancers.
+  const stratCard = `<section class="card bcard"><div class="bseg" role="radiogroup" aria-label="Ta stratégie">${Object.keys(POST).map(q => `<button class="${q === p ? 'on' : ''}" role="radio" aria-checked="${q === p}" data-act="posture" data-n="${q}" ${ready ? '' : 'disabled'}>${POST[q].name}</button>`).join('')}</div>
+<p class="bdesc">${POST[p].txt}</p>${p === 'none' ? '<p class="soft small" style="margin:6px 0 0;text-align:center">Les 6 faces ne changent rien : ta tirelire ne bouge pas.</p>' : faces}</section>`;
+  const diceCard = `<section class="card dicebox">${p === 'none' && !rolled ? `<p style="margin:0">Pas de lancer pour toi : tu ne joues pas la bourse. Choisis une stratégie juste au-dessus pour lancer le dé.</p>`
+  : `${first ? `<p class="soft small" style="margin:0">Ta stratégie : <b>${POST[p].name}</b></p>` : ''}<div id="die">${die(rolled ? t.bourse.face : 6, first ? 132 : 112)}</div>
 ${rolled ? `<p class="result">Dé ${t.bourse.face} : ${t.bourse.rate < 0 ? 'semaine difficile' : t.bourse.rate === 0 ? 'semaine calme' : 'belle semaine'} !</p><p style="margin:0">${t.bourse.gain ? `Ta tirelire a ${t.bourse.gain < 0 ? 'perdu' : 'gagné'} <b class="${t.bourse.gain < 0 ? 'neg' : 'g'}">${f(Math.abs(t.bourse.gain))}</b>.` : 'Ta tirelire n’a pas bougé.'} Prochain lancer la semaine prochaine.</p>`
-    : t.total > 0 ? `<button class="btn full" data-act="roll" ${ready ? '' : 'disabled'}>Lancer le dé</button>` : `<p style="margin:0">Place d’abord quelques pièces dans ta tirelire : le dé agit sur ce qu’il y a dans ta tirelire.</p>`}
-${hist}`}</section>`;
+    : t.total > 0 ? `<button class="btn bigcta" data-act="roll" ${ready ? '' : 'disabled'}>Lancer le dé</button>` : `<p style="margin:0">Place d’abord quelques pièces dans ta tirelire : le dé agit sur ce qu’il y a dans ta tirelire.</p>`}`}</section>`;
+  const histCard = hist ? `<h3 class="sec">Tes derniers lancers</h3><section class="card">${hist}</section>` : '';
   const cards = `<div class="list">${Object.keys(POST).map(q => postureCard(q, q === p, start, true)).join('')}</div>`;
   const more = `<p style="margin:0 0 8px">Une fois par semaine, tu lances le dé. Selon la face, ta tirelire gagne ou perd une petite part de ce qu’il y a dedans : plus elle est pleine, plus les montants sont gros. C’est un jeu : ce que ton argent gagne ici, c’est ${payer}.</p>
 <p style="margin:0">Le dé est plus généreux que la vraie Bourse, pour qu’on voie l’effet plus vite. Avec une petite tirelire, prendre plus de risques rapporte à peine plus : l’écart se creuse quand la tirelire grossit, et avec le temps. Regarde « Futur ».</p>`;
@@ -746,7 +747,9 @@ ${hist}`}</section>`;
 <h3 class="sec">1. Choisis ta stratégie</h3><p class="lead">Chaque face du dé dit ce qui arrive à ta tirelire de ${f(start)} : en vert tu gagnes, en rouge tu perds. Compte les faces !</p>${cards}
 <h3 class="sec">2. Lance le dé</h3>${diceCard}
 <p class="soft small" style="margin:10px 4px 0">Le dé est plus généreux que la vraie Bourse, pour qu’on voie l’effet plus vite. Regarde ensuite « Futur ».</p>`;
-  return `<h2 class="title">La bourse de la semaine</h2>${diceCard}
+  return `<h2 class="title">La bourse de la semaine</h2>
+<h3 class="sec">${rolled && p !== 'none' ? 'Ta stratégie pour le prochain lancer' : 'Ta stratégie'}</h3>${stratCard}
+<h3 class="sec">Le dé de la semaine</h3>${diceCard}${histCard}
 <section class="card help"><button class="helphead" data-act="bhelp" aria-expanded="${bHelp}"><span>Comment ça marche ?</span>${bHelp ? '<span class="soft small">Masquer</span>' : I.chev}</button>${bHelp ? `<div style="margin-top:10px">${more}</div>` : ''}</section>`;
 }
 

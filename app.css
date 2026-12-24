@@ -111,14 +111,14 @@ input:focus,select:focus{border-color:var(--kid);outline:none}
 .sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--c)}
 
 /* dé */
-.dicebox{display:grid;justify-items:center;gap:12px;text-align:center;padding:6px 0}
+.dicebox{display:grid;justify-items:center;gap:12px;text-align:center;padding:20px 18px}
 #die{transition:transform .09s}
 #die svg{display:block}
 .faces{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:14px;text-align:center;font-size:14px;font-weight:800}
 .faces div{display:grid;justify-items:center;gap:3px}
 .result{font:600 21px Fredoka,sans-serif;margin:0}
 .recenth{margin:16px 0 6px;font-size:13px;font-weight:800;color:var(--soft)}
-.recent{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.recent{display:flex;justify-content:center;gap:6px}.recent>span{flex:0 1 20%}
 .recent span{display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:14px;padding:8px 2px 6px;background:var(--glass);min-width:0}
 .recent span svg{width:24px;height:24px}.recent b{font-size:13px;white-space:nowrap}.recent small{font-size:11px;color:var(--soft);font-weight:700}
 
@@ -883,9 +883,9 @@ html:has(.psheet){overflow:hidden}
 .dest.dpig.over{box-shadow:0 0 0 4px color-mix(in srgb,var(--purse) 35%,transparent)}
 
 /* Bourse, à partir du 2e lancer : stratégie en une ligne, faces du dé en petit */
-.dicebox .dfaces{width:100%}
+.bcard .dfaces{width:100%;margin-top:12px}
+.btn.bigcta{width:min(100%,260px);margin:2px auto 0}
 .bseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;padding:4px;border-radius:16px;background:var(--glass)}
 .bseg button{border:0;border-radius:12px;padding:9px 2px;background:none;font-family:inherit;font-weight:800;font-size:13px;line-height:1.15;color:var(--soft);cursor:pointer;min-width:0;overflow-wrap:anywhere}
 .bseg button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 18%,transparent),0 0 0 2px var(--red)}
 .bdesc{margin:8px 0 0;font-size:14.5px;text-align:center;width:100%}
-.bsep{width:100%;height:1px;background:var(--line);margin:14px 0 6px}
