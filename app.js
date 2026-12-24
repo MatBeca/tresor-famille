@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '190'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '191'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -435,7 +435,7 @@ ${up ? '' : '<button class="link" type="button" data-act="reset">Mot de passe ou
 <div class="footlinks"><button class="link" data-act="go" data-v="apropos">Qui a créé Pépite ?</button><button class="link" data-act="go" data-v="confidentialite">Confidentialité</button></div></main>`;
 }
 
-function newOb() { return { step: 1, parents: 'parents', kids: [{ id: uid6(), name: '', birth: '', weekly: '', color: PAL[0] }], match: 25, giftMatch: 10, dice: 'equilibre', pin: '', legacy: null, err: '' }; }
+function newOb() { return { step: 1, parents: 'parents', kids: [{ id: uid6(), name: '', birth: '', weekly: '', color: PAL[0] }], match: 25, giftMatch: 10, dice: 'equilibre', pin: '', err: '' }; }
 function obView() {
   const o = ob, st = `<div class="stepper"><span>Étape ${o.step} sur 3 · ${['Bienvenue', 'Vos enfants', 'Les règles du jeu'][o.step - 1]}</span><div class="sbar"><i style="width:${(o.step / 3 * 100).toFixed(0)}%"></i></div></div>`;
   let body = '';
@@ -447,7 +447,7 @@ function obView() {
 <div class="msg">Ce que l’argent « gagne » dans Pépite (bonus, bourse) est payé par vous : c’est un jeu pour apprendre, pas un vrai placement.</div>
 <div class="card"><h3>Comment vos enfants vous appellent-ils ?</h3><p class="soft small" style="margin:0">C’est le nom utilisé dans l’appli, par exemple « le bonus de papa ».</p>
 <div class="pills">${Object.entries(PAR).filter(([k]) => k !== 'papamaman').map(([k, v]) => `<button class="pill" data-act="obpar" data-k="${k}" aria-pressed="${o.parents === k}">${v.label}</button>`).join('')}</div></div>
-${o.legacy ? '<div class="msg">Les données déjà saisies pour vos enfants seront reprises.</div>' : ''}`;
+`;
   } else if (o.step === 2) {
     body = `${st}<h2 class="title">Vos enfants</h2><p class="lead">Chacun aura sa tirelire, sa couleur et son argent de poche.</p>
 <div class="card help" style="margin-top:12px"><h3>Comment fonctionne la paie ?</h3><p style="margin:0;font-size:16px">Chaque semaine, l’enfant reçoit son argent de poche sous forme de pièces de 1 € dans l’appli (avec des billets de 5, 10 et 20 € au-delà de 10 € par semaine), et range chaque pièce :</p>
@@ -2483,7 +2483,7 @@ function render() {
   else if (user === undefined) { html = splash(); key = 'splash'; }
   else if (!user) { if (!tourAuto && view === 'home') { tourAuto = true; let seen = null; try { seen = localStorage.getItem('pepite-tour'); } catch (e) {} if (!seen) tour = 0; } const pub = view === 'lire' || view === 'art' || view === 'apropos' || view === 'confidentialite'; html = pub ? `<main class="view full">${view === 'lire' ? lireView() : view === 'apropos' ? aproposView() : view === 'confidentialite' ? privacyView() : artView()}</main>` : loginView() + (tour !== null ? tourModal() : ''); key = 'login:' + (pub ? view + ':' + artId : '') + (!pub && tour !== null ? ':tour' + tour : ''); }
   else if (!famLoaded) { html = splash('Ouverture de la banque…'); key = 'splash2'; }
-  else if (!F) { if (!ob) { ob = newOb(); tryLegacy(); } if (view === 'art') { key = 'obart:' + artId; html = `<main class="view full">${artView()}</main>`; } else { key = 'ob' + ob.step; html = obView(); } color = ob.step === 2 && ob.kids[0] ? ob.kids[0].color : PAL[1]; }
+  else if (!F) { if (!ob) { ob = newOb(); } if (view === 'art') { key = 'obart:' + artId; html = `<main class="view full">${artView()}</main>`; } else { key = 'ob' + ob.step; html = obView(); } color = ob.step === 2 && ob.kids[0] ? ob.kids[0].color : PAL[1]; }
   else { html = mainView(); key = 'main:' + view + (view === 'parents' && psub ? '>' + psub : '') + ':' + (view === 'art' ? artId : view === 'lecon' ? lessonId : '') + ':' + cur + ':' + (lock && !pinOk ? (pinAsk ? 'pin' : 'lk') : '') + (resetFor ? ':modal' : ''); const k = kidOf(cur); if (k) color = k.color; if (view === 'admin') key += ':' + (adminData ? adminData.at : '') + adminErr; }
   document.documentElement.style.setProperty('--kid', color); document.documentElement.style.setProperty('--kidon', onColor(color)); document.documentElement.style.setProperty('--own', ownColor(color));
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', color);
@@ -2548,22 +2548,6 @@ function stopSync() {
   F = null; famLoaded = false; famServer = false; ready = false; lastF = ''; ob = null;
   for (const o of [EV, GOAL, PAUSE, KL, lastK]) for (const k of Object.keys(o)) delete o[k];
   clearTimeout(offlineTimer);
-}
-async function tryLegacy() {
-  try {
-    const [e, a, r] = await Promise.all(['erin', 'ava', 'regles'].map(k => getDoc(doc(fdb, 'tresor', k))));
-    if (!ob || (!e.exists() && !a.exists())) return;
-    const ed = e.exists() ? e.data() : null, ad = a.exists() ? a.data() : null, rd = r.exists() ? r.data() : {};
-    ob.kids = [];
-    if (ed) ob.kids.push({ id: 'erin', name: ed.name || 'Erin', birth: ed.birth || '', weekly: ed.weekly || '', color: PAL[0] });
-    if (ad) ob.kids.push({ id: 'ava', name: ad.name || 'Ava', birth: ad.birth || '', weekly: ad.weekly || '', color: PAL[1] });
-    ob.legacy = { erin: ed ? ed.events || [] : [], ava: ad ? ad.events || [] : [] };
-    if (typeof rd.match === 'number') ob.match = rd.match;
-    if (typeof rd.giftMatch === 'number') ob.giftMatch = rd.giftMatch;
-    if (rd.pin) ob.pin = rd.pin;
-    ob.parents = 'papa';
-    render();
-  } catch (err) { /* pas d'anciennes données accessibles */ }
 }
 
 /* ---------- actions ---------- */
@@ -2651,7 +2635,7 @@ async function obFinish() {
   busy = true; render();
   try {
     const fam = { v: 1, parents: ob.parents, kids: ob.kids.map(k => ({ id: k.id, start: iso(), name: k.name, birth: k.birth, weekly: k.weekly, color: k.color, posture: ob.dice, ...(isSmall(k.birth) ? { petit: true, guided: true } : {}) })), match: ob.match, giftMatch: ob.giftMatch, raise: true, dice: POST[ob.dice].faces.slice(), diceName: ob.dice, defaultPosture: ob.dice, pin: ob.pin, created: iso(), consent: { d: (() => { try { return localStorage.getItem('pepite-consent'); } catch (e) { return null; } })() || iso(), v: PRIVACY_VERSION }, stats: { created: iso(), seen: iso().slice(0, 10), days: 1, ...(standalone() ? { inst: iso().slice(0, 10) } : {}), ...(srcOf() ? { src: srcOf() } : {}) } };
-    await Promise.all(fam.kids.map(k => setDoc(doc(fdb, 'familles', user.uid, 'enfants', k.id), { events: (ob.legacy && ob.legacy[k.id]) || [], goal: null, pause: null })));
+    await Promise.all(fam.kids.map(k => setDoc(doc(fdb, 'familles', user.uid, 'enfants', k.id), { events: [], goal: null, pause: null })));
     await setDoc(doc(fdb, 'familles', user.uid), fam);
     view = 'home'; cur = fam.kids[0].id;
   } catch (e) { ob.err = 'Impossible d’enregistrer : vérifiez la connexion et les règles Firestore.'; }
