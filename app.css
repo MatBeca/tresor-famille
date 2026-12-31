@@ -890,3 +890,7 @@ html:has(.psheet){overflow:hidden}
 .bseg button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 18%,transparent),0 0 0 2px var(--red)}
 .bdesc{margin:8px 0 0;font-size:14.5px;text-align:center;width:100%}
 .pdwhy{margin:0 0 8px;text-align:center;font-weight:700}
+.gwhoq{margin:14px 0 6px;font-weight:700}
+.gwho{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:16px;background:var(--glass)}
+.gwho button{border:0;border-radius:12px;padding:11px 6px;background:none;font-family:inherit;font-weight:800;font-size:15px;color:var(--soft);cursor:pointer}
+.gwho button.on{background:var(--card);color:var(--ink);box-shadow:0 0 0 2px var(--red)}

@@ -8,7 +8,7 @@ import { privacyHTML, PRIVACY_VERSION } from './legal.js';
 import { MATS, matSVG, mystSVG } from './pepites.js';
 import { MASC, BODY, MINI, MINI_D } from './mascot.js';
 import { GAMES, LEVELS, levelOfAge, newParty, traySum, isRight, explain, eu, ROUNDS, WIN, PER_DAY, GOLD } from './games.js';
-const VERSION = '195'; // à garder égal au cache du service worker (sw.js)
+const VERSION = '196'; // à garder égal au cache du service worker (sw.js)
 
 /* ---------- outils ---------- */
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -180,7 +180,7 @@ const KID_UNDO = ['paie', 'recu', 'posture']; // ce qu'un enfant peut annuler se
 let tray = [], invC = [], depC = [], rolling = false, kdrag = null, kdragAfter = false, noClickUntil = 0;
 let toast = null, toastT = null, undoArm = false, wipeArm = false, delArm = null;
 const projInv = {}, sel = {}, projStrat = {}; // projStrat : stratégie essayée dans Futur (simulation, ne change pas la vraie)
-const form = { avis: '', ok: false, delpass: '', preason: '', pdur: '1', resetname: '', goalname: '', goalbudget: '', gamount: '', gfrom: '', plabel: '', pamount: '', pkid: '', email: '', pass: '', newpin: '' };
+const form = { avis: '', ok: false, delpass: '', preason: '', pdur: '1', resetname: '', goalname: '', goalbudget: '', gamount: '', gfrom: '', gwho: '', plabel: '', pamount: '', pkid: '', email: '', pass: '', newpin: '' };
 let loginMode = 'in', loginMsg = '', loginErr = '', busy = false;
 let avisSent = false, avisMood = '', installEv = null, installed = false, relatedApp = false, delAcct = false, delErr = '', adminData = null, adminErr = '';
 const UA = navigator.userAgent;
@@ -684,8 +684,9 @@ function giftView(k) {
   const wait = W.length ? `<section class="card waitcard"><h3>En attente de validation</h3><p class="soft small" style="margin:0">${askParent(false)}</p>
 <ul class="log">${W.map(e => `<li><span>${giftLine(e)}</span><button class="btn sm" data-act="gval" data-d="${e.d}" ${dis}>Un parent valide</button></li>`).join('')}</ul></section>` : '';
   return `${wait}<h2 class="title">J’ai reçu de l’argent</h2><p class="lead">Range-le comme ta paie : dans ton porte-monnaie pour le dépenser, ou dans ta tirelire pour le placer${gm() > 0 ? ` (${bonusKid(gm(), '€ placés', '1 €')})` : ''}.</p>
-<section class="card"><div class="grid2"><label>Combien (€)<input id="g-amount" type="text" inputmode="decimal" autocomplete="off" data-f="gamount" value="${esc(form.gamount)}" placeholder="Ex. : 10"></label>
-<label>De qui ?<input id="g-from" type="text" autocomplete="off" maxlength="40" data-f="gfrom" value="${esc(form.gfrom)}" placeholder="Mamie, un anniversaire…"></label></div>
+<section class="card"><label>Combien (€)<input id="g-amount" type="text" inputmode="decimal" autocomplete="off" data-f="gamount" value="${esc(form.gamount)}" placeholder="Ex. : 10"></label>
+<p class="gwhoq">De qui vient cet argent ?</p><div class="gwho" role="radiogroup"><button class="${form.gwho === 'p' ? 'on' : ''}" role="radio" aria-checked="${form.gwho === 'p'}" data-act="gwho" data-n="p">${cap1(P().de)}</button><button class="${form.gwho === 'o' ? 'on' : ''}" role="radio" aria-checked="${form.gwho === 'o'}" data-act="gwho" data-n="o">De quelqu’un d’autre</button></div>
+${form.gwho === 'o' ? `<label style="margin-top:10px">Qui ?<input id="g-from" type="text" autocomplete="off" maxlength="40" data-f="gfrom" value="${esc(form.gfrom)}" placeholder="Mamie, un anniversaire…"></label>` : ''}
 <div class="list" style="margin-top:16px"><button class="btn ghost" data-act="gift" data-r="0" ${dis}>Tout dans mon porte-monnaie</button><button class="btn gold" data-act="gift" data-r="0.5" ${dis}>Moitié porte-monnaie, moitié tirelire</button><button class="btn gr" data-act="gift" data-r="1" ${dis}>Tout dans ma tirelire</button></div></section>`;
 }
 
@@ -2649,13 +2650,16 @@ function doGift(ratio) {
   const amt = r2(num(form.gamount));
   if (!(amt > 0)) { say('Écris d’abord combien tu as reçu.'); return; }
   if (amt > 100000) { say('Montant trop élevé : 100 000 € maximum.'); return; }
-  const inv2 = r2(amt * ratio), dep2 = r2(amt - inv2), bonus = r2(inv2 * gm() / 100), from = form.gfrom.trim();
+  if (!form.gwho) { say('Dis d’abord de qui vient cet argent.'); return; }
+  // De qui : l'appli Épargne des parents compte comme une dépense l'argent donné par les parents, pas celui des grands-parents ou des amis.
+  const par = form.gwho === 'p', inv2 = r2(amt * ratio), dep2 = r2(amt - inv2), bonus = r2(inv2 * gm() / 100), from = par ? P().label : form.gfrom.trim();
   const before = tot(cur).total;
   const need = giftCheck();
-  EV[cur] = [...evs(cur), { t: 'recu', d: iso(), from, inv: inv2, dep: dep2, bonus, ...(need ? { pending: true } : {}) }];
+  EV[cur] = [...evs(cur), { t: 'recu', d: iso(), from, ...(par ? { fromParents: true } : {}), inv: inv2, dep: dep2, bonus, ...(need ? { pending: true } : {}) }];
   sfx('coin');
   saveK(cur);
   if (need) queuePush('cadeau', { kid: cur, amount: amt, from: from.slice(0, 40) });
+  form.gwho = '';
   if (need) { say(askParent(true)); form.gamount = ''; form.gfrom = ''; return; }
   sayMs(before, inv2 ? `Super ! ${f(inv2 + bonus)} rejoignent ta tirelire.` : `${f(dep2)} dans ton porte-monnaie.`, inv2 ? `${dep2 ? `Garde ${f(dep2)} dans ton porte-monnaie et donne` : 'Donne'} ${f(inv2)} ${P().a} pour qu’ils soient mis en lieu sûr.` : '', inv2 ? (bonus > 0 ? 'amoureuse' : 'ravie:coin') : 'contente:coin');
   form.gamount = ''; form.gfrom = ''; view = 'home';
@@ -2859,6 +2863,7 @@ document.addEventListener('click', ev => {
       if (cel) say(cel, toast && toast.msg, nm ? 'eblouie' : /leçon/.test(cel) ? 'clin-doeil' : 'fiere');
       resetCoins(); if (ow.length <= 1) { view = 'home'; window.scrollTo(0, 0); } break;
     }
+    case 'gwho': form.gwho = b.dataset.n; if (form.gwho === 'o') setTimeout(() => document.getElementById('g-from')?.focus(), 60); break;
     case 'gift': if (ready) doGift(parseFloat(b.dataset.r)); break;
     case 'bhelp': bHelp = !bHelp; break;
     case 'payhelp': payHelp = !(payHelp === null ? !tot(cur).paie : payHelp); break;
